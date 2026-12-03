@@ -1883,7 +1883,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <div id="gy-cert-banner" role="note">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v18.6.1</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v18.6.2</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </div>
     <a href="#folders-deck" class="sr-only focus:not-sr-only" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -2379,7 +2379,7 @@
                 <a href="aviso-legal.html" class="hover:text-sand transition underline decoration-transparent hover:decoration-sand inline-flex items-center py-2 min-h-[24px]" data-i18n="footer_legal">Aviso legal</a>
                 <span class="opacity-40 text-white/60">|</span>
                 <a href="politica-privacidad.html" class="hover:text-sand transition underline decoration-transparent hover:decoration-sand inline-flex items-center py-2 min-h-[24px]" data-i18n="footer_privacy">Política de privacidad</a>
-                <span id="app-version-label" class="opacity-90 text-[12px]">v18.6.1 | &copy; 2026 Gen Yoga</span>
+                <span id="app-version-label" class="opacity-90 text-[12px]">v18.6.2 | &copy; 2026 Gen Yoga</span>
             </div>
         </div>
     </div>
@@ -2391,12 +2391,23 @@
         <div class="gy-calendar__shell">
             <header class="gy-calendar__hero">
                 <div class="gy-calendar__topbar">
-                    <button id="public-calendar-close" type="button" class="gy-calendar__back">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="m15 18-6-6 6-6"></path>
-                        </svg>
-                        <span data-calendar-copy="back">Clases</span>
-                    </button>
+                    <div class="gy-calendar__topbar-group">
+                        <button id="public-calendar-close" type="button" class="gy-calendar__back">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="m15 18-6-6 6-6"></path>
+                            </svg>
+                            <span data-calendar-copy="back">Inicio</span>
+                        </button>
+                        <button id="public-calendar-sessions" type="button" class="gy-calendar__sessions" onclick="window.GENPublicCalendar?.close()">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="3" y="3" width="7.5" height="7.5" rx="1.6"></rect>
+                                <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"></rect>
+                                <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"></rect>
+                                <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"></rect>
+                            </svg>
+                            <span data-calendar-copy="sessions">Ver sesiones</span>
+                        </button>
+                    </div>
                     <span class="gy-calendar__live">
                         <span aria-hidden="true"></span>
                         <span data-calendar-copy="live">Horario conectado en directo</span>

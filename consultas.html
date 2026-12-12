@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
-    <meta name="application-version" content="18.12">
-    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon-64.png?v=18.12">
-    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png?v=18.12">
+    <meta name="application-version" content="18.14">
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon-64.png?v=18.14">
+    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png?v=18.14">
     <link rel="icon" href="favicon.ico" sizes="any" type="image/x-icon">
     <link rel="manifest" href="manifest.json">
     <title>Tarifas de Consultas de Psicología, Ayurveda y Salud | GEN Yoga</title>
@@ -27,13 +27,14 @@
     <meta name="twitter:card" content="summary_large_image" />
     
     <!-- Tailwind and Custom Fonts -->
-    <link rel="stylesheet" href="tailwind-compiled.css?v=18.12">
+    <link rel="stylesheet" href="tailwind-compiled.css?v=18.14">
     
     <!-- Phosphor Icons & SweetAlert -->
     <script src="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25"></script>
-    <script src="i18n.js?v=18.12"></script>
-    <script src="capacitor-bridge.js?v=18.12" defer></script>
+    <script src="i18n.js?v=18.14"></script>
+    <script src="capacitor-bridge.js?v=18.14" defer></script>
+    <script src="interactions.js?v=18.14" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0"></script>
     
     <style>
@@ -1607,7 +1608,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <div id="gy-cert-banner" role="note">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v18.12.1</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v18.14.0</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </div>
     <a href="#main-content" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -2126,12 +2127,12 @@
                 <a href="aviso-legal.html" class="hover:underline inline-flex items-center py-2 min-h-[24px]" data-i18n="footer_legal">Aviso legal</a>
                 <span class="opacity-40 text-white/60">|</span>
                 <a href="politica-privacidad.html" class="hover:underline inline-flex items-center py-2 min-h-[24px]" data-i18n="footer_privacy">Política de privacidad</a>
-                <span id="app-version-label" class="opacity-90 text-xs">v18.12.1 | &copy; 2026 Gen Yoga</span>
+                <span id="app-version-label" class="opacity-90 text-xs">v18.14.0 | &copy; 2026 Gen Yoga</span>
             </div>
         </footer>
     </div>
     <script>
-        const APP_VERSION = '18.12';
+        const APP_VERSION = '18.14';
         const SUPA_URL = 'https://jkjifmrrlyncuwpjhxvk.supabase.co';
         const SUPA_KEY = 'sb_publishable_xnIELom1ouXaBDJNYaWDAQ_VJNjlnIK';
         const supabaseClient = window.supabase?.createClient ? window.supabase.createClient(SUPA_URL, SUPA_KEY) : null;
@@ -3626,6 +3627,6 @@
             }
         });
     </script>
-    <script src="version-badge.js?v=18.12" defer></script>
+    <script src="version-badge.js?v=18.14" defer></script>
 </body>
 </html>

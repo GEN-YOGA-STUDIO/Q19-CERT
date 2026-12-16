@@ -4,12 +4,12 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="application-version" content="18.25" />
+    <meta name="application-version" content="18.26" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="robots" content="noindex,nofollow">
     <meta name="theme-color" content="#000000" />
-    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon-64.png?v=18.25" />
-    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png?v=18.25" />
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon-64.png?v=18.26" />
+    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png?v=18.26" />
     <title>GEN Yoga · Reproductor</title>
     <style>
         html,
@@ -1389,42 +1389,58 @@
             || ['active', 'trialing', 'past_due'].indexOf(profSub.stripe_subscription_status) !== -1
             || !!finPeriodo;
           var finSimulado = profSub.stripe_current_period_end || finPeriodo;
-          var respuesta = function (extra) {
+          var respuesta = function (estado, extra) {
             var base = {
               ok: true,
               action: subAction,
-              hasRecurringSubscription: tieneSub,
+              hasRecurringSubscription: !!estado.tiene,
               changed: false,
               subscriptions: [],
-              access_until: finSimulado,
+              access_until: estado.fin || null,
               cert_simulado: true
             };
             Object.keys(extra || {}).forEach(function (k) { base[k] = extra[k]; });
-            if (tieneSub) {
+            if (estado.tiene) {
               base.subscriptions = [{
-                subscription_id: profSub.stripe_subscription_id || 'sub_cert_simulado',
+                subscription_id: estado.subId || 'sub_cert_simulado',
                 purchase_type: 'bono_cert',
-                status: profSub.stripe_subscription_status || 'active',
-                cancel_at_period_end: !!profSub.stripe_cancel_at_period_end,
-                current_period_end: finSimulado
+                status: estado.status || 'active',
+                cancel_at_period_end: !!estado.cancelada,
+                current_period_end: estado.fin || null
               }];
             }
             return new Response(JSON.stringify(base), { status: 200, headers: { 'Content-Type': 'application/json' } });
           };
-          if (subAction === 'status') return respuesta({});
+          var estadoSub = {
+            tiene: tieneSub,
+            fin: finSimulado,
+            subId: profSub.stripe_subscription_id || null,
+            status: profSub.stripe_subscription_status || null,
+            cancelada: !!profSub.stripe_cancel_at_period_end
+          };
+          if (subAction === 'status') return respuesta(estadoSub, {});
+          // Sin suscripción real en cert no se escribe nada: igual que en
+          // producción, no hay nada que cancelar y no se marca como cancelada.
+          if (!tieneSub) return respuesta(estadoSub, {});
           var parche = subAction === 'cancel_at_period_end'
-            ? {
+            ? Object.assign({
                 stripe_cancel_at_period_end: true,
                 stripe_subscription_status: profSub.stripe_subscription_status || 'active',
-                stripe_subscription_id: profSub.stripe_subscription_id || 'sub_cert_simulado',
-                stripe_current_period_end: finSimulado
-              }
+                stripe_subscription_id: profSub.stripe_subscription_id || 'sub_cert_simulado'
+              }, finSimulado ? { stripe_current_period_end: finSimulado } : {})
             : { stripe_cancel_at_period_end: false };
           return fetch('https://jkjifmrrlyncuwpjhxvk.supabase.co/rest/v1/profiles?id=eq.' + subUid, {
             method: 'PATCH',
             headers: hSub,
             body: JSON.stringify(parche)
-          }).then(function () { return respuesta({ changed: true, hasRecurringSubscription: true }); });
+          }).then(function () {
+            var nuevo = Object.assign({}, estadoSub, {
+              subId: parche.stripe_subscription_id || estadoSub.subId,
+              status: parche.stripe_subscription_status || estadoSub.status,
+              cancelada: subAction === 'cancel_at_period_end'
+            });
+            return respuesta(nuevo, { changed: true });
+          });
         });
       })
       .catch(function (errSub) {
@@ -1451,7 +1467,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <div id="gy-cert-banner" role="note">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v18.25.0</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v18.26.0</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </div>
     <div id="gy-relay-player"></div>
@@ -1564,7 +1580,7 @@
                             iv_load_policy: 3,
                             disablekb: 1,
                             fs: 0,
-                            // v18.25: los controles de YouTube existen como
+                            // v18.26: los controles de YouTube existen como
                             // respaldo para arrancar con un gesto real cuando
                             // el WebView bloquea el play programático; la app
                             // los tapa con su interfaz y solo cede el toque en

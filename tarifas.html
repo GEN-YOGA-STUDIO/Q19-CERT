@@ -1717,7 +1717,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <div id="gy-cert-banner" role="note">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v18.28.1</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v18.28.2</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </div>
     <a href="#main-content" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -1853,6 +1853,8 @@
             </div>
 
             <div id="section-yoga" role="tabpanel" aria-labelledby="tab-yoga" class="grid sm:grid-cols-2 lg:grid-cols-3 max-w-7xl mx-auto gap-6 w-full px-4 items-stretch transition-all duration-500" style="display: grid; opacity: 1; transform: translateY(0);">
+                <!-- v18.28 (M01/M04): nivel H2 de sección para que las tarjetas H3 no cuelguen del H1 -->
+                <h2 class="sr-only" data-i18n="rates_yoga_section_title">Clases y bonos de yoga</h2>
                 <!-- Clase suelta -->
                 <div class="tariff-card flex flex-col justify-between border-suelta">
                     <div>
@@ -1992,6 +1994,7 @@
             <!-- 2. CATEGORY: CONSULTAS -->
             
             <div id="section-psicologia" role="tabpanel" aria-labelledby="tab-psicologia" class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto w-full px-4 transition-all duration-500 hidden opacity-0 transform translate-y-[20px]" style="display: none;">
+                <h2 class="sr-only" data-i18n="rates_consultas_section_title">Consultas y terapias</h2>
                 <!-- Psicología con Miriam -->
                 <div class="tariff-card flex flex-col justify-between">
                     <div>
@@ -2181,6 +2184,7 @@
             <!-- 3. CATEGORY: TALLERES & CLASES ESPECIALES -->
             
             <div id="section-talleres" role="tabpanel" aria-labelledby="tab-talleres" class="max-w-4xl mx-auto w-full px-4 transition-all duration-500 hidden opacity-0 transform translate-y-[20px]" style="display: none;">
+                <h2 class="sr-only" data-i18n="rates_talleres_section_title">Talleres y eventos</h2>
                 <div id="talleres-cards-container" class="grid grid-cols-1 gap-6 items-stretch" aria-busy="true">
                     <!-- Estado de carga: se sustituye por las tarjetas reales o por el estado vacío.
                          No se muestran talleres estáticos para evitar fechas caducadas y compras erróneas. -->
@@ -2236,7 +2240,7 @@
                 <a href="aviso-legal.html" class="hover:underline inline-flex items-center py-2 min-h-[24px]" data-i18n="footer_legal">Aviso legal</a>
                 <span class="opacity-40 text-white/60">|</span>
                 <a href="politica-privacidad.html" class="hover:underline inline-flex items-center py-2 min-h-[24px]" data-i18n="footer_privacy">Política de privacidad</a>
-                <span id="app-version-label" class="opacity-90 text-xs">v18.28.1 | &copy; 2026 Gen Yoga</span>
+                <span id="app-version-label" class="opacity-90 text-xs">v18.28.2 | &copy; 2026 Gen Yoga</span>
             </div>
         </footer>
     </div>

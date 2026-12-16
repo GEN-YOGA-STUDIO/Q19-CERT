@@ -3,6 +3,6 @@
   "version": "18.28.2",
   "supabase": "jkjifmrrlyncuwpjhxvk.supabase.co",
   "pagos": "simulacion-tarjeta-activa",
-  "construido": "2026-12-16T15:29:37.209Z",
+  "construido": "2026-12-16T15:31:38.276Z",
   "aviso": "Entorno de pruebas con pasarela de pagos simulada. Permite validar compras con tarjeta sin cargos reales ni conexión a Stripe."
 }

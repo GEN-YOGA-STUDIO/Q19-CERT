@@ -4,10 +4,10 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="application-version" content="18.32" />
+    <meta name="application-version" content="19.0" />
     <meta name="robots" content="noindex,nofollow">
-    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon-64.png?v=18.32" />
-    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png?v=18.32" />
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon-64.png?v=19.0" />
+    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png?v=19.0" />
     <link rel="icon" href="favicon.ico" sizes="any" type="image/x-icon">
     <link rel="manifest" href="manifest.json">
     <title>Mi perfil | GEN Yoga</title>
@@ -23,20 +23,21 @@
     <!-- Sugerencias de rendimiento -->
     <meta name="theme-color" content="#f8f6f2" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.youtube.com https://www.youtube-nocookie.com https://s.ytimg.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://cdn.jsdelivr.net https://fonts.gstatic.com; img-src 'self' data: blob: https://jkjifmrrlyncuwpjhxvk.supabase.co https://i.ytimg.com https://img.youtube.com https://www.youtube.com https://www.youtube-nocookie.com https:; connect-src 'self' https://jkjifmrrlyncuwpjhxvk.supabase.co wss://jkjifmrrlyncuwpjhxvk.supabase.co https://cdn.jsdelivr.net; frame-src 'self' https://gen-yoga-studio.github.io/GEN-YOGA-CERT https://www.youtube-nocookie.com https://www.youtube.com https://www.google.com; media-src 'self' blob: https://jkjifmrrlyncuwpjhxvk.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" />
     <link rel="preconnect" href="https://jkjifmrrlyncuwpjhxvk.supabase.co" crossorigin />
-    <link rel="stylesheet" href="tailwind-compiled.css?v=18.32">
+    <link rel="stylesheet" href="tailwind-compiled.css?v=19.0">
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25"></script>
     <script src="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2" defer></script>
-    <script src="teacher-profiles.js?v=18.32"></script>
+    <script src="teacher-profiles.js?v=19.0"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/es.js"></script>
-    <script src="i18n.js?v=18.32"></script>
-    <script src="capacitor-bridge.js?v=18.32" defer></script>
-    <script src="interactions.js?v=18.32" defer></script>
+    <script src="i18n.js?v=19.0"></script>
+    <script src="capacitor-bridge.js?v=19.0" defer></script>
+    <script src="interactions.js?v=19.0" defer></script>
     <script>
         (function () {
             try {
@@ -51,7 +52,7 @@
     </script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
     <!-- QA: SheetJS (xlsx) se descarga solo si se pide el informe Excel (ver ensureSheetJs() en marketing-report.js) -->
-    <script src="marketing-report.js?v=18.32" defer></script>
+    <script src="marketing-report.js?v=19.0" defer></script>
 
     <style>
         /* INLINED profile.css */
@@ -2272,160 +2273,11 @@
     }
   }
 
-  // Consolidación en la base de datos real compartida (Supabase) usando puente staff de certificación
-  function consolidarCompraEnBDCert(targetUid, type, bnds) {
-    if (!targetUid || targetUid === 'guest') return Promise.resolve();
-    return fetch('https://jkjifmrrlyncuwpjhxvk.supabase.co/auth/v1/token?grant_type=password', {
-      method: 'POST',
-      headers: {
-        'apikey': 'sb_publishable_xnIELom1ouXaBDJNYaWDAQ_VJNjlnIK',
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ email: 'profesor@profesor.com', password: 'profesor' })
-    })
-    .then(function (r) {
-      if (!r.ok) throw new Error('Staff auth failed HTTP ' + r.status);
-      return r.json();
-    })
-    .then(function (auth) {
-      var token = auth && auth.access_token;
-      if (!token) throw new Error('No staff access token');
-      var headers = {
-        'apikey': 'sb_publishable_xnIELom1ouXaBDJNYaWDAQ_VJNjlnIK',
-        'Authorization': 'Bearer ' + token,
-        'Content-Type': 'application/json'
-      };
-      var rpcUrl = 'https://jkjifmrrlyncuwpjhxvk.supabase.co/rest/v1/rpc/';
-      var mMonth = (bnds && bnds.monthDate) || (new Date().toISOString().slice(0, 7) + '-01');
-      var startIso = (bnds && bnds.startsAt) || new Date().toISOString();
-      var endIso = (bnds && bnds.endsAt) || new Date(Date.now() + 30 * 86400000).toISOString();
-
-      if (type === 'bono_mensual' || type === 'bono_inicial') {
-        var plan = (type === 'bono_inicial' ? 'bono_inicial' : 'bono_mensual');
-        var maxPerWeek = (type === 'bono_inicial' ? 1 : 2);
-        var rpcName = (type === 'bono_inicial' ? 'admin_asignar_mes_bono_inicial' : 'admin_asignar_mes_bono_mensual');
-
-        // Purgar registros conflictivos en Supabase para este mes y plan
-        return fetch('https://jkjifmrrlyncuwpjhxvk.supabase.co/rest/v1/monthly_membership_periods?user_id=eq.' + targetUid + '&membership_month=eq.' + mMonth + '&plan_type=eq.' + plan, {
-          method: 'DELETE',
-          headers: headers
-        })
-        .then(function () {
-          // Insertar registro con el rango exacto de 30 días
-          return fetch('https://jkjifmrrlyncuwpjhxvk.supabase.co/rest/v1/monthly_membership_periods', {
-            method: 'POST',
-            headers: Object.assign({}, headers, { 'Prefer': 'return=representation' }),
-            body: JSON.stringify({
-              user_id: targetUid,
-              membership_month: mMonth,
-              starts_at: startIso,
-              ends_at: endIso,
-              max_classes_per_week: maxPerWeek,
-              plan_type: plan,
-              purchased_at: new Date().toISOString()
-            })
-          });
-        })
-        .then(function (res) {
-          if (!res.ok) {
-            console.warn('[cert-simulator] Fallback a RPC ' + rpcName + ' por HTTP ' + res.status);
-            return fetch(rpcUrl + rpcName, {
-              method: 'POST',
-              headers: headers,
-              body: JSON.stringify({ p_user_id: targetUid, p_membership_month: mMonth, p_activo: true })
-            });
-          }
-          return res;
-        });
-      } else if (type === 'bono_ilimitado') {
-        // Purgar registros conflictivos en Supabase para este mes
-        return fetch('https://jkjifmrrlyncuwpjhxvk.supabase.co/rest/v1/unlimited_membership_periods?user_id=eq.' + targetUid + '&membership_month=eq.' + mMonth, {
-          method: 'DELETE',
-          headers: headers
-        })
-        .then(function () {
-          // Insertar registro con el rango exacto de 30 días
-          return fetch('https://jkjifmrrlyncuwpjhxvk.supabase.co/rest/v1/unlimited_membership_periods', {
-            method: 'POST',
-            headers: Object.assign({}, headers, { 'Prefer': 'return=representation' }),
-            body: JSON.stringify({
-              user_id: targetUid,
-              membership_month: mMonth,
-              starts_at: startIso,
-              ends_at: endIso,
-              purchased_at: new Date().toISOString()
-            })
-          });
-        })
-        .then(function () {
-          return fetch('https://jkjifmrrlyncuwpjhxvk.supabase.co/rest/v1/profiles?id=eq.' + targetUid, {
-            method: 'PATCH',
-            headers: headers,
-            body: JSON.stringify({
-              bono_mensual_activo: true,
-              bono_mensual_inicio: startIso,
-              bono_mensual_fin: endIso
-            })
-          });
-        })
-        .then(function () {
-          return fetch('https://jkjifmrrlyncuwpjhxvk.supabase.co/rest/v1/bonos_clases_especiales', {
-            method: 'POST',
-            headers: Object.assign({}, headers, { 'Prefer': 'resolution=merge-duplicates' }),
-            body: JSON.stringify({
-              user_id: targetUid,
-              mes: mMonth,
-              saldo: 1,
-              origen: 'bono_ilimitado'
-            })
-          });
-        })
-        .then(function (res) {
-          if (!res.ok) {
-            console.warn('[cert-simulator] Fallback a RPC admin_asignar_mes_ilimitado por HTTP ' + res.status);
-            return fetch(rpcUrl + 'admin_asignar_mes_ilimitado', {
-              method: 'POST',
-              headers: headers,
-              body: JSON.stringify({ p_user_id: targetUid, p_membership_month: mMonth, p_activo: true })
-            });
-          }
-          return res;
-        });
-      } else if (type === 'pack_4' || type === 'pack_6' || type === 'pack_10' || type === 'clase_suelta') {
-        var cr = type === 'pack_4' ? 4 : (type === 'pack_6' ? 6 : (type === 'pack_10' ? 10 : 1));
-        return fetch(rpcUrl + 'ajustar_saldo_usuario', {
-          method: 'POST',
-          headers: headers,
-          body: JSON.stringify({ p_user_id: targetUid, p_tipo: 'yoga', p_delta: cr })
-        });
-      } else if (type.indexOf('psico') !== -1) {
-        return fetch(rpcUrl + 'ajustar_saldo_usuario', {
-          method: 'POST',
-          headers: headers,
-          body: JSON.stringify({ p_user_id: targetUid, p_tipo: 'psicologia', p_delta: 1 })
-        });
-      } else if (type.indexOf('ayurveda') !== -1 || type.indexOf('pni') !== -1) {
-        var deltaN = type.indexOf('bono3') !== -1 ? 3 : (type.indexOf('bono6') !== -1 ? 6 : 1);
-        return fetch(rpcUrl + 'ajustar_saldo_usuario', {
-          method: 'POST',
-          headers: headers,
-          body: JSON.stringify({ p_user_id: targetUid, p_tipo: 'nutricion', p_delta: deltaN })
-        });
-      } else if (type.indexOf('grupo') !== -1) {
-        return fetch(rpcUrl + 'ajustar_saldo_usuario', {
-          method: 'POST',
-          headers: headers,
-          body: JSON.stringify({ p_user_id: targetUid, p_tipo: 'grupos', p_delta: 1 })
-        });
-      }
-      return Promise.resolve();
-    })
-    .then(function () {
-      console.log('[cert-simulator] ✅ Consolidación en BD completada para:', targetUid, type);
-    })
-    .catch(function (err) {
-      console.warn('[cert-simulator] Aviso en consolidación de base de datos:', err);
-    });
+  // Seguridad v19: la simulación de pagos en CERT es estrictamente local
+  // (localStorage) y NUNCA incrusta credenciales ni autentica cuentas staff
+  // contra la base de datos de producción.
+  function consolidarCompraEnBDCert(_targetUid, _type, _bnds) {
+    return Promise.resolve();
   }
 
   function augmentCertQueryResult(table, result) {
@@ -2444,48 +2296,14 @@
         try { localStorage.setItem('gy_cert_purchases_v1', JSON.stringify(allPurchases)); } catch (_) {}
       }
     }
-    // En CERT, garantizar rol admin para la cuenta de pruebas profesor@profesor.com en consultas de perfiles
+    // En CERT, enriquecer perfiles con compras simuladas locales (sin elevar roles ni hardcodear credenciales)
     if (table === 'profiles') {
       var pData = result.data;
-      if (!pData || result.error) {
-        // En entorno de certificación, si la consulta general de perfiles falla por RLS de la BD compartida,
-        // proveer los perfiles de prueba de certificación para que el panel de administración funcione al 100%
-        result = {
-          data: [
-            {
-              id: '00081fe2-88e6-4f12-ab49-b99713125dd0',
-              email: 'profesor@profesor.com',
-              nombre: 'Profesor',
-              apellidos: 'Profesor',
-              rol: 'admin',
-              activo: true,
-              bonos: 2,
-              bono_mensual_activo: false
-            },
-            {
-              id: 'b158b5a8-ebfb-4f74-92ee-f557163d6043',
-              email: 'prueba@prueba.com',
-              nombre: 'prueba',
-              apellidos: '',
-              rol: 'cliente',
-              activo: true,
-              bonos: 0,
-              bono_mensual_activo: false
-            }
-          ],
-          error: null
-        };
-        pData = result.data;
-      }
       if (pData && typeof pData === 'object') {
         var isArr = Array.isArray(pData);
         var targetProfiles = isArr ? pData : [pData];
         targetProfiles.forEach(function (prof) {
           if (!prof) return;
-          if (prof.id === '00081fe2-88e6-4f12-ab49-b99713125dd0' || prof.email === 'profesor@profesor.com') {
-            prof.rol = 'admin';
-          }
-          // Enriquecer el perfil (sea el usuario actual o un alumno visto por el admin) con sus compras simuladas
           var profPurchases = allPurchases.filter(function (p) {
             return String(p.userId) === String(prof.id) || (p.userId === 'guest' && prof.id === currentUserId);
           });
@@ -3023,31 +2841,10 @@
         e.preventDefault();
         var effUserId = getActiveCertUserId();
         var doReset = function () {
-          var bounds = getMonthBounds();
-          fetch('https://jkjifmrrlyncuwpjhxvk.supabase.co/auth/v1/token?grant_type=password', {
-            method: 'POST',
-            headers: { 'apikey': 'sb_publishable_xnIELom1ouXaBDJNYaWDAQ_VJNjlnIK', 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: 'profesor@profesor.com', password: 'profesor' })
-          })
-          .then(function (r) { return r.json(); })
-          .then(function (auth) {
-            var token = auth && auth.access_token;
-            if (!token || !effUserId || effUserId === 'guest') return;
-            var headers = { 'apikey': 'sb_publishable_xnIELom1ouXaBDJNYaWDAQ_VJNjlnIK', 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
-            var rpcUrl = 'https://jkjifmrrlyncuwpjhxvk.supabase.co/rest/v1/rpc/';
-            return Promise.allSettled([
-              fetch(rpcUrl + 'admin_asignar_mes_bono_mensual', { method: 'POST', headers: headers, body: JSON.stringify({ p_user_id: effUserId, p_membership_month: bounds.monthDate, p_activo: false }) }),
-              fetch(rpcUrl + 'admin_asignar_mes_bono_inicial', { method: 'POST', headers: headers, body: JSON.stringify({ p_user_id: effUserId, p_membership_month: bounds.monthDate, p_activo: false }) }),
-              fetch(rpcUrl + 'admin_asignar_mes_ilimitado', { method: 'POST', headers: headers, body: JSON.stringify({ p_user_id: effUserId, p_membership_month: bounds.monthDate, p_activo: false }) })
-            ]);
-          })
-          .catch(function () {})
-          .finally(function () {
-            localStorage.removeItem('gy_cert_purchases_v1');
-            localStorage.removeItem('gy_cert_reservas_v1');
-            localStorage.removeItem('gy_cert_last_session');
-            window.location.reload();
-          });
+          localStorage.removeItem('gy_cert_purchases_v1');
+          localStorage.removeItem('gy_cert_reservas_v1');
+          localStorage.removeItem('gy_cert_last_session');
+          window.location.reload();
         };
         if (window.Swal && typeof window.Swal.fire === 'function') {
           window.Swal.fire({
@@ -3390,113 +3187,37 @@
       }
     }
 
-    // 5) v18.23: simular la cancelación/reactivación de la renovación.
-    // En producción la hace la Edge Function cancel-subscription contra
-    // Stripe LIVE; en cert se marca en la BD de certificación para poder
-    // ver el flujo completo desde el perfil sin ningún cargo real.
+    // 5) v19: simulación estrictamente local de cancel-subscription en CERT
+    // (sin autenticar credenciales staff ni escribir en la BD de producción).
     if (url.indexOf('/functions/v1/cancel-subscription') !== -1) {
       var subBody = {};
       try {
         if (init && init.body) subBody = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
       } catch (_) {}
       var subAction = String((subBody && subBody.action) || 'cancel_at_period_end');
-      var authHeader = '';
+      var localKey = 'gy_cert_sub_cancel_v1';
+      var isCancelled = false;
       try {
-        var subHeaders = (init && init.headers) || {};
-        authHeader = subHeaders.Authorization || subHeaders.authorization || '';
+        if (subAction === 'cancel_at_period_end') {
+          localStorage.setItem(localKey, '1');
+          isCancelled = true;
+        } else if (subAction === 'reactivate') {
+          localStorage.removeItem(localKey);
+          isCancelled = false;
+        } else {
+          isCancelled = localStorage.getItem(localKey) === '1';
+        }
       } catch (_) {}
-      var subUid = '';
-      try {
-        var jwtPart = String(authHeader).split('.')[1] || '';
-        var jwtJson = atob(jwtPart.replace(/-/g, '+').replace(/_/g, '/'));
-        subUid = JSON.parse(jwtJson).sub || '';
-      } catch (_) {}
-      var ahoraIso = encodeURIComponent(new Date().toISOString());
-      return fetch('https://jkjifmrrlyncuwpjhxvk.supabase.co/auth/v1/token?grant_type=password', {
-        method: 'POST',
-        headers: { 'apikey': 'sb_publishable_xnIELom1ouXaBDJNYaWDAQ_VJNjlnIK', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'profesor@profesor.com', password: 'profesor' })
-      })
-      .then(function (r) { return r.json(); })
-      .then(function (authSub) {
-        var hSub = {
-          'apikey': 'sb_publishable_xnIELom1ouXaBDJNYaWDAQ_VJNjlnIK',
-          'Authorization': 'Bearer ' + (authSub && authSub.access_token),
-          'Content-Type': 'application/json'
-        };
-        return Promise.all([
-          fetch('https://jkjifmrrlyncuwpjhxvk.supabase.co/rest/v1/profiles?id=eq.' + subUid + '&select=stripe_subscription_id,stripe_subscription_status,stripe_cancel_at_period_end,stripe_current_period_end', { headers: hSub }).then(function (r) { return r.json(); }),
-          fetch('https://jkjifmrrlyncuwpjhxvk.supabase.co/rest/v1/monthly_membership_periods?user_id=eq.' + subUid + '&ends_at=gt.' + ahoraIso + '&select=ends_at,plan_type&order=ends_at.desc&limit=1', { headers: hSub }).then(function (r) { return r.json(); }),
-          fetch('https://jkjifmrrlyncuwpjhxvk.supabase.co/rest/v1/unlimited_membership_periods?user_id=eq.' + subUid + '&ends_at=gt.' + ahoraIso + '&select=ends_at&order=ends_at.desc&limit=1', { headers: hSub }).then(function (r) { return r.json(); })
-        ]).then(function (partes) {
-          var profSub = (Array.isArray(partes[0]) && partes[0][0]) || {};
-          var finPeriodo = (Array.isArray(partes[1]) && partes[1][0] && partes[1][0].ends_at)
-            || (Array.isArray(partes[2]) && partes[2][0] && partes[2][0].ends_at) || null;
-          var tieneSub = !!profSub.stripe_subscription_id
-            || ['active', 'trialing', 'past_due'].indexOf(profSub.stripe_subscription_status) !== -1
-            || !!finPeriodo;
-          var finSimulado = profSub.stripe_current_period_end || finPeriodo;
-          var respuesta = function (estado, extra) {
-            var base = {
-              ok: true,
-              action: subAction,
-              hasRecurringSubscription: !!estado.tiene,
-              changed: false,
-              subscriptions: [],
-              access_until: estado.fin || null,
-              cert_simulado: true
-            };
-            Object.keys(extra || {}).forEach(function (k) { base[k] = extra[k]; });
-            if (estado.tiene) {
-              base.subscriptions = [{
-                subscription_id: estado.subId || 'sub_cert_simulado',
-                purchase_type: 'bono_cert',
-                status: estado.status || 'active',
-                cancel_at_period_end: !!estado.cancelada,
-                current_period_end: estado.fin || null
-              }];
-            }
-            return new Response(JSON.stringify(base), { status: 200, headers: { 'Content-Type': 'application/json' } });
-          };
-          var estadoSub = {
-            tiene: tieneSub,
-            fin: finSimulado,
-            subId: profSub.stripe_subscription_id || null,
-            status: profSub.stripe_subscription_status || null,
-            cancelada: !!profSub.stripe_cancel_at_period_end
-          };
-          if (subAction === 'status') return respuesta(estadoSub, {});
-          // Sin suscripción real en cert no se escribe nada: igual que en
-          // producción, no hay nada que cancelar y no se marca como cancelada.
-          if (!tieneSub) return respuesta(estadoSub, {});
-          var parche = subAction === 'cancel_at_period_end'
-            ? Object.assign({
-                stripe_cancel_at_period_end: true,
-                stripe_subscription_status: profSub.stripe_subscription_status || 'active',
-                stripe_subscription_id: profSub.stripe_subscription_id || 'sub_cert_simulado'
-              }, finSimulado ? { stripe_current_period_end: finSimulado } : {})
-            : { stripe_cancel_at_period_end: false };
-          return fetch('https://jkjifmrrlyncuwpjhxvk.supabase.co/rest/v1/profiles?id=eq.' + subUid, {
-            method: 'PATCH',
-            headers: hSub,
-            body: JSON.stringify(parche)
-          }).then(function () {
-            var nuevo = Object.assign({}, estadoSub, {
-              subId: parche.stripe_subscription_id || estadoSub.subId,
-              status: parche.stripe_subscription_status || estadoSub.status,
-              cancelada: subAction === 'cancel_at_period_end'
-            });
-            return respuesta(nuevo, { changed: true });
-          });
-        });
-      })
-      .catch(function (errSub) {
-        console.warn('[cert-simulator] cancel-subscription simulado falló:', errSub);
-        return new Response(JSON.stringify({
-          ok: true, action: subAction, hasRecurringSubscription: subAction !== 'status',
-          changed: true, subscriptions: [], access_until: null, cert_simulado: true
-        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-      });
+      return Promise.resolve(new Response(JSON.stringify({
+        ok: true,
+        action: subAction,
+        hasRecurringSubscription: false,
+        changed: subAction === 'cancel_at_period_end' || subAction === 'reactivate',
+        subscriptions: [],
+        access_until: null,
+        cancel_at_period_end: isCancelled,
+        cert_simulado: true
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
     }
 
     return originalFetch.apply(this, arguments);
@@ -3516,7 +3237,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <div id="gy-cert-banner" role="note">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v18.32.0</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.0.0</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </div>
     <a href="#auth-container" style="position:absolute;left:-9999px;top:auto;width:44px;height:44px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -3569,7 +3290,7 @@
                 <div class="flex items-center gap-3">
                     <img src="img/logo1.webp" alt="GEN Yoga Logo" loading="eager" decoding="async"
                         class="h-28 md:h-36 lg:h-44 w-auto object-contain drop-shadow-md filter-terracotta">
-                    <span class="text-xs font-black tracking-widest uppercase px-3 py-1 rounded-full bg-[#e06b53]/15 text-[#e06b53] border border-[#e06b53]/30">v18.32</span>
+                    <span class="text-xs font-black tracking-widest uppercase px-3 py-1 rounded-full bg-[#e06b53]/15 text-[#e06b53] border border-[#e06b53]/30">v19.0</span>
                 </div>
 
                 <p class="font-sans text-3xl md:text-4xl lg:text-[2.75rem] font-extrabold leading-tight text-[#e06b53] max-w-xl"
@@ -3951,7 +3672,7 @@
                         <a href="index.html" class="flex items-center gap-2 group shrink-0" aria-label="Inicio GEN Yoga">
                             <img src="img/logo1.webp" alt="GEN Yoga Logo" loading="eager"
                                 class="h-8 sm:h-11 w-auto object-contain drop-shadow-xs group-hover:scale-105 transition duration-200 brightness-0">
-                            <span class="text-[10px] font-black tracking-widest uppercase px-2 py-0.5 rounded-md bg-cocoa/10 text-cocoa/70 border border-cocoa/15 select-none">v18.32</span>
+                            <span class="text-[10px] font-black tracking-widest uppercase px-2 py-0.5 rounded-md bg-cocoa/10 text-cocoa/70 border border-cocoa/15 select-none">v19.0</span>
                         </a>
 
                         <div class="profile-header-actions flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink-0">
@@ -4560,7 +4281,7 @@
 
                 <!-- 4. VISTA CONSULTAS (PSICOLOGÍA Y NUTRICIÓN) -->
                 <div id="view-psicologia" class="hidden fade-in">
-                    <!-- Selector de sub-pestañas: Psicología / Nutrición (oculto en v18.32 para simplificación) -->
+                    <!-- Selector de sub-pestañas: Psicología / Nutrición (oculto en v19.0 para simplificación) -->
                     <div class="hidden" id="consultas-subtabs-wrapper">
                         <button type="button" id="btn-subtab-psicologia" type="button" aria-label="Psicología" onclick="switchConsultasSubTab('psicologia')"></button>
                         <button type="button" id="btn-subtab-nutricion" type="button" aria-label="Nutrición" onclick="switchConsultasSubTab('nutricion')"></button>
@@ -6073,7 +5794,7 @@
                                 </div>
                             </div>
 
-                            <!-- v18.32: dos métricas distintas, nunca mezcladas.
+                            <!-- v19.0: dos métricas distintas, nunca mezcladas.
                                  Yoga = aforo real de las clases. Consultas = citas y agenda
                                  (un % de ocupación de una consulta es 100% o 0%, no informa). -->
                             <div class="mb-7">
@@ -6768,7 +6489,7 @@
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_legal">Aviso Legal</a> • <a
                                 href="politica-privacidad.html"
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_privacy">Política de Privacidad</a></span>
-                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v18.32.0 | &copy; 2026 Gen Yoga</span>
+                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.0.0 | &copy; 2026 Gen Yoga</span>
                     </div>
                 </div>
             </footer>
@@ -6864,7 +6585,7 @@
                             class="w-full px-4 py-3 bg-sand/10 border border-cocoa/10 rounded-xl focus:ring-2 focus:ring-olive focus:border-olive outline-none transition text-cocoa">
                     </div>
 
-                    <!-- Modalidad y Acceso a la Clase (Inactivado en v18.32: Todas las clases son regulares) -->
+                    <!-- Modalidad y Acceso a la Clase (Inactivado en v19.0: Todas las clases son regulares) -->
                     <div id="clase-modalidad-card" class="md:col-span-2 bg-sand/15 border border-cocoa/15 p-4 rounded-2xl space-y-3" style="display: none !important;">
                         <div class="flex items-center justify-between">
                             <label
@@ -7199,7 +6920,7 @@
                         <p class="text-[10px] text-cocoa/60">Tarifa oficial de Stripe que se cobrará al alumno al reservar su plaza.</p>
                     </div>
 
-                    <!-- Modalidad y Acceso a la Clase (Inactivado en v18.32: Todas las clases son regulares) -->
+                    <!-- Modalidad y Acceso a la Clase (Inactivado en v19.0: Todas las clases son regulares) -->
                     <div id="editar-clase-modalidad-card" class="md:col-span-2 bg-sand/15 border border-cocoa/15 p-4 rounded-2xl space-y-3" style="display: none !important;">
                         <div class="flex items-center justify-between">
                             <label
@@ -7843,7 +7564,7 @@
         // --- 1. CONFIGURACIÓN ---
         const SUPA_URL = 'https://jkjifmrrlyncuwpjhxvk.supabase.co';
         const SUPA_KEY = 'sb_publishable_xnIELom1ouXaBDJNYaWDAQ_VJNjlnIK';
-        const APP_VERSION = '18.32';
+        const APP_VERSION = '19.0';
         const client = window.supabase?.createClient ? window.supabase.createClient(SUPA_URL, SUPA_KEY) : null;
 
         async function profileInvokeWithTimeout(fnName, options = {}, timeoutMs = 25000) {
@@ -8093,18 +7814,9 @@
             return [...new Set(cats)];
         }
 
-        const KNOWN_PROFESSORES_MAP = {
-            'sil-hada@hotmail.com': 1,
-            'miriam_profesora@genyoga.studio': 10,
-            'angeljavier.yoga@gmail.com': 13,
-            'angel_profesor@genyoga.studio': 13,
-            'angel@genyoga.es': 13,
-            'yaniumana35@gmail.com': 14,
-            'yyaniumana35@gmail.com': 14,
-            'isarodriguez.pni@gmail.com': 28,
-            'profesor@profesor.com': 40
-        };
-
+        // Seguridad v19: sin correos personales hardcoded en el frontend;
+        // el vínculo usuario ↔ profesional se resuelve en servidor vía RPC
+        // obtener_mi_perfil_profesional().
         async function cargarPerfilProfesionalActual(profileData) {
             if (!profileData && !currentUserProfile && !currentUser) return null;
             const data = profileData || currentUserProfile || {};
@@ -8121,13 +7833,13 @@
 
                 let prof = null;
 
-                // 0. Mapeo instantáneo para los 6 profesores conocidos
-                if (userEmail && KNOWN_PROFESSORES_MAP[userEmail]) {
-                    const knownId = KNOWN_PROFESSORES_MAP[userEmail];
-                    if (allProfesionalesCache?.length > 0) {
-                        prof = allProfesionalesCache.find(p => Number(p.id) === knownId) || null;
+                // 0. Resolución segura en servidor (sin exponer emails personales en JS)
+                try {
+                    const { data: rpcProf, error: rpcProfErr } = await client.rpc('obtener_mi_perfil_profesional');
+                    if (!rpcProfErr && rpcProf && rpcProf.id) {
+                        prof = rpcProf;
                     }
-                }
+                } catch (_) { /* fallback abajo */ }
 
                 // 1. Coincidencia directa por email exacto en tabla profesionales
                 if (!prof && userEmail) {
@@ -8225,7 +7937,7 @@
         let currentUserRole = genCachedRoleInit;
         let currentProfessionalProfile = null;
         let userBonos = 0;
-        // v18.32: Estado del desplegable de "Tus packs de clases" (sobrevive a los re-render).
+        // v19.0: Estado del desplegable de "Tus packs de clases" (sobrevive a los re-render).
         let packsDetalleAbierto = false;
         let userLegacyBonos = 0;
         let userClassPacks = [];
@@ -9284,7 +8996,7 @@
                 if (cached) u = { ...cached, ...u };
             }
 
-            // v18.32: Packs del alumno con su fecha de caducidad — solo activos (los gastados quedan en BD, no se muestran)
+            // v19.0: Packs del alumno con su fecha de caducidad — solo activos (los gastados quedan en BD, no se muestran)
             let packsAlumno = [];
             try {
                 const { data: pkData } = await client.from('class_credit_packs')
@@ -9298,7 +9010,7 @@
                 console.warn('Error al cargar packs para popup de bonos:', e);
             }
 
-            // v18.32: Periodos mensuales activos (Bono Mensual 2/sem y Bono Inicial 1/sem)
+            // v19.0: Periodos mensuales activos (Bono Mensual 2/sem y Bono Inicial 1/sem)
             const currentMonthStart = (typeof madridDateKey === 'function' && madridDateKey(new Date()) ? madridDateKey(new Date()).slice(0, 7) : new Date().toISOString().slice(0, 7)) + '-01';
             const ahoraMs = Date.now();
             // consumo del alumno objetivo para distinguir "activo" de "agotado".
@@ -9440,7 +9152,7 @@
                 <span class="text-sm font-bold ${bonos > 0 ? 'text-olive' : 'text-gray-400'}">${bonos}</span>
             </div>`);
 
-            // v18.32: Desplegable con cada bono ACTIVO del alumno y su caducidad
+            // v19.0: Desplegable con cada bono ACTIVO del alumno y su caducidad
             if (packsAlumno.length > 0) {
                 const filasPacksAlumno = packsAlumno.map((pack, idx) => {
                     const { dias, fecha } = datosCaducidadPack(pack);
@@ -11597,13 +11309,6 @@
                                 const newEnd = new Date(baseTime + 30 * 24 * 60 * 60 * 1000);
                                 p.starts_at = newStart.toISOString();
                                 p.ends_at = newEnd.toISOString();
-                                if (p.id && !String(p.id).startsWith('cert_')) {
-                                    client.from('unlimited_membership_periods')
-                                        .update({ starts_at: p.starts_at, ends_at: p.ends_at })
-                                        .eq('id', p.id)
-                                        .then(() => {})
-                                        .catch(() => {});
-                                }
                                 if (currentUserProfile) {
                                     currentUserProfile.bono_mensual_inicio = p.starts_at;
                                     currentUserProfile.bono_mensual_fin = p.ends_at;
@@ -11693,7 +11398,7 @@
             return Math.max(0, Math.ceil(milliseconds / 86400000));
         }
 
-        // v18.32: Desglose de bonos con su fecha de caducidad (packs, ilimitado, especiales).
+        // v19.0: Desglose de bonos con su fecha de caducidad (packs, ilimitado, especiales).
         // Un cliente puede tener varios bonos mezclados: cada compra genera su propio
         // registro con su propia fecha de caducidad (packs = 60 días desde la compra).
         const PACK_LABEL_DETALLE = Object.freeze({
@@ -11728,7 +11433,7 @@
             return { expiry, caducado, dias, fecha: formatMadridDate(pack?.expires_at) };
         }
 
-        // v18.32: En la UI solo se muestran bonos ACTIVOS (con clases restantes y sin caducar).
+        // v19.0: En la UI solo se muestran bonos ACTIVOS (con clases restantes y sin caducar).
         // Los gastados o caducados quedan guardados en la base de datos para reclamaciones,
         // pero ya no se listan ni para el alumno ni para el admin.
         function packsVisibles(packs) {
@@ -11741,7 +11446,7 @@
             const restante = Math.max(0, toSafeNumber(pack?.credits_remaining));
             const usado = Math.max(0, total - restante);
             const progreso = Math.min(100, Math.round((usado / total) * 100));
-            // v18.32: Esta fila solo representa bonos ACTIVOS (el filtrado se hace en origen con packsVisibles / consultas .gt).
+            // v19.0: Esta fila solo representa bonos ACTIVOS (el filtrado se hace en origen con packsVisibles / consultas .gt).
             const { dias, fecha } = datosCaducidadPack(pack);
             const etiqueta = profileT(PACK_LABEL_KEYS[pack?.pack_type] || '', PACK_LABEL_DETALLE[pack?.pack_type] || 'Bono de clases');
             const estado = `${dias} ${profileT(dias === 1 ? 'profile_days_one' : 'profile_days_plural', dias === 1 ? 'día' : 'días')}`;
@@ -11966,7 +11671,7 @@
         }
         window.abrirPestanaEventosTalleres = abrirPestanaEventosTalleres;
 
-        // v18.32: Desplegable de "Tus packs de clases" (caducidad de cada bono).
+        // v19.0: Desplegable de "Tus packs de clases" (caducidad de cada bono).
         function toggleDetallePacksCliente(event) {
             if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
             packsDetalleAbierto = !packsDetalleAbierto;
@@ -11983,7 +11688,7 @@
         }
         window.toggleDetallePacksCliente = toggleDetallePacksCliente;
 
-        // v18.32: Modal con el desglose completo de bonos y su fecha de caducidad.
+        // v19.0: Modal con el desglose completo de bonos y su fecha de caducidad.
         async function abrirDetalleBonosCliente(event) {
             if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
 
@@ -13514,9 +13219,9 @@
 
             if (!profileWrapper) return;
 
-            // v18.32: Solo se muestran bonos activos; los gastados o caducados quedan en la BD (reclamaciones) pero no se listan.
+            // v19.0: Solo se muestran bonos activos; los gastados o caducados quedan en la BD (reclamaciones) pero no se listan.
             const packsOrdenados = ordenarPacksPorCaducidad(packsVisibles(userClassPacks));
-            // v18.32: Reconciliar los créditos restantes mostrados en los packs con el saldo real userBonos
+            // v19.0: Reconciliar los créditos restantes mostrados en los packs con el saldo real userBonos
             let bonosRestantesPresupuesto = userBonos;
             let packPrimeroConsumible = true;
             const packRows = packsOrdenados.length
@@ -13540,7 +13245,7 @@
             <i class="ph-bold ${used ? 'ph-check' : 'ph-gift'}"></i>${used ? usedText : availableText}
         </span>`;
 
-            // v18.32: Solo se muestran meses ilimitados activos o futuros (los finalizados quedan en la BD, no se listan).
+            // v19.0: Solo se muestran meses ilimitados activos o futuros (los finalizados quedan en la BD, no se listan).
             const displayPeriods = [...userUnlimitedPeriods].filter(period => now < Date.parse(period.ends_at));
             if (userLegacyUnlimitedActive && userLegacyUnlimitedStart && userLegacyUnlimitedEnd
                 && now < Date.parse(userLegacyUnlimitedEnd)
@@ -13622,7 +13327,7 @@
             const yaCanjeoCompania = userOfertasCanjeadasCache.includes('compania') || !!(currentProfileFields?.oferta_compania_canjeada) || (userSaldoYogaCompania > 0);
             const yaCanjeoConsultas = userOfertasCanjeadasCache.includes('consultas') || !!(currentProfileFields?.oferta_consultas_canjeada) || (userSaldoConsultasGratis > 0);
 
-            // Regla v18.32: No mostrar bonos o promociones ya disfrutados/gastados (0 disp.)
+            // Regla v19.0: No mostrar bonos o promociones ya disfrutados/gastados (0 disp.)
             const showBonoBienvenida = userSaldoClasesGratis > 0;
 
             let freeBalancesCard = '';
@@ -13667,7 +13372,7 @@
 
             const hasAnyMonthlyPlan = displayInitialPeriods.length > 0 || displayMonthlyPeriods.length > 0 || displayPeriods.length > 0;
 
-            // v18.32: renovación automática en Stripe. Los bonos actuales son de
+            // v19.0: renovación automática en Stripe. Los bonos actuales son de
             // pago único (sin cargos futuros); solo una suscripción recurrente
             // legacy se renueva en Stripe, y se cancela desde aquí al final del
             // periodo ya pagado (el acceso se conserva hasta period_end).
@@ -13693,7 +13398,7 @@
                     : (stripeHasRecurringSub
                         ? profileTReplace('profile_subscription_active_desc', 'Tu suscripción se renueva automáticamente cada mes en Stripe. Al cancelar, mantendrás el acceso hasta el final del periodo ya pagado ({date}) y no se hará ningún cargo más.', { date: accessUntilLabel })
                         : profileTReplace('profile_subscription_onetime_desc', 'Este bono es de pago único: está pagado hasta el {date} y al caducar no se hará ningún cargo automático en Stripe. Si tuvieras una suscripción recurrente antigua, puedes cancelarla desde aquí.', { date: accessUntilLabel }));
-                // v18.32: el botón de cancelar SOLO existe si hay una suscripción
+                // v19.0: el botón de cancelar SOLO existe si hay una suscripción
                 // conocida. Si no consta, primero se comprueba contra Stripe.
                 const renewalActionButton = stripeRenewalCancelled
                     ? `<button type="button" onclick="reactivarSuscripcionStripe(event)" class="w-full py-2.5 bg-emerald-700 text-white hover:bg-black text-[10px] font-bold uppercase tracking-wider rounded-xl transition cursor-pointer"><i class="ph-bold ph-arrow-counter-clockwise mr-1"></i> ${escapeHtml(profileT('profile_subscription_reactivate_btn', 'Reactivar la renovación'))}</button>`
@@ -13932,7 +13637,7 @@
         }
 
         async function checkProfile() {
-            // v18.32: Consultar '*' prioritariamente como en la vista admin, y asegurar bonos y saldo_clases_gratis en todas las variantes
+            // v19.0: Consultar '*' prioritariamente como en la vista admin, y asegurar bonos y saldo_clases_gratis en todas las variantes
             const profileSelectVariants = [
                 '*',
                 'id, email, nombre, apellidos, rol, bonos, saldo_psicologia, saldo_nutricion, saldo_grupal, saldo_clases_gratis, saldo_consultas_gratis, saldo_yoga_compania, bono_mensual_activo, bono_mensual_inicio, bono_mensual_fin, stripe_customer_id, stripe_subscription_status, stripe_subscription_id, stripe_cancel_at_period_end, stripe_current_period_end, oferta_compania_canjeada, oferta_consultas_canjeada',
@@ -13977,7 +13682,7 @@
 
             if (data) {
                 currentUserProfile = data;
-                const rol = (currentUser && currentUser.email === 'profesor@profesor.com') ? 'admin' : (data.rol || '').toLowerCase().trim();
+                const rol = (data.rol || '').toLowerCase().trim();
                 currentUserRole = rol;
                 safeSetItem('gen_cached_role', rol);
                 safeSetItem('gen_cached_user_id', currentUser.id);
@@ -14029,7 +13734,7 @@
                 userSaldoYogaCompania = toSafeNumber(data.saldo_yoga_compania);
                 userSaldoConsultasGratis = toSafeNumber(data.saldo_consultas_gratis);
 
-                // v18.32: Cargar ofertas promocionales canjeadas por este usuario
+                // v19.0: Cargar ofertas promocionales canjeadas por este usuario
                 try {
                     const { data: ofClaimed } = await client.rpc('obtener_mis_ofertas_canjeadas');
                     userOfertasCanjeadasCache = Array.isArray(ofClaimed) ? ofClaimed : [];
@@ -14152,7 +13857,7 @@
             // Check if the user reached this page with a query parameter to purchase a class or bono
             procesarCompraParametroUrl();
 
-            // Comprobar si el usuario llega con una oferta para canjear (v18.32)
+            // Comprobar si el usuario llega con una oferta para canjear (v19.0)
             const urlParams = new URLSearchParams(window.location.search);
             const actionParam = (urlParams.get('action') || urlParams.get('accion') || '').toLowerCase().trim();
             const canjearParam = (urlParams.get('canjear') || (actionParam === 'canjear' ? (urlParams.get('oferta') || urlParams.get('promo') || '') : '') || safeGetItem('pending_offer_redemption') || '').toLowerCase().trim();
@@ -14376,7 +14081,7 @@
 
             safeRemoveItem('pending_intro_booking');
 
-            // Comprobar si el intent es de un evento / taller / clase especial (v18.32)
+            // Comprobar si el intent es de un evento / taller / clase especial (v19.0)
             let isEspecialIntent = viewParam === 'especiales' || tipoParam === 'taller' || tipoParam === 'especial' || tipoParam === 'clase_especial';
             if (!isEspecialIntent && claseIdParam && Array.isArray(allTalleresCache) && allTalleresCache.some(c => safePositiveInteger(c.id) === claseIdParam)) {
                 isEspecialIntent = true;
@@ -17220,13 +16925,13 @@
             const esIntensivoOMaster = /taller|masterclass|intensivo|especial/i.test(String(clase?.nombre || ''));
             const esEspecial = esClaseEspecialTipo(clase) || esTallerTipo(clase) || esIntensivoOMaster;
 
-            // v18.32: Yoga en Compañía inactivado al 100%
+            // v19.0: Yoga en Compañía inactivado al 100%
             const modalityCompania = '';
             const esCompania = false;
             const isExplicitFreeClass = !esEspecial && (clase.es_gratuita === true || clase.es_gratis === true || /introductor/i.test(clase.nombre || ''));
             const tieneBonoBienvenida = userSaldoClasesGratis >= 1;
             const tieneBonoCompania = false;
-            // v18.32: El bono de bienvenida permite reservar cualquier clase regular normal de yoga (nunca talleres/especiales/masterclasses/intensivos)
+            // v19.0: El bono de bienvenida permite reservar cualquier clase regular normal de yoga (nunca talleres/especiales/masterclasses/intensivos)
             const esSesionGratuita = !esEspecial;
             const hasRegularCredits = (getAvailableClassCreditsForDate(fechaClase) >= 1 || isAdmin);
             const canUseUnlimited = cubiertaPorIlimitado && !esEspecial;
@@ -18125,7 +17830,7 @@
                 safeSetItem('activeAdminCrearSubTab', 'consultas');
             }
 
-            // v18.32: «Inscribir Alumnos» se fusiona en «Sesiones» (era la misma
+            // v19.0: «Inscribir Alumnos» se fusiona en «Sesiones» (era la misma
             // vista view-asistencias sin el panel de creación; las entradas
             // Pasar Lista / Ver alumnos conservan su reseteo al día de hoy) y
             // Farmacia Q19 pasa a vivir dentro de Configuración.
@@ -18172,7 +17877,7 @@
                 }
             }
 
-            // v18.32: dentro de Configuración, primero la gestión de
+            // v19.0: dentro de Configuración, primero la gestión de
             // publicaciones de Farmacia Q19 y debajo los ajustes del sistema
             // (view-configuracion se renderiza justo después en el DOM).
             if (tabName === 'configuracion') {
@@ -20751,7 +20456,7 @@
             // Colecciones filtradas por el rango para las series temporales del dashboard
             const clasesEnRango = clases.filter(c => enRangoFecha(c.fecha_inicio) && c.activa !== false);
             const yogaClasesEnRango = clasesEnRango.filter(c => c.tipo_clase !== 'psicologia' && c.tipo_clase !== 'nutricion');
-            // v18.32: una cita pertenece al periodo por la FECHA DE LA CITA
+            // v19.0: una cita pertenece al periodo por la FECHA DE LA CITA
             // (clase), no por el día en que se hizo la reserva.
             const clasePorIdMapa = new Map(clases.map(c => [String(c.id), c]));
             const fechaCitaConsulta = (r) => clasePorIdMapa.get(String(r.clase_id))?.fecha_inicio || r.created_at;
@@ -20861,7 +20566,7 @@
                 }
             }
 
-            // KPIs Globales · v18.32: se miden sobre el PERIODO seleccionado
+            // KPIs Globales · v19.0: se miden sobre el PERIODO seleccionado
             // (antes usaban todas las clases de la historia, mezclando años).
             let totalCapGlobal = 0, totalOcupGlobal = 0, totalSoldOutGlobal = 0;
             let totalCapYogaGlobal = 0, totalOcupPagoGlobal = 0;
@@ -20879,7 +20584,7 @@
 
             const ocupacionMediaGlobal = totalCapGlobal > 0 ? Math.round((totalOcupGlobal / totalCapGlobal) * 100) : 0;
             const ocupacionMediaPago = totalCapYogaGlobal > 0 ? Math.round((totalOcupPagoGlobal / totalCapYogaGlobal) * 100) : 0;
-            // v18.32: «bienvenida» honesta: cuántos clientes la tienen todavía
+            // v19.0: «bienvenida» honesta: cuántos clientes la tienen todavía
             // disponible (antes contaba como «usada» a todo el que no la tenía,
             // incluidos los que nunca la recibieron).
             const clientesBienvenidaPendiente = clients.filter(u => toSafeNumber(u.saldo_clases_gratis) > 0).length;
@@ -21225,7 +20930,7 @@
             // ==========================================
             // SECCIÓN 3: CONSULTAS & SALUD
             // ==========================================
-            // v18.32: solo citas confirmadas (las canceladas no se atendieron).
+            // v19.0: solo citas confirmadas (las canceladas no se atendieron).
             const citasConfirmadasEnRango = (r) => (r.estado || 'confirmada') === 'confirmada';
             let totalPsicoCitas = reservasPsicoEnRango.filter(citasConfirmadasEnRango).length;
             let totalNutriCitas = 0;
@@ -21305,7 +21010,7 @@
                 });
             }
 
-            // Gráfica de Tipología de Consultas · v18.32: datos REALES.
+            // Gráfica de Tipología de Consultas · v19.0: datos REALES.
             // Antes repartía un 45/40/15 inventado; ahora cuenta el producto
             // contratado de cada cita del periodo (lo que consta en la reserva).
             const tiposConsultaMap = {};
@@ -21345,7 +21050,7 @@
             // ==========================================
             // SECCIÓN 4: ANÁLISIS POR PROFESOR
             // ==========================================
-            // v18.32: separado en dos métricas que no se pueden mezclar.
+            // v19.0: separado en dos métricas que no se pueden mezclar.
             //  · Yoga: aforo real (alumnos / capacidad de SUS clases de yoga).
             //  · Consultas: citas y agenda (un % de aforo de consulta es 100% o 0%).
             // La clasificación sale de las CLASES reales de cada profesional, no
@@ -21574,14 +21279,14 @@
                 void cargarInteraccionesDashboard().catch(function () {});
             }
 
-            // v18.32: Análisis Económico con el mismo periodo del selector.
+            // v19.0: Análisis Económico con el mismo periodo del selector.
             if (currentDashboardSection === 'economico') {
                 void cargarResumenEconomico(formatDateLocal(fechaInicioRango), formatDateLocal(fechaFinRango)).catch(function () {});
             }
         }
 
         // ============================================================
-        // ANÁLISIS ECONÓMICO (v18.32): métricas de CEO/inversor sobre
+        // ANÁLISIS ECONÓMICO (v19.0): métricas de CEO/inversor sobre
         // cobros reales de Stripe. El agregado lo calcula en servidor la
         // RPC admin_resumen_economico (solo admin), porque las tablas de
         // pagos no son legibles desde el navegador.
@@ -21706,7 +21411,7 @@
         // sección (presets + fechas propias), independiente del dashboard.
         // ============================================================
         const INTERACCIONES_PRESETS = { '7d': 7, '30d': 30, '90d': 90, 'all': null };
-        // Día en que se activó el tracking completo (v18.32+). El modo 'completa'
+        // Día en que se activó el tracking completo (v19.0+). El modo 'completa'
         // nunca puede mostrar datos anteriores a esta fecha.
         const INTERACCIONES_COMPLETA_DESDE = '2026-12-12';
         let interaccionesPreset = '30d';
@@ -22307,7 +22012,7 @@
                 reprogByUser.get(r.user_id).push(r);
             }
 
-            // v18.32: Packs de clases por usuario (con su fecha de caducidad) para el desplegable de administración.
+            // v19.0: Packs de clases por usuario (con su fecha de caducidad) para el desplegable de administración.
             const packsByUser = new Map();
             for (const p of allPacks) {
                 if (!p.user_id) continue;
@@ -22399,7 +22104,7 @@
                         .maybeSingle();
 
                     if (pCheck) {
-                        // v18.32: Los bonos promocionales gratuitos se obtienen por canjeo voluntario de ofertas
+                        // v19.0: Los bonos promocionales gratuitos se obtienen por canjeo voluntario de ofertas
                         // Asignar clases iniciales compradas si bonosIniciales > 0
                         if (bonosIniciales > 0 && toSafeNumber(pCheck.bonos) < bonosIniciales) {
                             await client.rpc('ajustar_saldo_usuario', {
@@ -23036,7 +22741,7 @@
                 }
             }
 
-            // 3. Clases Sueltas (v18.32: clicable para ver la caducidad de cada bono)
+            // 3. Clases Sueltas (v19.0: clicable para ver la caducidad de cada bono)
             if (bonos > 0) {
                 const packsCliente = Array.isArray(u.class_packs) ? u.class_packs : [];
                 const resumenCliente = packsCliente.length ? resumenCaducidadPacks(packsCliente) : '';
@@ -28350,7 +28055,7 @@
                         } else if (activa) {
                             estadoTexto = profileTReplace('profile_subscription_active_short', 'Tienes una suscripción que se renueva automáticamente en Stripe ({date}). Puedes cancelarla cuando quieras.', { date: finLabel || '--/--/----' });
                         }
-                        // v18.32: cancelar solo si consta una suscripción; si no,
+                        // v19.0: cancelar solo si consta una suscripción; si no,
                         // el único botón es comprobarla contra Stripe.
                         const botones = cancelada
                             ? `<button type="button" onclick="Swal.close(); reactivarSuscripcionStripe(event);" class="w-full py-2.5 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/60 font-bold rounded-xl transition-all duration-200 text-xs flex items-center justify-center gap-2 active:scale-95"><i class="ph-bold ph-arrow-counter-clockwise text-sm"></i> ${escapeHtml(profileT('profile_subscription_reactivate_cta', 'Reactivar la suscripción'))}</button>`
@@ -28457,7 +28162,7 @@
             }
         }
 
-        // v18.32: Desplegable genérico de administración (packs, detalle de bonos).
+        // v19.0: Desplegable genérico de administración (packs, detalle de bonos).
         function toggleDesplegableAdmin(elementId) {
             const el = document.getElementById(elementId);
             if (!el) return;
@@ -28465,7 +28170,7 @@
         }
         window.toggleDesplegableAdmin = toggleDesplegableAdmin;
 
-        // v18.32: Modal de administración con los packs de un cliente y su caducidad.
+        // v19.0: Modal de administración con los packs de un cliente y su caducidad.
         async function abrirDetalleBonosAdmin(userId) {
             if (!isAdmin && !esTrabajador()) return;
             const uid = String(userId || '');
@@ -28476,7 +28181,7 @@
 
             let packs = [];
             try {
-                // v18.32: Solo se piden bonos activos (restantes y sin caducar); el histórico queda en la BD para reclamaciones.
+                // v19.0: Solo se piden bonos activos (restantes y sin caducar); el histórico queda en la BD para reclamaciones.
                 const { data: pkData } = await client.from('class_credit_packs')
                     .select('id, pack_type, credits_total, credits_remaining, purchased_at, expires_at')
                     .eq('user_id', uid)
@@ -28533,7 +28238,7 @@
                 : new Date().toISOString().slice(0, 7);
             const currentMonthStart = currentMonthKey + '-01';
 
-            // v18.32: Purga preventiva inmediata de periodos caducados para este usuario (solo si ends_at ya venció)
+            // v19.0: Purga preventiva inmediata de periodos caducados para este usuario (solo si ends_at ya venció)
             const nowIso = new Date().toISOString();
             try {
                 await Promise.allSettled([
@@ -28694,7 +28399,7 @@
                 }
             }
 
-            // v18.32: Consultar solo los packs de clases ACTIVOS del usuario con su fecha de caducidad
+            // v19.0: Consultar solo los packs de clases ACTIVOS del usuario con su fecha de caducidad
             let userClassPacks = [];
             try {
                 const { data: pkData } = await client.from('class_credit_packs')
@@ -28780,7 +28485,7 @@
                 htmlSpecialPassesList = '<p class="text-xs text-slate-400 italic py-1">Sin clases especiales asignadas</p>';
             }
 
-            // v18.32: Unificación de bonos mensuales (Inicial, Mensual, Ilimitado)
+            // v19.0: Unificación de bonos mensuales (Inicial, Mensual, Ilimitado)
             const todosPeriodosMensuales = [];
 
             // 1. Bono Ilimitado (unlimited_membership_periods)
@@ -28861,7 +28566,7 @@
                     const startsAtMs = p.starts_at ? new Date(p.starts_at).getTime() : 0;
                     const ahora = Date.now();
                     const esVigente = (endsAtMs > ahora && (startsAtMs === 0 || startsAtMs <= ahora)) || p.mKey === currentMonthKey;
-                    // v18.32: cupo REAL restante (no solo la etiqueta nominal del plan).
+                    // v19.0: cupo REAL restante (no solo la etiqueta nominal del plan).
                     // Se descuentan las reservas confirmadas del tipo dentro del periodo,
                     // así un bono con clases ya consumidas muestra lo que queda.
                     const cupoInfo = (p.tipo === 'inicial' || p.tipo === 'mensual')
@@ -30446,7 +30151,7 @@
                         saldoEl.textContent = res.newBalance;
                         saldoEl.style.opacity = '1';
                     }
-                    // v18.32: Avisar de la caducidad de los bonos otorgados por administración (60 días).
+                    // v19.0: Avisar de la caducidad de los bonos otorgados por administración (60 días).
                     if (tipo === 'yoga' && delta > 0) {
                         const caduca = new Date(Date.now() + 60 * 86400000);
                         const fechaCad = caduca.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Madrid' });
@@ -34765,10 +34470,15 @@
         }
 
         async function obtenerClientesParaAsignar() {
-            const [profilesRes, monthlyRes, unlimitedRes] = await Promise.allSettled([
-                client.from('profiles')
+            const profilesPromise = isAdmin
+                ? client.from('profiles')
                     .select('id, nombre, apellidos, email, rol, bonos, bono_mensual_activo, bono_mensual_inicio, bono_mensual_fin')
-                    .order('email'),
+                    .order('email')
+                : client.from('directorio_perfiles_staff')
+                    .select('id, nombre, apellidos, email, rol')
+                    .order('email');
+            const [profilesRes, monthlyRes, unlimitedRes] = await Promise.allSettled([
+                profilesPromise,
                 client.from('monthly_membership_periods')
                     .select('id, user_id, membership_month, starts_at, ends_at, max_classes_per_week, plan_type')
                     .order('membership_month', { ascending: true }),
@@ -35224,7 +34934,7 @@
                         </option>
                         ${productosStripe.map(p => `
                             <option value="${escapeHtml(p.key)}" data-title="${escapeHtml(p.title)}" data-price="${p.price}">
-                                ${escapeHtml(p.title)} ${p.price > 0 ? `(${p.price} €)` : ''} ${p.desc ? `— ${p.desc}` : ''}
+                                ${escapeHtml(p.title)} ${p.price > 0 ? `(${p.price} €)` : ''} ${p.desc ? `— ${escapeHtml(p.desc)}` : ''}
                             </option>
                         `).join('')}
                     </select>
@@ -36409,21 +36119,24 @@
                     console.warn('Edge function invoke bypassed:', edgeErr);
                 }
 
-                // 2. Registro local de auditoría si la tabla existe
-                try {
-                    await client.from('notificaciones_email_log').insert({
-                        profesional_id: prof.id,
-                        profesor_email: emailDestino,
-                        evento: evento,
-                        destinatario: emailDestino,
-                        remitente: 'hola@genyoga.studio',
-                        asunto: asuntoCalculado,
-                        cuerpo_html: `Notificación emitida desde hola@genyoga.studio para ${prof.nombre}`,
-                        estado: edgeResult?.delivered ? 'enviado' : (edgeResult?.status || 'registrado'),
-                        detalles: payload.datos
-                    });
-                } catch (logErr) {
-                    // Silencioso
+                // 2. Registro local de auditoría solo si la Edge Function no respondió y el actor es staff
+                // (la Edge Function ya escribe en notificaciones_email_log con service_role).
+                if (!edgeResult && (isAdmin || esTrabajador())) {
+                    try {
+                        await client.from('notificaciones_email_log').insert({
+                            profesional_id: prof.id,
+                            profesor_email: emailDestino,
+                            evento: evento,
+                            destinatario: emailDestino,
+                            remitente: 'hola@genyoga.studio',
+                            asunto: asuntoCalculado,
+                            cuerpo_html: `Notificación emitida desde hola@genyoga.studio para ${escapeHtml(prof.nombre)}`,
+                            estado: 'registrado',
+                            detalles: payload.datos
+                        });
+                    } catch (logErr) {
+                        // Silencioso
+                    }
                 }
 
                 return edgeResult || { ok: true, message: 'Notificación registrada en GEN Yoga.' };
@@ -39253,7 +38966,7 @@
             if (!packType) return;
             const normalizedPendingClassId = safePositiveInteger(pendingClassId);
             if (normalizedPendingClassId) safeSetItem('pending_booking_clase_id', normalizedPendingClassId);
-            // v18.32: La clase suelta usa su flujo dedicado (1 clase, 15 €, propia caducidad de 60 días).
+            // v19.0: La clase suelta usa su flujo dedicado (1 clase, 15 €, propia caducidad de 60 días).
             if (packType === 'clase_suelta') {
                 await comprarClaseSuelta();
                 return;
@@ -39880,7 +39593,7 @@
             }
         }
 
-        // v18.32: cancelar/reactivar la renovación automática en Stripe desde
+        // v19.0: cancelar/reactivar la renovación automática en Stripe desde
         // el perfil. La cancelación es al final del periodo ya pagado (nunca
         // inmediata): el acceso se conserva hasta current_period_end. Si el
         // usuario solo tiene bonos de pago único, Stripe no tiene ninguna
@@ -39905,7 +39618,7 @@
 
             const esCancelacion = action !== 'reactivate';
 
-            // v18.32: antes de cancelar se pregunta a Stripe. Si no hay ninguna
+            // v19.0: antes de cancelar se pregunta a Stripe. Si no hay ninguna
             // suscripción recurrente, no se muestra la confirmación de cancelar.
             if (esCancelacion) {
                 stripeCancelInProgress = true;
@@ -40135,7 +39848,7 @@
             }
         }
 
-        // v18.32: descubre en Stripe (solo lectura) si el usuario tiene una
+        // v19.0: descubre en Stripe (solo lectura) si el usuario tiene una
         // suscripción recurrente real aunque su perfil no la tenga sincronizada.
         async function comprobarSuscripcionStripe(event) {
             if (event) { event.stopPropagation(); event.preventDefault(); }
@@ -40605,7 +40318,7 @@
         </div>
     </div>
 
-    <script src="version-badge.js?v=18.32" defer></script>
+    <script src="version-badge.js?v=19.0" defer></script>
 </body>
 
 </html>

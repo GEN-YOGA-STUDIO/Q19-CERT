@@ -4901,6 +4901,89 @@
                 </div>
 <div id="view-configuracion" class="hidden fade-in"></div>
 
+                <!-- PANEL PRIVADO (SOLO ADMIN EN CONFIGURACIÓN): ECOSISTEMA CONSULTAS ONLINE (OCULTO EN PRODUCCIÓN) -->
+                <div id="view-admin-consultas-online-piloto" class="hidden fade-in mt-8">
+                    <div class="bg-gradient-to-br from-white/95 to-indigo-50/40 rounded-3xl p-5 sm:p-6 border border-indigo-200/70 shadow-sm space-y-5">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-cocoa/10">
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap mb-1">
+                                    <span id="co-pilot-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300">
+                                        <i class="ph-bold ph-lock-key"></i> Oculto en producción · Solo piloto
+                                    </span>
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">Fases 0 y 1 · Base lista</span>
+                                </div>
+                                <h3 class="brand-font text-lg font-bold text-cocoa flex items-center gap-2">
+                                    <i class="ph-bold ph-video-camera text-indigo-700"></i> Ecosistema Privado de Consultas Online
+                                </h3>
+                                <p class="text-xs text-cocoa/60 mt-0.5">Configuración privada del futuro módulo de videoconsultas. Invisible para clientes mientras el interruptor maestro esté desactivado.</p>
+                            </div>
+                            <button type="button" onclick="guardarConfigConsultasOnlineAdmin()"
+                                class="px-4 py-2 rounded-xl bg-cocoa hover:brightness-110 text-white text-xs font-bold uppercase tracking-wider shadow-2xs transition flex items-center gap-1.5 cursor-pointer self-start sm:self-center">
+                                <i class="ph-bold ph-floppy-disk text-sm"></i> Guardar ajustes piloto
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="bg-white rounded-2xl p-4 border border-cocoa/10 space-y-2">
+                                <label class="flex items-center justify-between gap-2 cursor-pointer">
+                                    <span class="text-xs font-black uppercase tracking-wider text-cocoa">Visible en producción</span>
+                                    <input type="checkbox" id="co-cfg-enabled" aria-label="Activar consultas online en producción"
+                                        class="w-4 h-4 accent-emerald-700 cursor-pointer">
+                                </label>
+                                <p class="text-[11px] text-cocoa/55 leading-relaxed">Mantener <strong>desactivado</strong> durante pruebas. Si está apagado, ningún cliente normal ve ni puede reservar consultas online.</p>
+                            </div>
+
+                            <div class="bg-white rounded-2xl p-4 border border-cocoa/10 space-y-2">
+                                <label for="co-cfg-provider" class="text-xs font-black uppercase tracking-wider text-cocoa block">Proveedor de videollamada</label>
+                                <select id="co-cfg-provider" aria-label="Proveedor de videollamada para consultas online"
+                                    class="w-full px-3 py-2 rounded-xl border border-cocoa/15 bg-white text-xs font-bold text-cocoa cursor-pointer">
+                                    <option value="none">Pendiente de elegir (solo BD y reservas)</option>
+                                    <option value="daily">Daily.co embebido (0 €/mes hasta ~83 citas)</option>
+                                    <option value="teams">Microsoft Teams (M365 corporativo)</option>
+                                    <option value="livekit">LiveKit Cloud (WebRTC E2EE)</option>
+                                    <option value="custom_link">Enlace manual piloto</option>
+                                </select>
+                                <p class="text-[10px] text-cocoa/50">Adaptador desacoplado en la Edge Function <code>consultation-video-session</code>.</p>
+                            </div>
+
+                            <div class="bg-white rounded-2xl p-4 border border-cocoa/10 space-y-2">
+                                <label for="co-cfg-pilots" class="text-xs font-black uppercase tracking-wider text-cocoa block">Emails piloto (pruebas privadas)</label>
+                                <textarea id="co-cfg-pilots" rows="2" placeholder="ej: miriam@..., isabel@..., prueba@..."
+                                    aria-label="Lista de emails autorizados en piloto de consultas online"
+                                    class="w-full px-3 py-1.5 rounded-xl border border-cocoa/15 text-xs text-cocoa focus:outline-none focus:ring-2 focus:ring-olive/30"></textarea>
+                                <p class="text-[10px] text-cocoa/50">Separados por coma o salto de línea (admins siempre incluidos).</p>
+                            </div>
+                        </div>
+
+                        <!-- Catálogo de Tarifas Online Diferenciadas (Stripe futuro) -->
+                        <div class="bg-white rounded-2xl p-4 border border-cocoa/10">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-3">
+                                <h4 class="text-xs font-black uppercase tracking-wider text-cocoa flex items-center gap-1.5">
+                                    <i class="ph-bold ph-tag text-olive"></i> Catálogo de Tarifas Online Diferenciadas (preparado para Stripe)
+                                </h4>
+                                <span class="text-[10px] text-cocoa/50">Define precios propios de online y pega los IDs de Stripe cuando los crees</span>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-xs">
+                                    <thead>
+                                        <tr class="text-left text-cocoa/50 uppercase tracking-wider border-b border-cocoa/10">
+                                            <th class="pb-2 pr-3 font-bold">Servicio Online</th>
+                                            <th class="pb-2 pr-3 font-bold">Precio (€)</th>
+                                            <th class="pb-2 pr-3 font-bold">Stripe Product ID</th>
+                                            <th class="pb-2 pr-3 font-bold">Stripe Price ID</th>
+                                            <th class="pb-2 pr-3 font-bold text-center">Activo</th>
+                                            <th class="pb-2 font-bold text-right">Acción</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="co-products-body">
+                                        <tr><td colspan="6" class="py-4 text-center text-cocoa/45 italic">Cargando catálogo online...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- VIEW DASHBOARD ANALYTICS & EXECUTIVE CONTROL -->
                 <div id="view-dashboard" class="hidden fade-in">
                     <!-- Cabecera Ejecutiva -->
@@ -18331,7 +18414,7 @@
                 }
             });
             // Vistas legacy y nuevas que ahora se muestran dentro de "Crear"
-            ['view-horarios', 'view-admin-todas', 'view-admin-consultas', 'view-admin-talleres', 'view-admin-psicologia', 'view-admin-nutricion', 'view-inicio', 'view-especiales', 'view-profesores', 'view-psicologia', 'view-nutricion', 'view-admin-farmacia'].forEach(id => {
+            ['view-horarios', 'view-admin-todas', 'view-admin-consultas', 'view-admin-talleres', 'view-admin-psicologia', 'view-admin-nutricion', 'view-inicio', 'view-especiales', 'view-profesores', 'view-psicologia', 'view-nutricion', 'view-admin-farmacia', 'view-admin-consultas-online-piloto'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el && (!active || active.view !== id)) el.classList.add('hidden');
             });
@@ -18353,6 +18436,8 @@
             if (tabName === 'configuracion') {
                 const farmaciaEl = document.getElementById('view-admin-farmacia');
                 if (farmaciaEl) farmaciaEl.classList.remove('hidden');
+                const coEl = document.getElementById('view-admin-consultas-online-piloto');
+                if (coEl && isAdmin) coEl.classList.remove('hidden');
             }
 
             const adminCrearTabsEl = document.getElementById('admin-crear-tabs');
@@ -18391,6 +18476,7 @@
             } else if (tabName === 'configuracion') {
                 await cargarPostsFarmaciaAdmin();
                 await cargarConfiguracion();
+                void cargarConsultasOnlineAdminPiloto().catch(function () {});
             } else if (tabName === 'admin-profesores') {
                 await cargarProfesoresAdmin();
             } else if (tabName === 'dashboard') {
@@ -21018,6 +21104,136 @@
             await guardarScopesUsuarioDashboard(userId, map[preset]);
         }
         window.aplicarPresetPermisosDashboard = aplicarPresetPermisosDashboard;
+
+        // ============================================================
+        // ECOSISTEMA PRIVADO DE CONSULTAS ONLINE (SOLO ADMIN / PILOTO)
+        // Oculto de producción mientras enabled = false en servidor.
+        // ============================================================
+        async function cargarConsultasOnlineAdminPiloto() {
+            if (!isAdmin) return;
+            const { data, error } = await client.rpc('obtener_estado_consultas_online');
+            if (error || !data) return;
+
+            const badge = document.getElementById('co-pilot-status-badge');
+            const enabledChk = document.getElementById('co-cfg-enabled');
+            const provSel = document.getElementById('co-cfg-provider');
+            const pilotsTxt = document.getElementById('co-cfg-pilots');
+            const isEnabled = Boolean(data.enabled);
+
+            if (badge) {
+                badge.className = isEnabled
+                    ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-900 border border-emerald-300'
+                    : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300';
+                badge.innerHTML = isEnabled
+                    ? '<i class="ph-bold ph-globe"></i> Activo en producción'
+                    : '<i class="ph-bold ph-lock-key"></i> Oculto en producción · Solo piloto';
+            }
+            if (enabledChk) enabledChk.checked = isEnabled;
+            if (provSel) provSel.value = data.video_provider || 'none';
+            if (pilotsTxt) pilotsTxt.value = Array.isArray(data.pilot_emails) ? data.pilot_emails.join(', ') : '';
+
+            const body = document.getElementById('co-products-body');
+            if (body) {
+                const prods = Array.isArray(data.products) ? data.products : [];
+                body.innerHTML = prods.length
+                    ? prods.map(p => {
+                        const eurVal = ((Number(p.price_cents) || 0) / 100).toFixed(2);
+                        const codeEsc = escapeHtml(p.code);
+                        return `<tr class="border-b border-cocoa/5 last:border-0">
+                            <td class="py-2 pr-3">
+                                <div class="font-bold text-cocoa">${escapeHtml(p.display_name)}</div>
+                                <div class="text-[10px] text-cocoa/45"><code>${codeEsc}</code> · ${toSafeNumber(p.duration_minutes)} min</div>
+                            </td>
+                            <td class="py-2 pr-3">
+                                <input type="number" step="0.50" min="0" id="co-prod-price-${codeEsc}" value="${eurVal}" aria-label="Precio de ${escapeHtml(p.display_name)}"
+                                    class="w-20 px-2 py-1 rounded-lg border border-cocoa/15 text-xs font-bold text-cocoa">
+                            </td>
+                            <td class="py-2 pr-3">
+                                <input type="text" id="co-prod-sp-${codeEsc}" value="${escapeHtml(p.stripe_product_id || '')}" placeholder="prod_..." aria-label="Stripe Product ID de ${escapeHtml(p.display_name)}"
+                                    class="w-32 px-2 py-1 rounded-lg border border-cocoa/15 text-[11px] text-cocoa font-mono">
+                            </td>
+                            <td class="py-2 pr-3">
+                                <input type="text" id="co-prod-pr-${codeEsc}" value="${escapeHtml(p.stripe_price_id || '')}" placeholder="price_..." aria-label="Stripe Price ID de ${escapeHtml(p.display_name)}"
+                                    class="w-32 px-2 py-1 rounded-lg border border-cocoa/15 text-[11px] text-cocoa font-mono">
+                            </td>
+                            <td class="py-2 pr-3 text-center">
+                                <input type="checkbox" id="co-prod-act-${codeEsc}" ${p.is_active ? 'checked' : ''} aria-label="Activar ${escapeHtml(p.display_name)}"
+                                    class="w-4 h-4 accent-olive cursor-pointer">
+                            </td>
+                            <td class="py-2 text-right">
+                                <button type="button" onclick="guardarProductoConsultaOnlineAdmin('${codeEsc}')"
+                                    class="px-2.5 py-1 rounded-lg bg-olive/10 hover:bg-olive text-olive hover:text-white text-[11px] font-bold transition cursor-pointer">
+                                    Guardar
+                                </button>
+                            </td>
+                        </tr>`;
+                    }).join('')
+                    : '<tr><td colspan="6" class="py-4 text-center text-cocoa/45 italic">Sin productos online definidos.</td></tr>';
+            }
+        }
+
+        async function guardarConfigConsultasOnlineAdmin() {
+            if (!isAdmin) return;
+            const enabled = Boolean(document.getElementById('co-cfg-enabled')?.checked);
+            const provider = document.getElementById('co-cfg-provider')?.value || 'none';
+            const rawPilots = document.getElementById('co-cfg-pilots')?.value || '';
+            const pilotEmails = rawPilots.split(/[\s,;]+/).map(s => s.trim().toLowerCase()).filter(Boolean);
+
+            if (enabled && typeof Swal !== 'undefined') {
+                const conf = await Swal.fire({
+                    icon: 'warning',
+                    title: '¿Activar Consultas Online para clientes?',
+                    text: 'Esto abrirá el módulo en producción. Si aún estás en pruebas, déjalo desactivado y usa la lista de emails piloto.',
+                    showCancelButton: true,
+                    confirmButtonText: 'Sí, activar',
+                    cancelButtonText: 'Cancelar',
+                    confirmButtonColor: '#795244'
+                });
+                if (!conf.isConfirmed) {
+                    const chk = document.getElementById('co-cfg-enabled');
+                    if (chk) chk.checked = false;
+                    return;
+                }
+            }
+
+            const { error } = await client.rpc('admin_configurar_consultas_online', {
+                p_enabled: enabled,
+                p_video_provider: provider,
+                p_pilot_emails: pilotEmails
+            });
+            if (error) {
+                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: 'Error', text: error.message, confirmButtonColor: '#795244' });
+                return;
+            }
+            await cargarConsultasOnlineAdminPiloto();
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({ icon: 'success', title: 'Configuración piloto guardada', timer: 1600, showConfirmButton: false });
+            }
+        }
+        window.guardarConfigConsultasOnlineAdmin = guardarConfigConsultasOnlineAdmin;
+
+        async function guardarProductoConsultaOnlineAdmin(code) {
+            if (!isAdmin || !code) return;
+            const eur = Number(document.getElementById(`co-prod-price-${code}`)?.value || 0);
+            const sp = document.getElementById(`co-prod-sp-${code}`)?.value || '';
+            const pr = document.getElementById(`co-prod-pr-${code}`)?.value || '';
+            const act = Boolean(document.getElementById(`co-prod-act-${code}`)?.checked);
+            const { error } = await client.rpc('admin_guardar_producto_consulta_online', {
+                p_code: code,
+                p_price_cents: Math.round(Math.max(0, eur) * 100),
+                p_stripe_product_id: sp,
+                p_stripe_price_id: pr,
+                p_is_active: act
+            });
+            if (error) {
+                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: 'Error', text: error.message, confirmButtonColor: '#795244' });
+                return;
+            }
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({ icon: 'success', title: 'Tarifa online guardada', timer: 1400, showConfirmButton: false });
+            }
+        }
+        window.guardarProductoConsultaOnlineAdmin = guardarProductoConsultaOnlineAdmin;
 
         // «Cuadrar pagos» = comprobación de solo lectura entre Stripe y la BD:
         // cobros de Stripe sin su fila de compra, filas de compra sin cobro y

@@ -4920,7 +4920,7 @@
                             <div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
                                 <button type="button" id="btn-co-smoke-daily" onclick="probarVideollamadaDailyAdmin()"
                                     class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold uppercase tracking-wider shadow-2xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
-                                    <i class="ph-bold ph-video-camera text-sm"></i> Probar Daily.co ahora
+                                    <i class="ph-bold ph-video-camera text-sm"></i> Probar Videollamada ahora
                                 </button>
                                 <button type="button" onclick="guardarConfigConsultasOnlineAdmin()"
                                     class="px-4 py-2 rounded-xl bg-cocoa hover:brightness-110 text-white text-xs font-bold uppercase tracking-wider shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
@@ -4946,10 +4946,11 @@
                                 <label for="co-cfg-provider" class="text-xs font-black uppercase tracking-wider text-cocoa block">Proveedor de videollamada</label>
                                 <select id="co-cfg-provider" aria-label="Proveedor de videollamada para consultas online"
                                     class="w-full px-3 py-2 rounded-xl border border-cocoa/15 bg-white text-xs font-bold text-cocoa cursor-pointer">
+                                    <option value="supabase_webrtc">WebRTC P2P GEN Yoga (0 €, sin tarjeta, sobre Supabase)</option>
                                     <option value="none">Pendiente de elegir (solo BD y reservas)</option>
-                                    <option value="daily">Daily.co embebido (0 €/mes hasta ~83 citas)</option>
+                                    <option value="daily">Daily.co embebido (requiere tarjeta en Billing)</option>
                                     <option value="teams">Microsoft Teams (M365 corporativo)</option>
-                                    <option value="livekit">LiveKit Cloud (WebRTC E2EE)</option>
+                                    <option value="livekit">LiveKit Cloud (0 €, sin tarjeta, ~41 citas/mes)</option>
                                     <option value="custom_link">Enlace manual piloto</option>
                                 </select>
                                 <p class="text-[10px] text-cocoa/50">Adaptador desacoplado en la Edge Function <code>consultation-video-session</code>.</p>
@@ -5006,28 +5007,6 @@
                                 Sin salas online piloto programadas todavía.
                             </div>
                         </div>
-                    </div>
-                </div>
-
-                <!-- Modal Fullscreen: Sala Privada de Consulta Online (Embebida / Adaptador Desacoplado) -->
-                <div id="modal-consulta-online-room" class="hidden fixed inset-0 z-[140] bg-cocoa flex flex-col">
-                    <div class="px-4 py-3 bg-cocoa text-white border-b border-white/15 flex items-center justify-between gap-3 shrink-0">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-                            <div class="min-w-0">
-                                <div id="co-room-modal-title" class="text-sm font-bold truncate">Consulta Online Privada · GEN Yoga</div>
-                                <div id="co-room-modal-sub" class="text-[11px] text-white/65 truncate">Conexión cifrada · Sin grabación</div>
-                            </div>
-                        </div>
-                        <button type="button" onclick="cerrarSalaConsultaOnline()"
-                            class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0">
-                            <i class="ph-bold ph-phone-disconnect"></i> Salir
-                        </button>
-                    </div>
-                    <div class="flex-1 bg-black relative">
-                        <iframe id="co-room-iframe" title="Sala privada de consulta online"
-                            allow="camera; microphone; fullscreen; display-capture; autoplay"
-                            class="w-full h-full border-0"></iframe>
                     </div>
                 </div>
 
@@ -21277,6 +21256,15 @@
                     }
                     return;
                 }
+                if (data.provider === 'supabase_webrtc' && data.room_channel) {
+                    await iniciarSalaWebRtcSupabase({
+                        channelName: data.room_channel,
+                        isHost: Boolean(data.is_host),
+                        userName: data.user_name || 'Participante',
+                        title: 'Consulta Online Privada · GEN Yoga'
+                    });
+                    return;
+                }
                 const joinUrl = String(data.join_url || '');
                 if (!joinUrl) return;
                 const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
@@ -21285,12 +21273,7 @@
                     return;
                 }
                 if (data.embed_supported) {
-                    const modal = document.getElementById('modal-consulta-online-room');
-                    const iframe = document.getElementById('co-room-iframe');
-                    const sub = document.getElementById('co-room-modal-sub');
-                    if (iframe) iframe.src = joinUrl;
-                    if (sub) sub.textContent = `Proveedor: ${data.provider} · ${data.is_host ? 'Anfitrión' : 'Paciente'} · Sin grabación`;
-                    if (modal) modal.classList.remove('hidden');
+                    abrirUrlSalaEmbebida(joinUrl, `Proveedor: ${data.provider} · ${data.is_host ? 'Anfitrión' : 'Paciente'} · Sin grabación`);
                 } else {
                     window.open(joinUrl, '_blank', 'noopener,noreferrer');
                 }
@@ -21302,6 +21285,213 @@
         }
         window.abrirSalaConsultaOnline = abrirSalaConsultaOnline;
 
+        let coWebRtcState = {
+            pc: null,
+            localStream: null,
+            channel: null,
+            peerId: null,
+            micEnabled: true,
+            camEnabled: true,
+            isHost: false
+        };
+
+        async function iniciarSalaWebRtcSupabase({ channelName, isHost, userName, title }) {
+            cerrarSalaConsultaOnline();
+            const modal = document.getElementById('modal-consulta-online-room');
+            const iframe = document.getElementById('co-room-iframe');
+            const stage = document.getElementById('co-room-webrtc-stage');
+            const waiting = document.getElementById('co-webrtc-waiting');
+            const titleEl = document.getElementById('co-room-modal-title');
+            const subEl = document.getElementById('co-room-modal-sub');
+            const dotEl = document.getElementById('co-room-dot');
+            const localLabel = document.getElementById('co-webrtc-local-label');
+            if (iframe) iframe.classList.add('hidden');
+            if (stage) stage.classList.remove('hidden');
+            if (waiting) waiting.classList.remove('hidden');
+            if (titleEl && title) titleEl.textContent = title;
+            if (subEl) subEl.textContent = `${isHost ? 'Profesional (Anfitrión)' : 'Paciente'} · Conectando WebRTC cifrado (DTLS-SRTP)...`;
+            if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0';
+            if (localLabel) localLabel.textContent = userName || 'Tú';
+            if (modal) modal.classList.remove('hidden');
+
+            const localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            const localVideo = document.getElementById('co-webrtc-local');
+            const remoteVideo = document.getElementById('co-webrtc-remote');
+            if (localVideo) localVideo.srcObject = localStream;
+
+            const peerId = `p_${Math.random().toString(36).slice(2, 10)}`;
+            const pc = new RTCPeerConnection({
+                iceServers: [
+                    { urls: 'stun:stun.l.google.com:19302' },
+                    { urls: 'stun:stun1.l.google.com:19302' },
+                    { urls: 'stun:stun.cloudflare.com:3478' }
+                ]
+            });
+
+            coWebRtcState = { pc, localStream, channel: null, peerId, micEnabled: true, camEnabled: true, isHost: Boolean(isHost), readyTimer: null };
+            localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+            const iconMic = document.getElementById('co-icon-mic');
+            const btnMic = document.getElementById('co-btn-toggle-mic');
+            const iconCam = document.getElementById('co-icon-cam');
+            const btnCam = document.getElementById('co-btn-toggle-cam');
+            if (iconMic) iconMic.className = 'ph-bold ph-microphone text-xl';
+            if (btnMic) btnMic.className = 'w-11 h-11 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition cursor-pointer';
+            if (iconCam) iconCam.className = 'ph-bold ph-video-camera text-xl';
+            if (btnCam) btnCam.className = 'w-11 h-11 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition cursor-pointer';
+
+            const pendingIce = [];
+            const stopReadyTimer = () => {
+                if (coWebRtcState.readyTimer) {
+                    clearInterval(coWebRtcState.readyTimer);
+                    coWebRtcState.readyTimer = null;
+                }
+            };
+            pc.ontrack = (ev) => {
+                if (remoteVideo && ev.streams && ev.streams[0]) {
+                    remoteVideo.srcObject = ev.streams[0];
+                    remoteVideo.play?.().catch(() => {});
+                    if (waiting) waiting.classList.add('hidden');
+                }
+            };
+            pc.onconnectionstatechange = () => {
+                const st = pc.connectionState;
+                if (st === 'connected') {
+                    stopReadyTimer();
+                    if (waiting) waiting.classList.add('hidden');
+                    if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+                    if (subEl) subEl.textContent = `Conectado en directo · ${isHost ? 'Profesional' : 'Paciente'} · Cifrado DTLS-SRTP · Sin grabación`;
+                } else if (st === 'disconnected' || st === 'failed') {
+                    if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0';
+                    if (subEl) subEl.textContent = 'Conexión interrumpida · Intentando reconectar...';
+                }
+            };
+
+            const ch = client.channel(channelName, { config: { broadcast: { self: false } } });
+            coWebRtcState.channel = ch;
+
+            pc.onicecandidate = (ev) => {
+                if (ev.candidate && coWebRtcState.channel) {
+                    coWebRtcState.channel.send({
+                        type: 'broadcast',
+                        event: 'webrtc_signal',
+                        payload: { from: peerId, kind: 'ice', candidate: ev.candidate }
+                    });
+                }
+            };
+
+            let offerInFlight = false;
+            const sendOffer = async () => {
+                if (offerInFlight || pc.signalingState !== 'stable' || pc.connectionState === 'connected') return;
+                offerInFlight = true;
+                try {
+                    const offer = await pc.createOffer();
+                    await pc.setLocalDescription(offer);
+                    ch.send({
+                        type: 'broadcast',
+                        event: 'webrtc_signal',
+                        payload: { from: peerId, kind: 'offer', sdp: offer }
+                    });
+                } finally {
+                    offerInFlight = false;
+                }
+            };
+
+            ch.on('broadcast', { event: 'webrtc_signal' }, async ({ payload }) => {
+                if (!payload || payload.from === peerId) return;
+                try {
+                    if (payload.kind === 'ready') {
+                        if (isHost) {
+                            await sendOffer();
+                        } else if (payload.isHost && pc.connectionState !== 'connected') {
+                            ch.send({
+                                type: 'broadcast',
+                                event: 'webrtc_signal',
+                                payload: { from: peerId, kind: 'ready', isHost: false, userName }
+                            });
+                        }
+                    } else if (payload.kind === 'offer') {
+                        if (pc.signalingState !== 'stable') return;
+                        await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+                        while (pendingIce.length) {
+                            await pc.addIceCandidate(new RTCIceCandidate(pendingIce.shift())).catch(() => {});
+                        }
+                        const answer = await pc.createAnswer();
+                        await pc.setLocalDescription(answer);
+                        ch.send({
+                            type: 'broadcast',
+                            event: 'webrtc_signal',
+                            payload: { from: peerId, kind: 'answer', sdp: answer }
+                        });
+                    } else if (payload.kind === 'answer') {
+                        if (pc.signalingState === 'have-local-offer') {
+                            await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+                            while (pendingIce.length) {
+                                await pc.addIceCandidate(new RTCIceCandidate(pendingIce.shift())).catch(() => {});
+                            }
+                        }
+                    } else if (payload.kind === 'ice' && payload.candidate) {
+                        if (pc.remoteDescription) {
+                            await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)).catch(() => {});
+                        } else {
+                            pendingIce.push(payload.candidate);
+                        }
+                    } else if (payload.kind === 'bye') {
+                        if (waiting) waiting.classList.remove('hidden');
+                        if (subEl) subEl.textContent = 'El otro participante ha salido de la sala.';
+                    }
+                } catch (err) {
+                    console.warn('WebRTC signal error:', err?.message || err);
+                }
+            });
+
+            const announceReady = () => {
+                if (coWebRtcState.channel !== ch || pc.connectionState === 'connected' || pc.signalingState !== 'stable') return;
+                ch.send({
+                    type: 'broadcast',
+                    event: 'webrtc_signal',
+                    payload: { from: peerId, kind: 'ready', isHost: Boolean(isHost), userName }
+                });
+            };
+
+            ch.subscribe((status) => {
+                if (status === 'SUBSCRIBED') {
+                    announceReady();
+                    stopReadyTimer();
+                    coWebRtcState.readyTimer = setInterval(() => {
+                        if (coWebRtcState.pc !== pc || pc.connectionState === 'connected') {
+                            stopReadyTimer();
+                            return;
+                        }
+                        announceReady();
+                    }, 1800);
+                }
+            });
+            window.__coWebRtcState = coWebRtcState;
+        }
+        window.iniciarSalaWebRtcSupabase = iniciarSalaWebRtcSupabase;
+
+        function toggleWebRtcMic() {
+            if (!coWebRtcState.localStream) return;
+            coWebRtcState.micEnabled = !coWebRtcState.micEnabled;
+            coWebRtcState.localStream.getAudioTracks().forEach(t => { t.enabled = coWebRtcState.micEnabled; });
+            const icon = document.getElementById('co-icon-mic');
+            const btn = document.getElementById('co-btn-toggle-mic');
+            if (icon) icon.className = coWebRtcState.micEnabled ? 'ph-bold ph-microphone text-xl' : 'ph-bold ph-microphone-slash text-xl';
+            if (btn) btn.className = `w-11 h-11 rounded-xl ${coWebRtcState.micEnabled ? 'bg-white/15 hover:bg-white/25' : 'bg-rose-600 hover:bg-rose-700'} text-white flex items-center justify-center transition cursor-pointer`;
+        }
+        window.toggleWebRtcMic = toggleWebRtcMic;
+
+        function toggleWebRtcCam() {
+            if (!coWebRtcState.localStream) return;
+            coWebRtcState.camEnabled = !coWebRtcState.camEnabled;
+            coWebRtcState.localStream.getVideoTracks().forEach(t => { t.enabled = coWebRtcState.camEnabled; });
+            const icon = document.getElementById('co-icon-cam');
+            const btn = document.getElementById('co-btn-toggle-cam');
+            if (icon) icon.className = coWebRtcState.camEnabled ? 'ph-bold ph-video-camera text-xl' : 'ph-bold ph-video-camera-slash text-xl';
+            if (btn) btn.className = `w-11 h-11 rounded-xl ${coWebRtcState.camEnabled ? 'bg-white/15 hover:bg-white/25' : 'bg-rose-600 hover:bg-rose-700'} text-white flex items-center justify-center transition cursor-pointer`;
+        }
+        window.toggleWebRtcCam = toggleWebRtcCam;
+
         function abrirUrlSalaEmbebida(joinUrl, subtitleText) {
             if (!joinUrl) return;
             const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
@@ -21311,8 +21501,13 @@
             }
             const modal = document.getElementById('modal-consulta-online-room');
             const iframe = document.getElementById('co-room-iframe');
+            const stage = document.getElementById('co-room-webrtc-stage');
             const sub = document.getElementById('co-room-modal-sub');
-            if (iframe) iframe.src = joinUrl;
+            if (stage) stage.classList.add('hidden');
+            if (iframe) {
+                iframe.classList.remove('hidden');
+                iframe.src = joinUrl;
+            }
             if (sub && subtitleText) sub.textContent = subtitleText;
             if (modal) modal.classList.remove('hidden');
         }
@@ -21328,8 +21523,36 @@
                     body: { action: 'admin_smoke_room' }
                 });
                 if (error || !data?.ok) {
-                    const msg = data?.error || error?.message || 'No se pudo crear la sala de prueba Daily.co.';
-                    if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: 'Error Daily.co', text: msg, confirmButtonColor: '#795244' });
+                    const msg = data?.error || error?.message || 'No se pudo crear la sala de prueba.';
+                    if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: 'Error Videollamada', text: msg, confirmButtonColor: '#795244' });
+                    return;
+                }
+                if (data.provider === 'supabase_webrtc' && data.room_channel) {
+                    window.__lastCoSmokeChannel = data.room_channel;
+                    window.__lastCoSmokeHostName = data.host_name || 'Profesional GEN Yoga';
+                    window.__lastCoSmokePatientName = data.patient_name || 'Paciente Piloto';
+                    if (box) {
+                        box.classList.remove('hidden');
+                        box.innerHTML = `
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <div class="text-xs font-black text-emerald-900 flex items-center gap-1.5">
+                                        <i class="ph-bold ph-check-circle text-emerald-700 text-base"></i> Sala WebRTC P2P GEN Yoga lista (0 €, sin tarjeta, cifrado DTLS-SRTP)
+                                    </div>
+                                    <div class="text-[11px] text-emerald-900/70">Canal privado <code>${escapeHtml(data.room_name || '')}</code> sobre Supabase Realtime. Sin terceros ni grabaciones.</div>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button type="button" onclick="iniciarSalaWebRtcSupabase({ channelName: window.__lastCoSmokeChannel, isHost: true, userName: window.__lastCoSmokeHostName, title: 'Consulta Online · Profesional' })"
+                                        class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                                        <i class="ph-bold ph-video-camera"></i> Entrar como Profesional
+                                    </button>
+                                    <button type="button" onclick="iniciarSalaWebRtcSupabase({ channelName: window.__lastCoSmokeChannel, isHost: false, userName: window.__lastCoSmokePatientName, title: 'Consulta Online · Paciente' })"
+                                        class="px-3 py-1.5 rounded-xl bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-100 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                                        <i class="ph-bold ph-user"></i> Entrar como Paciente
+                                    </button>
+                                </div>
+                            </div>`;
+                    }
                     return;
                 }
                 const hostUrl = String(data.host_join_url || '');
@@ -21344,14 +21567,14 @@
                                 <div class="text-xs font-black text-emerald-900 flex items-center gap-1.5">
                                     <i class="ph-bold ph-check-circle text-emerald-700 text-base"></i> Sala privada Daily.co lista (30 min · sin grabación)
                                 </div>
-                                <div class="text-[11px] text-emerald-900/70">Sala <code>${escapeHtml(data.room_name || '')}</code> en <code>genyoga.daily.co</code>. Abre Profesional aquí y Paciente en tu móvil para probar la sala de espera.</div>
+                                <div class="text-[11px] text-emerald-900/70">Sala <code>${escapeHtml(data.room_name || '')}</code> en <code>genyoga.daily.co</code>.</div>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
                                 <button type="button" onclick="abrirUrlSalaEmbebida(window.__lastCoSmokeHostUrl, 'Daily.co · Profesional (Anfitrión) · Sin grabación')"
                                     class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer">
                                     <i class="ph-bold ph-video-camera"></i> Entrar como Profesional
                                 </button>
-                                <button type="button" onclick="navigator.clipboard?.writeText(window.__lastCoSmokePatientUrl).then(() => Swal?.fire({ icon: 'success', title: 'Enlace de paciente copiado', text: 'Ábrelo en tu móvil o ventana de incógnito para probar la sala de espera.', timer: 2400, showConfirmButton: false }))"
+                                <button type="button" onclick="navigator.clipboard?.writeText(window.__lastCoSmokePatientUrl).then(() => Swal?.fire({ icon: 'success', title: 'Enlace de paciente copiado', timer: 2400, showConfirmButton: false }))"
                                     class="px-3 py-1.5 rounded-xl bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-100 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
                                     <i class="ph-bold ph-copy"></i> Copiar enlace Paciente
                                 </button>
@@ -21359,7 +21582,7 @@
                         </div>`;
                 }
             } catch (e) {
-                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: 'Error', text: e?.message || 'No se pudo lanzar Daily.co.', confirmButtonColor: '#795244' });
+                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: 'Error', text: e?.message || 'No se pudo lanzar la sala.', confirmButtonColor: '#795244' });
             } finally {
                 if (btn) btn.disabled = false;
             }
@@ -21367,9 +21590,27 @@
         window.probarVideollamadaDailyAdmin = probarVideollamadaDailyAdmin;
 
         function cerrarSalaConsultaOnline() {
+            try {
+                if (coWebRtcState.readyTimer) clearInterval(coWebRtcState.readyTimer);
+            } catch {}
+            try {
+                if (coWebRtcState.channel) {
+                    coWebRtcState.channel.send({ type: 'broadcast', event: 'webrtc_signal', payload: { from: coWebRtcState.peerId, kind: 'bye' } });
+                    client.removeChannel(coWebRtcState.channel);
+                }
+            } catch {}
+            try { if (coWebRtcState.pc) coWebRtcState.pc.close(); } catch {}
+            try { if (coWebRtcState.localStream) coWebRtcState.localStream.getTracks().forEach(t => t.stop()); } catch {}
+            coWebRtcState = { pc: null, localStream: null, channel: null, peerId: null, micEnabled: true, camEnabled: true, isHost: false, readyTimer: null };
+            const localV = document.getElementById('co-webrtc-local');
+            const remoteV = document.getElementById('co-webrtc-remote');
+            if (localV) localV.srcObject = null;
+            if (remoteV) remoteV.srcObject = null;
             const modal = document.getElementById('modal-consulta-online-room');
             const iframe = document.getElementById('co-room-iframe');
-            if (iframe) iframe.src = 'about:blank';
+            const stage = document.getElementById('co-room-webrtc-stage');
+            if (iframe) { iframe.src = 'about:blank'; iframe.classList.add('hidden'); }
+            if (stage) stage.classList.add('hidden');
             if (modal) modal.classList.add('hidden');
         }
         window.cerrarSalaConsultaOnline = cerrarSalaConsultaOnline;
@@ -42555,6 +42796,61 @@
                     class="hidden w-full py-2.5 px-4 rounded-xl bg-cocoa/10 text-cocoa font-bold text-xs hover:bg-cocoa/15 transition cursor-pointer">
                     Cerrar
                 </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Fullscreen: Sala Privada de Consulta Online (WebRTC Nativo GEN Yoga + Adaptadores) -->
+    <div id="modal-consulta-online-room" class="hidden fixed inset-0 z-[9999] bg-cocoa flex flex-col">
+        <div class="px-4 py-3 bg-cocoa text-white border-b border-white/15 flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span id="co-room-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+                <div class="min-w-0">
+                    <div id="co-room-modal-title" class="text-sm font-bold truncate">Consulta Online Privada · GEN Yoga</div>
+                    <div id="co-room-modal-sub" class="text-[11px] text-white/70 truncate">Conexión cifrada DTLS-SRTP · Sin grabación</div>
+                </div>
+            </div>
+            <button type="button" onclick="cerrarSalaConsultaOnline()"
+                class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0">
+                <i class="ph-bold ph-phone-disconnect"></i> Salir
+            </button>
+        </div>
+        <div class="flex-1 bg-[#14110f] relative overflow-hidden">
+            <!-- Modo 1: Iframe externo (Daily / LiveKit) -->
+            <iframe id="co-room-iframe" title="Sala privada de consulta online"
+                allow="camera; microphone; fullscreen; display-capture; autoplay"
+                class="hidden w-full h-full border-0"></iframe>
+
+            <!-- Modo 2: Sala WebRTC nativa GEN Yoga (0 €, sin tarjeta, sobre Supabase Realtime) -->
+            <div id="co-room-webrtc-stage" class="hidden w-full h-full relative flex items-center justify-center">
+                <video id="co-webrtc-remote" autoplay playsinline class="w-full h-full object-cover"></video>
+                <div id="co-webrtc-waiting" class="absolute inset-0 flex flex-col items-center justify-center text-center px-6 bg-[#14110f]/85">
+                    <div class="w-16 h-16 rounded-full bg-olive/20 border border-olive/40 flex items-center justify-center mb-4">
+                        <i class="ph-bold ph-video-camera text-3xl text-sand animate-pulse"></i>
+                    </div>
+                    <div id="co-webrtc-waiting-title" class="text-white text-base sm:text-lg font-bold">Esperando al otro participante...</div>
+                    <p id="co-webrtc-waiting-sub" class="text-white/60 text-xs mt-1 max-w-sm">Conexión cifrada de extremo a extremo (WebRTC DTLS-SRTP). En cuanto entre la otra persona se conectará el vídeo automáticamente.</p>
+                </div>
+                <!-- Vista propia en esquina (PiP) -->
+                <div class="absolute bottom-20 right-4 w-32 sm:w-48 aspect-video rounded-2xl overflow-hidden border-2 border-white/25 shadow-2xl bg-black">
+                    <video id="co-webrtc-local" autoplay muted playsinline class="w-full h-full object-cover -scale-x-100"></video>
+                    <span id="co-webrtc-local-label" class="absolute bottom-1.5 left-2 text-[10px] font-bold text-white bg-black/55 px-2 py-0.5 rounded-md">Tú</span>
+                </div>
+                <!-- Barra inferior de controles -->
+                <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-3 bg-cocoa/90 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-white/15 shadow-2xl">
+                    <button type="button" id="co-btn-toggle-mic" onclick="toggleWebRtcMic()" aria-label="Silenciar o activar micrófono"
+                        class="w-11 h-11 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition cursor-pointer">
+                        <i id="co-icon-mic" class="ph-bold ph-microphone text-xl"></i>
+                    </button>
+                    <button type="button" id="co-btn-toggle-cam" onclick="toggleWebRtcCam()" aria-label="Apagar o encender cámara"
+                        class="w-11 h-11 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition cursor-pointer">
+                        <i id="co-icon-cam" class="ph-bold ph-video-camera text-xl"></i>
+                    </button>
+                    <button type="button" onclick="cerrarSalaConsultaOnline()" aria-label="Colgar videollamada"
+                        class="px-4 h-11 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                        <i class="ph-bold ph-phone-disconnect text-lg"></i> Colgar
+                    </button>
+                </div>
             </div>
         </div>
     </div>

@@ -23,7 +23,7 @@
     <!-- Sugerencias de rendimiento -->
     <meta name="theme-color" content="#f8f6f2" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.youtube.com https://www.youtube-nocookie.com https://s.ytimg.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://cdn.jsdelivr.net https://fonts.gstatic.com; img-src 'self' data: blob: https://jkjifmrrlyncuwpjhxvk.supabase.co https://i.ytimg.com https://img.youtube.com https://www.youtube.com https://www.youtube-nocookie.com https:; connect-src 'self' https://jkjifmrrlyncuwpjhxvk.supabase.co wss://jkjifmrrlyncuwpjhxvk.supabase.co https://cdn.jsdelivr.net https://cloudflareinsights.com; frame-src 'self' https://gen-yoga-studio.github.io/GEN-YOGA-CERT https://www.youtube-nocookie.com https://www.youtube.com https://www.google.com; media-src 'self' blob: https://jkjifmrrlyncuwpjhxvk.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.youtube.com https://www.youtube-nocookie.com https://s.ytimg.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://cdn.jsdelivr.net https://fonts.gstatic.com; img-src 'self' data: blob: https://jkjifmrrlyncuwpjhxvk.supabase.co https://i.ytimg.com https://img.youtube.com https://www.youtube.com https://www.youtube-nocookie.com https:; connect-src 'self' https://jkjifmrrlyncuwpjhxvk.supabase.co wss://jkjifmrrlyncuwpjhxvk.supabase.co https://cdn.jsdelivr.net https://cloudflareinsights.com; frame-src 'self' https://gen-yoga-studio.github.io/GEN-YOGA-CERT https://www.youtube-nocookie.com https://www.youtube.com https://www.google.com https://*.daily.co; media-src 'self' blob: https://jkjifmrrlyncuwpjhxvk.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" />
     <link rel="preconnect" href="https://jkjifmrrlyncuwpjhxvk.supabase.co" crossorigin />
     <link rel="stylesheet" href="tailwind-compiled.css?v=19.4">
@@ -4917,11 +4917,20 @@
                                 </h3>
                                 <p class="text-xs text-cocoa/60 mt-0.5">Configuración privada del futuro módulo de videoconsultas. Invisible para clientes mientras el interruptor maestro esté desactivado.</p>
                             </div>
-                            <button type="button" onclick="guardarConfigConsultasOnlineAdmin()"
-                                class="px-4 py-2 rounded-xl bg-cocoa hover:brightness-110 text-white text-xs font-bold uppercase tracking-wider shadow-2xs transition flex items-center gap-1.5 cursor-pointer self-start sm:self-center">
-                                <i class="ph-bold ph-floppy-disk text-sm"></i> Guardar ajustes piloto
-                            </button>
+                            <div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
+                                <button type="button" id="btn-co-smoke-daily" onclick="probarVideollamadaDailyAdmin()"
+                                    class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold uppercase tracking-wider shadow-2xs transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                                    <i class="ph-bold ph-video-camera text-sm"></i> Probar Daily.co ahora
+                                </button>
+                                <button type="button" onclick="guardarConfigConsultasOnlineAdmin()"
+                                    class="px-4 py-2 rounded-xl bg-cocoa hover:brightness-110 text-white text-xs font-bold uppercase tracking-wider shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+                                    <i class="ph-bold ph-floppy-disk text-sm"></i> Guardar ajustes piloto
+                                </button>
+                            </div>
                         </div>
+
+                        <!-- Resultado interactivo de sala de prueba en vivo (Daily.co) -->
+                        <div id="co-smoke-result-box" class="hidden bg-emerald-50/80 border border-emerald-300 rounded-2xl p-4 space-y-3"></div>
 
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div class="bg-white rounded-2xl p-4 border border-cocoa/10 space-y-2">
@@ -4981,6 +4990,44 @@
                                 </table>
                             </div>
                         </div>
+
+                        <!-- Salas Online Programadas (Piloto) -->
+                        <div class="bg-white rounded-2xl p-4 border border-cocoa/10">
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <h4 class="text-xs font-black uppercase tracking-wider text-cocoa flex items-center gap-1.5">
+                                    <i class="ph-bold ph-video-conference text-indigo-700"></i> Salas de Videoconsulta Programadas (Piloto)
+                                </h4>
+                                <button type="button" onclick="cargarSalasPilotoConsultasOnline()"
+                                    class="text-[11px] font-bold text-olive hover:text-cocoa flex items-center gap-1 cursor-pointer">
+                                    <i class="ph-bold ph-arrows-clockwise"></i> Actualizar
+                                </button>
+                            </div>
+                            <div id="co-pilot-rooms-list" class="space-y-2 text-xs text-cocoa/55 italic">
+                                Sin salas online piloto programadas todavía.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Fullscreen: Sala Privada de Consulta Online (Embebida / Adaptador Desacoplado) -->
+                <div id="modal-consulta-online-room" class="hidden fixed inset-0 z-[140] bg-cocoa flex flex-col">
+                    <div class="px-4 py-3 bg-cocoa text-white border-b border-white/15 flex items-center justify-between gap-3 shrink-0">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                            <div class="min-w-0">
+                                <div id="co-room-modal-title" class="text-sm font-bold truncate">Consulta Online Privada · GEN Yoga</div>
+                                <div id="co-room-modal-sub" class="text-[11px] text-white/65 truncate">Conexión cifrada · Sin grabación</div>
+                            </div>
+                        </div>
+                        <button type="button" onclick="cerrarSalaConsultaOnline()"
+                            class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0">
+                            <i class="ph-bold ph-phone-disconnect"></i> Salir
+                        </button>
+                    </div>
+                    <div class="flex-1 bg-black relative">
+                        <iframe id="co-room-iframe" title="Sala privada de consulta online"
+                            allow="camera; microphone; fullscreen; display-capture; autoplay"
+                            class="w-full h-full border-0"></iframe>
                     </div>
                 </div>
 
@@ -7710,6 +7757,19 @@
                         <input type="text" id="consulta-notas" name="consulta-notas"
                             placeholder="Ej: Consulta Online / Sala 2" aria-label="Notas o ubicación de la consulta"
                             class="w-full px-4 py-3 bg-sand/10 border border-cocoa/10 rounded-xl focus:ring-2 focus:ring-olive focus:border-olive outline-none transition text-cocoa">
+                    </div>
+
+                    <div id="consulta-modalidad-piloto-wrap" class="md:col-span-2 hidden">
+                        <label for="consulta-modalidad-consulta" class="text-xs font-bold text-indigo-900 uppercase tracking-wide ml-1 mb-2 flex items-center gap-1.5">
+                            <i class="ph-bold ph-video-camera text-indigo-700"></i> Modalidad del horario (Piloto Admin)
+                        </label>
+                        <select id="consulta-modalidad-consulta" name="consulta-modalidad-consulta" aria-label="Modalidad permitida del horario de consulta"
+                            class="w-full px-4 py-3 bg-indigo-50/40 border border-indigo-200 rounded-xl focus:ring-2 focus:ring-indigo-400 outline-none transition text-cocoa font-bold text-xs cursor-pointer">
+                            <option value="presencial" selected>Solo presencial (estándar)</option>
+                            <option value="ambas">Presencial u Online (hueco compartido)</option>
+                            <option value="online">Solo Online (videollamada)</option>
+                        </select>
+                        <p class="text-[10px] text-cocoa/55 mt-1 ml-1">Permite preparar huecos compatibles con videoconsulta sin exponerlos a clientes hasta activar el módulo.</p>
                     </div>
 
                     <!-- Repetición (consultas) -->
@@ -21170,7 +21230,149 @@
                     }).join('')
                     : '<tr><td colspan="6" class="py-4 text-center text-cocoa/45 italic">Sin productos online definidos.</td></tr>';
             }
+            await cargarSalasPilotoConsultasOnline();
         }
+
+        async function cargarSalasPilotoConsultasOnline() {
+            const box = document.getElementById('co-pilot-rooms-list');
+            if (!box || !isAdmin) return;
+            const { data, error } = await client.rpc('obtener_mis_salas_consulta_online');
+            if (error) {
+                box.innerHTML = `<div class="text-rose-700 text-xs">${escapeHtml(error.message)}</div>`;
+                return;
+            }
+            const rooms = Array.isArray(data) ? data : [];
+            if (!rooms.length) {
+                box.innerHTML = '<div class="text-cocoa/45 italic">Sin salas online piloto programadas todavía.</div>';
+                return;
+            }
+            box.innerHTML = rooms.map(r => {
+                const fStr = r.fecha_inicio
+                    ? new Date(r.fecha_inicio).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+                    : '—';
+                return `<div class="p-3 rounded-xl border border-indigo-100 bg-indigo-50/30 flex flex-wrap items-center justify-between gap-2 not-italic">
+                    <div>
+                        <div class="font-bold text-cocoa">${escapeHtml(r.titulo || 'Consulta Online')} · ${escapeHtml(r.profesional_nombre || '')}</div>
+                        <div class="text-[11px] text-cocoa/60">${escapeHtml(fStr)} · Proveedor: <code>${escapeHtml(r.provider || 'none')}</code> · Estado: ${escapeHtml(r.status || '')}</div>
+                    </div>
+                    <button type="button" onclick="abrirSalaConsultaOnline('${escapeHtml(r.room_id)}', { forcePreview: true })"
+                        class="px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-bold flex items-center gap-1.5 cursor-pointer">
+                        <i class="ph-bold ph-video-camera"></i> Abrir sala
+                    </button>
+                </div>`;
+            }).join('');
+        }
+        window.cargarSalasPilotoConsultasOnline = cargarSalasPilotoConsultasOnline;
+
+        async function abrirSalaConsultaOnline(roomId, opts = {}) {
+            if (!roomId) return;
+            try {
+                const { data, error } = await client.functions.invoke('consultation-video-session', {
+                    body: { room_id: String(roomId), force_preview: Boolean(opts.forcePreview && isAdmin) }
+                });
+                if (error || !data?.ok) {
+                    const msg = data?.error || error?.message || 'No se pudo abrir la sala de videollamada.';
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({ icon: 'info', title: 'Sala de Consulta Online', text: msg, confirmButtonColor: '#795244' });
+                    }
+                    return;
+                }
+                const joinUrl = String(data.join_url || '');
+                if (!joinUrl) return;
+                const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
+                if (isNative && window.Capacitor?.Plugins?.Browser?.open) {
+                    await window.Capacitor.Plugins.Browser.open({ url: joinUrl });
+                    return;
+                }
+                if (data.embed_supported) {
+                    const modal = document.getElementById('modal-consulta-online-room');
+                    const iframe = document.getElementById('co-room-iframe');
+                    const sub = document.getElementById('co-room-modal-sub');
+                    if (iframe) iframe.src = joinUrl;
+                    if (sub) sub.textContent = `Proveedor: ${data.provider} · ${data.is_host ? 'Anfitrión' : 'Paciente'} · Sin grabación`;
+                    if (modal) modal.classList.remove('hidden');
+                } else {
+                    window.open(joinUrl, '_blank', 'noopener,noreferrer');
+                }
+            } catch (e) {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({ icon: 'error', title: 'Error al abrir sala', text: e?.message || 'Error inesperado.', confirmButtonColor: '#795244' });
+                }
+            }
+        }
+        window.abrirSalaConsultaOnline = abrirSalaConsultaOnline;
+
+        function abrirUrlSalaEmbebida(joinUrl, subtitleText) {
+            if (!joinUrl) return;
+            const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
+            if (isNative && window.Capacitor?.Plugins?.Browser?.open) {
+                void window.Capacitor.Plugins.Browser.open({ url: joinUrl });
+                return;
+            }
+            const modal = document.getElementById('modal-consulta-online-room');
+            const iframe = document.getElementById('co-room-iframe');
+            const sub = document.getElementById('co-room-modal-sub');
+            if (iframe) iframe.src = joinUrl;
+            if (sub && subtitleText) sub.textContent = subtitleText;
+            if (modal) modal.classList.remove('hidden');
+        }
+        window.abrirUrlSalaEmbebida = abrirUrlSalaEmbebida;
+
+        async function probarVideollamadaDailyAdmin() {
+            if (!isAdmin) return;
+            const btn = document.getElementById('btn-co-smoke-daily');
+            const box = document.getElementById('co-smoke-result-box');
+            if (btn) btn.disabled = true;
+            try {
+                const { data, error } = await client.functions.invoke('consultation-video-session', {
+                    body: { action: 'admin_smoke_room' }
+                });
+                if (error || !data?.ok) {
+                    const msg = data?.error || error?.message || 'No se pudo crear la sala de prueba Daily.co.';
+                    if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: 'Error Daily.co', text: msg, confirmButtonColor: '#795244' });
+                    return;
+                }
+                const hostUrl = String(data.host_join_url || '');
+                const patientUrl = String(data.patient_join_url || '');
+                window.__lastCoSmokeHostUrl = hostUrl;
+                window.__lastCoSmokePatientUrl = patientUrl;
+                if (box) {
+                    box.classList.remove('hidden');
+                    box.innerHTML = `
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <div class="text-xs font-black text-emerald-900 flex items-center gap-1.5">
+                                    <i class="ph-bold ph-check-circle text-emerald-700 text-base"></i> Sala privada Daily.co lista (30 min · sin grabación)
+                                </div>
+                                <div class="text-[11px] text-emerald-900/70">Sala <code>${escapeHtml(data.room_name || '')}</code> en <code>genyoga.daily.co</code>. Abre Profesional aquí y Paciente en tu móvil para probar la sala de espera.</div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" onclick="abrirUrlSalaEmbebida(window.__lastCoSmokeHostUrl, 'Daily.co · Profesional (Anfitrión) · Sin grabación')"
+                                    class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                                    <i class="ph-bold ph-video-camera"></i> Entrar como Profesional
+                                </button>
+                                <button type="button" onclick="navigator.clipboard?.writeText(window.__lastCoSmokePatientUrl).then(() => Swal?.fire({ icon: 'success', title: 'Enlace de paciente copiado', text: 'Ábrelo en tu móvil o ventana de incógnito para probar la sala de espera.', timer: 2400, showConfirmButton: false }))"
+                                    class="px-3 py-1.5 rounded-xl bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-100 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                                    <i class="ph-bold ph-copy"></i> Copiar enlace Paciente
+                                </button>
+                            </div>
+                        </div>`;
+                }
+            } catch (e) {
+                if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: 'Error', text: e?.message || 'No se pudo lanzar Daily.co.', confirmButtonColor: '#795244' });
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+        window.probarVideollamadaDailyAdmin = probarVideollamadaDailyAdmin;
+
+        function cerrarSalaConsultaOnline() {
+            const modal = document.getElementById('modal-consulta-online-room');
+            const iframe = document.getElementById('co-room-iframe');
+            if (iframe) iframe.src = 'about:blank';
+            if (modal) modal.classList.add('hidden');
+        }
+        window.cerrarSalaConsultaOnline = cerrarSalaConsultaOnline;
 
         async function guardarConfigConsultasOnlineAdmin() {
             if (!isAdmin) return;
@@ -37274,6 +37476,10 @@
             }
 
             form.reset();
+            const modWrap = document.getElementById('consulta-modalidad-piloto-wrap');
+            if (modWrap) modWrap.classList.toggle('hidden', !isAdmin);
+            const modSel = document.getElementById('consulta-modalidad-consulta');
+            if (modSel) modSel.value = 'presencial';
 
             // Cargar tipos configurados desde Catálogo de Clases
             const tipoSelect = document.getElementById('consulta-tipo-select');
@@ -37503,6 +37709,8 @@
             });
 
             const tipoClaseInsert = tipoEspecialidad === 'nutricion' ? 'nutricion' : (tipoEspecialidad === 'ayurveda' ? 'ayurveda' : 'psicologia');
+            const modalidadConsultaSel = isAdmin ? (document.getElementById('consulta-modalidad-consulta')?.value || 'presencial') : 'presencial';
+            const modalidadConsultaInsert = ['presencial', 'online', 'ambas'].includes(modalidadConsultaSel) ? modalidadConsultaSel : 'presencial';
 
             const inserts = [];
             if (multipleEnabled) {
@@ -37526,6 +37734,7 @@
                     descripcion: (notas ? `${notas}\n` : '') + tagMultiple1,
                     duracion_minutos: duracion,
                     es_gratuita: esGratuita,
+                    modalidad_consulta: modalidadConsultaInsert,
                     grupo_multiple_id: grupoId,
                     sesion_multiple_parte: 1,
                     sesion_multiple_total: 2
@@ -37542,6 +37751,7 @@
                     descripcion: (notas ? `${notas}\n` : '') + tagMultiple2,
                     duracion_minutos: duracion,
                     es_gratuita: esGratuita,
+                    modalidad_consulta: modalidadConsultaInsert,
                     grupo_multiple_id: grupoId,
                     sesion_multiple_parte: 2,
                     sesion_multiple_total: 2
@@ -37563,7 +37773,8 @@
                         tipo_clase_id: tipoClaseId,
                         descripcion: notas,
                         duracion_minutos: duracion,
-                        es_gratuita: esGratuita
+                        es_gratuita: esGratuita,
+                        modalidad_consulta: modalidadConsultaInsert
                     });
                 }
             }

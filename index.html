@@ -2692,10 +2692,13 @@
       try {
         if (init && init.body) portalBody = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
       } catch (_) {}
-      if (String(portalBody.session_id || '').indexOf('cs_cert_') === 0) {
-        var msg = 'En certificación el portal de facturación de Stripe está simulado. En producción conecta con el Customer Portal de Stripe para gestionar facturas y suscripciones.';
+      if (String(portalBody.session_id || '').indexOf('cs_cert_') === 0 || String(portalBody.flow || '') === 'payment_method_update') {
+        var isCardFlow = String(portalBody.flow || '') === 'payment_method_update';
+        var msg = isCardFlow
+          ? 'En certificación el cambio de tarjeta de Stripe está simulado. En producción abre directamente la pantalla de Stripe para guardar tu nueva tarjeta de pago.'
+          : 'En certificación el portal de facturación de Stripe está simulado. En producción conecta con el Customer Portal de Stripe para gestionar facturas y suscripciones.';
         if (window.Swal && typeof window.Swal.fire === 'function') {
-          window.Swal.fire({ icon: 'info', title: 'Portal simulado en CERT', text: msg, confirmButtonColor: '#956857' });
+          window.Swal.fire({ icon: 'info', title: isCardFlow ? 'Cambio de tarjeta simulado en CERT' : 'Portal simulado en CERT', text: msg, confirmButtonColor: '#956857' });
         } else {
           window.alert(msg);
         }
@@ -2753,7 +2756,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <div id="gy-cert-banner" role="note">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.4.1</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.4.2</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </div>
     <a href="#web-marketing-view" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[99999] focus:bg-white focus:text-cocoa focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg focus:outline-2 focus:outline-cocoa" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -2948,7 +2951,7 @@
                             Política de privacidad
                         </a>
                     </div>
-                    <span id="app-version-label-mobile" class="opacity-90 text-[12px]">v19.4.1 | &copy; 2026 Gen Yoga</span>
+                    <span id="app-version-label-mobile" class="opacity-90 text-[12px]">v19.4.2 | &copy; 2026 Gen Yoga</span>
                 </div>
             </div>
         </div>
@@ -3048,7 +3051,7 @@
                             class="hover:text-sand transition underline decoration-transparent hover:decoration-sand inline-flex items-center py-2 min-h-[44px]"
                             data-i18n="footer_privacy">Política de privacidad</a>
                     </div>
-                    <span id="app-version-label" class="opacity-90 text-[12px]">v19.4.1 | &copy; 2026 Gen Yoga</span>
+                    <span id="app-version-label" class="opacity-90 text-[12px]">v19.4.2 | &copy; 2026 Gen Yoga</span>
                 </div>
             </div>
         </footer>
@@ -4045,6 +4048,9 @@
                     langOptionDesc: 'Español (por defecto) o Inglés',
                     buyPassesOption: 'Comprar bonos y tarifas',
                     buyPassesOptionSub: 'Pack de 4, bono mensual de 8 clases y sueltas',
+                    changeCardOption: 'Cambiar tarjeta de pago',
+                    openingCardPortal: 'Abriendo cambio de tarjeta seguro en Stripe...',
+                    cardPortalError: 'No se pudo abrir el cambio de tarjeta',
                     locationOption: 'Cómo llegar al Estudio',
                     locationOptionSub: 'Calle San Carlos 2 · Albacete',
                     supportOption: 'Ayuda y WhatsApp',
@@ -4453,6 +4459,9 @@
                     langOptionDesc: 'Spanish (default) or English',
                     buyPassesOption: 'Buy passes and memberships',
                     buyPassesOptionSub: '4-class pack, 8-class monthly & single passes',
+                    changeCardOption: 'Change payment card',
+                    openingCardPortal: 'Opening secure card update in Stripe...',
+                    cardPortalError: 'Could not open card update',
                     locationOption: 'Studio Location',
                     locationOptionSub: 'Calle San Carlos 2 · Albacete',
                     supportOption: 'Support & Help',
@@ -6544,6 +6553,10 @@
                         <div class="native-settings-group">
                             <button type="button" class="native-settings-row" onclick="nativeGo('tarifas')">
                                 <span>${nTr('buyPassesOption')}</span>
+                                <span class="chev">›</span>
+                            </button>
+                            <button type="button" class="native-settings-row" onclick="openNativeStripeCardUpdate(this)">
+                                <span>${nTr('changeCardOption')}</span>
                                 <span class="chev">›</span>
                             </button>
                             ${(() => {
@@ -8666,6 +8679,73 @@
                     return '';
                 }
             }
+
+            let nativeCardPortalBusy = false;
+            window.openNativeStripeCardUpdate = async function(btnEl) {
+                const lang = getNativeLang();
+                if (!currentUser || !nativeSupa) {
+                    nativeGo('perfil');
+                    showNativeToast(lang === 'en' ? 'Log in to manage your payment card' : 'Inicia sesión para cambiar tu tarjeta', 'info', 3500);
+                    return;
+                }
+                if (nativeCardPortalBusy) return;
+                nativeCardPortalBusy = true;
+                if (btnEl) btnEl.disabled = true;
+                showNativeToast(nTr('openingCardPortal'), 'info', 3500);
+
+                try {
+                    const { data: authData, error: authErr } = await nativeSupa.auth.getSession();
+                    const session = authData?.session;
+                    if (authErr || !session?.access_token) {
+                        throw new Error(lang === 'en' ? 'Session expired. Please log in again.' : 'Tu sesión ha caducado. Inicia sesión de nuevo.');
+                    }
+
+                    const { data, error } = await nativeSupa.functions.invoke('create-portal-session', {
+                        body: {
+                            app_version: '19.4',
+                            flow: 'payment_method_update'
+                        },
+                        headers: {
+                            Authorization: `Bearer ${session.access_token}`
+                        }
+                    });
+
+                    if (error) {
+                        let errorMsg = error.message || nTr('cardPortalError');
+                        try {
+                            if (error.context && typeof error.context.json === 'function') {
+                                const errJson = await error.context.json();
+                                if (errJson?.error) errorMsg = errJson.error;
+                            }
+                        } catch (_) {}
+                        throw new Error(errorMsg);
+                    }
+
+                    const portalUrl = new URL(data?.url || '');
+                    if (portalUrl.protocol !== 'https:' || portalUrl.hostname !== 'billing.stripe.com') {
+                        throw new Error(lang === 'en' ? 'Stripe did not return a valid billing URL.' : 'Stripe no devolvió una URL de facturación válida.');
+                    }
+
+                    try {
+                        if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser) {
+                            await window.Capacitor.Plugins.Browser.open({
+                                url: portalUrl.href,
+                                toolbarColor: '#26160c',
+                                presentationStyle: 'popover'
+                            });
+                        } else {
+                            window.open(portalUrl.href, '_system');
+                        }
+                    } catch (_) {
+                        window.open(portalUrl.href, '_system');
+                    }
+                } catch (err) {
+                    showNativeToast(err?.message || nTr('cardPortalError'), 'error', 4500);
+                } finally {
+                    nativeCardPortalBusy = false;
+                    if (btnEl) btnEl.disabled = false;
+                }
+            };
 
             window.comprarTarifa = async function(lookupKey, btnEl, options = {}) {
                 const lang = getNativeLang();

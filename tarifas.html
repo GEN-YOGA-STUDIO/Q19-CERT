@@ -1380,10 +1380,13 @@
       try {
         if (init && init.body) portalBody = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
       } catch (_) {}
-      if (String(portalBody.session_id || '').indexOf('cs_cert_') === 0) {
-        var msg = 'En certificación el portal de facturación de Stripe está simulado. En producción conecta con el Customer Portal de Stripe para gestionar facturas y suscripciones.';
+      if (String(portalBody.session_id || '').indexOf('cs_cert_') === 0 || String(portalBody.flow || '') === 'payment_method_update') {
+        var isCardFlow = String(portalBody.flow || '') === 'payment_method_update';
+        var msg = isCardFlow
+          ? 'En certificación el cambio de tarjeta de Stripe está simulado. En producción abre directamente la pantalla de Stripe para guardar tu nueva tarjeta de pago.'
+          : 'En certificación el portal de facturación de Stripe está simulado. En producción conecta con el Customer Portal de Stripe para gestionar facturas y suscripciones.';
         if (window.Swal && typeof window.Swal.fire === 'function') {
-          window.Swal.fire({ icon: 'info', title: 'Portal simulado en CERT', text: msg, confirmButtonColor: '#956857' });
+          window.Swal.fire({ icon: 'info', title: isCardFlow ? 'Cambio de tarjeta simulado en CERT' : 'Portal simulado en CERT', text: msg, confirmButtonColor: '#956857' });
         } else {
           window.alert(msg);
         }
@@ -1438,7 +1441,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <div id="gy-cert-banner" role="note">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.4.1</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.4.2</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </div>
     <a href="#main-content" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -1961,7 +1964,7 @@
                 <a href="aviso-legal.html" class="hover:underline inline-flex items-center py-2 min-h-[24px]" data-i18n="footer_legal">Aviso legal</a>
                 <span class="opacity-40 text-white/60">|</span>
                 <a href="politica-privacidad.html" class="hover:underline inline-flex items-center py-2 min-h-[24px]" data-i18n="footer_privacy">Política de privacidad</a>
-                <span id="app-version-label" class="opacity-90 text-xs">v19.4.1 | &copy; 2026 Gen Yoga</span>
+                <span id="app-version-label" class="opacity-90 text-xs">v19.4.2 | &copy; 2026 Gen Yoga</span>
             </div>
         </footer>
     </div>

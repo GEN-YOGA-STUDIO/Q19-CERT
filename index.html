@@ -1136,8 +1136,9 @@
             display: flex;
             align-items: flex-end;
             background:
-                radial-gradient(120% 90% at 80% 0%, rgba(215, 181, 109, 0.35), transparent 60%),
-                linear-gradient(140deg, #1f3a5f 0%, #14100e 70%);
+                linear-gradient(180deg, rgba(20, 16, 14, 0.18) 0%, rgba(20, 16, 14, 0.78) 100%),
+                url('img/gen-clases-online.webp') center 18%/cover no-repeat,
+                #1f3a5f;
         }
         .gy-online-portada small {
             display: block;
@@ -5708,7 +5709,7 @@
 
                     ${adHtml}
 
-                    <div class="ami-foto" onclick="nativeGo('clases')" style="background:linear-gradient(180deg,rgba(26,15,10,0.08) 25%,rgba(26,15,10,0.72) 100%),url('img/clases-vinyasa.webp') center/cover no-repeat;min-height:132px;margin-top:12px">
+                    <div class="ami-foto" onclick="nativeGo('clases')" style="background:linear-gradient(180deg,rgba(26,15,10,0.08) 25%,rgba(26,15,10,0.72) 100%),url('img/clases-para-todos.jpg') center 58%/cover no-repeat;min-height:132px;margin-top:12px">
                         <b>${nTr('scheduleCta')}</b>
                     </div>
 
@@ -5716,16 +5717,16 @@
                         <div class="ami-foto" onclick="nativeGo('consultas')" style="min-height:115px;background:linear-gradient(180deg,rgba(26,15,10,0.08) 25%,rgba(26,15,10,0.74) 100%),url('img/miriam-psicologia.jpg') center 20%/cover no-repeat">
                             <b style="font-size:17px">${nTr('gridConsultas')}</b>
                         </div>
-                        <div class="ami-foto" onclick="nativeGo('eventos')" style="min-height:115px;background:linear-gradient(180deg,rgba(26,15,10,0.08) 25%,rgba(26,15,10,0.74) 100%),url('img/clases-restaurativa.webp') center/cover no-repeat">
+                        <div class="ami-foto" onclick="nativeGo('eventos')" style="min-height:115px;background:linear-gradient(180deg,rgba(26,15,10,0.08) 25%,rgba(26,15,10,0.74) 100%),url('img/gen-talleres.webp') center 45%/cover no-repeat">
                             <b style="font-size:17px">${nTr('gridEventos')}</b>
                         </div>
-                        <div class="ami-foto" onclick="nativeGo('tarifas')" style="min-height:115px;background:linear-gradient(180deg,rgba(26,15,10,0.08) 25%,rgba(26,15,10,0.74) 100%),url('img/tarifas.webp') center/cover no-repeat">
+                        <div class="ami-foto" onclick="nativeGo('tarifas')" style="min-height:115px;background:linear-gradient(180deg,rgba(26,15,10,0.08) 25%,rgba(26,15,10,0.74) 100%),url('img/espacio/gen-yoga-0364-mobile.webp') center 55%/cover no-repeat">
                             <b style="font-size:17px">${nTr('gridTarifas')}</b>
                         </div>
-                        <div class="ami-foto" onclick="nativeGo('farmacia')" style="min-height:115px;background:linear-gradient(180deg,rgba(26,15,10,0.08) 25%,rgba(26,15,10,0.74) 100%),url('img/silvia-ayurveda.jpg') center 20%/cover no-repeat">
+                        <div class="ami-foto" onclick="nativeGo('farmacia')" style="min-height:115px;background:linear-gradient(180deg,rgba(26,15,10,0.08) 25%,rgba(26,15,10,0.74) 100%),url('img/gen-farmacia-bienestar.webp') center 48%/cover no-repeat">
                             <b style="font-size:17px">${nTr('gridFarmacia')}</b>
                         </div>
-                        <div class="ami-foto" onclick="nativeGo('clases-online')" style="grid-column:1 / -1;min-height:115px;background:linear-gradient(180deg,rgba(26,15,10,0.08) 25%,rgba(26,15,10,0.74) 100%),url('img/clases-para-todos.jpg') center 25%/cover no-repeat">
+                        <div class="ami-foto" onclick="nativeGo('clases-online')" style="grid-column:1 / -1;min-height:115px;background:linear-gradient(180deg,rgba(26,15,10,0.08) 25%,rgba(26,15,10,0.74) 100%),url('img/gen-clases-online.webp') center 18%/cover no-repeat">
                             <b style="font-size:17px">${nTr('gridOnline')}</b>
                         </div>
                     </div>
@@ -6421,12 +6422,12 @@
                     const waTaller = waBase + encodeURIComponent(nTr('waAlignLead'));
                     const workshopHeadline = lang === 'en' ? 'INTENSIVE WORKSHOPS →' : 'TALLERES INTENSIVOS →';
                     talleresListHtml = `
-                        <div class="ami-foto" onclick="window.open('${waTaller}','_system')" style="background:linear-gradient(180deg,rgba(26,15,10,0.12) 25%,rgba(26,15,10,0.74) 100%),url('img/clases-restaurativa.webp') center/cover no-repeat;min-height:160px">
+                        <div class="ami-foto" onclick="window.open('${waTaller}','_system')" style="background:linear-gradient(180deg,rgba(26,15,10,0.12) 25%,rgba(26,15,10,0.74) 100%),url('img/gen-talleres.webp') center 45%/cover no-repeat;min-height:160px">
                             <b style="font-size:20px">${workshopHeadline}</b>
                         </div>
 
                         <div class="ami-row" onclick="window.open('${waTaller}','_system')">
-                            <div class="ami-thumb" style="background:linear-gradient(135deg,#9a8f5e,#5a4b35)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 14.6 8.8l5.9.9-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.9z"/></svg></div>
+                            <div class="ami-thumb" style="background:#efe6da"><img src="img/gen-masterclasses.webp" alt="Masterclasses GEN Yoga" loading="lazy" style="object-position:center 55%"></div>
                             <div style="flex:1">
                                 <b>${nTr('masterclassesSpecial')}</b><br>
                                 <small style="opacity:.7">${nTr('masterclassesDesc')}</small>
@@ -6435,7 +6436,7 @@
                         </div>
 
                         <div class="ami-row" onclick="window.open('${waTaller}','_system')">
-                            <div class="ami-thumb" style="background:linear-gradient(135deg,#8a7a68,#4e342e)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10.2A4.2 4.2 0 0 1 12 6.8a4.2 4.2 0 0 1 7 3c0 5.8-7 10.2-7 10.2z"/></svg></div>
+                            <div class="ami-thumb" style="background:#efe6da"><img src="img/espacio/gen-yoga-0406-mobile.webp" alt="Salud Integrativa GEN Yoga" loading="lazy" style="object-position:center 55%"></div>
                             <div style="flex:1">
                                 <b>${nTr('healthIntegrative')}</b><br>
                                 <small style="opacity:.7">${nTr('healthIntegrativeDesc')}</small>

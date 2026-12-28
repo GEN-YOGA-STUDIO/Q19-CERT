@@ -3237,7 +3237,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <div id="gy-cert-banner" role="note">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.4.0</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.4.1</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </div>
     <a href="#auth-container" style="position:absolute;left:-9999px;top:auto;width:44px;height:44px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -7064,7 +7064,7 @@
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_legal">Aviso Legal</a> • <a
                                 href="politica-privacidad.html"
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_privacy">Política de Privacidad</a></span>
-                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.4.0 | &copy; 2026 Gen Yoga</span>
+                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.4.1 | &copy; 2026 Gen Yoga</span>
                     </div>
                 </div>
             </footer>
@@ -18649,11 +18649,6 @@
             const userEmail = String(currentUser?.email || currentUserProfile?.email || '').toLowerCase().trim();
             const userNombre = String(currentUserProfile?.nombre || '').toLowerCase().trim();
 
-            // Fallback instantáneo para profesores conocidos
-            if (userEmail && KNOWN_PROFESSORES_MAP[userEmail]) {
-                ids.add(KNOWN_PROFESSORES_MAP[userEmail]);
-            }
-
             const userKey = window.GENTeacherProfiles?.getKey(currentProfessionalProfile)
                 || window.GENTeacherProfiles?.getKey({ nombre: userNombre, apellidos: currentUserProfile?.apellidos, email: userEmail });
 
@@ -19233,7 +19228,8 @@
             if (!isAdmin && esTrabajador()) {
                 const pIds = Array.from(getProfesorIdsActuales());
                 if (pIds.length > 0) {
-                    query = query.in('profesor_id', pIds);
+                    const pIdsCsv = pIds.join(',');
+                    query = query.or(`profesor_id.in.(${pIdsCsv}),profesor2_id.in.(${pIdsCsv})`);
                 }
             }
 
@@ -19947,10 +19943,21 @@
                 const userEmail = String(currentUser?.email || currentUserProfile?.email || '').toLowerCase().trim();
                 const userNombre = String(currentUserProfile?.nombre || '').toLowerCase().trim();
 
-                // Buscar en profesionales por email EXACTO (query simple, no puede fallar)
+                // Buscar en profesionales por perfil resuelto en servidor o email exacto
                 let profesorIds = [];
-                if (userEmail && KNOWN_PROFESSORES_MAP[userEmail]) {
-                    profesorIds.push(KNOWN_PROFESSORES_MAP[userEmail]);
+                if (currentProfessionalProfile?.id) {
+                    profesorIds.push(Number(currentProfessionalProfile.id));
+                }
+                if (profesorIds.length === 0) {
+                    try {
+                        const { data: rpcProf, error: rpcProfErr } = await client.rpc('obtener_mi_perfil_profesional');
+                        if (!rpcProfErr && rpcProf && rpcProf.id) {
+                            currentProfessionalProfile = rpcProf;
+                            profesorIds.push(Number(rpcProf.id));
+                        }
+                    } catch (e) {
+                        console.warn('[AGENDA-PROF] Error en RPC obtener_mi_perfil_profesional:', e);
+                    }
                 }
                 if (userEmail) {
                     try {
@@ -20030,11 +20037,13 @@
 
                 if (profesorIds.length > 0) {
                     const profIdsCsv = profesorIds.join(',');
+                    const fechaLimiteAgendaIso = new Date(Date.now() - 32 * 24 * 60 * 60 * 1000).toISOString();
                     try {
                         const { data: clasesDirectas, error: clasesErr } = await client
                             .from('clases')
                             .select('*, profesionales(*)')
                             .or(`profesor_id.in.(${profIdsCsv}),profesor2_id.in.(${profIdsCsv})`)
+                            .gte('fecha_inicio', fechaLimiteAgendaIso)
                             .order('fecha_inicio', { ascending: true });
                         if (!clasesErr && Array.isArray(clasesDirectas)) {
                             clasesProfesor = clasesDirectas.map(c => {
@@ -20054,6 +20063,7 @@
                                 .from('clases')
                                 .select('*')
                                 .or(`profesor_id.in.(${profIdsCsv}),profesor2_id.in.(${profIdsCsv})`)
+                                .gte('fecha_inicio', fechaLimiteAgendaIso)
                                 .order('fecha_inicio', { ascending: true });
                             if (!err2 && Array.isArray(clasesSinJoin)) {
                                 clasesProfesor = clasesSinJoin;

@@ -3240,7 +3240,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <div id="gy-cert-banner" role="note">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.4.2</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.4.3</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </div>
     <a href="#auth-container" style="position:absolute;left:-9999px;top:auto;width:44px;height:44px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -7067,7 +7067,7 @@
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_legal">Aviso Legal</a> • <a
                                 href="politica-privacidad.html"
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_privacy">Política de Privacidad</a></span>
-                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.4.2 | &copy; 2026 Gen Yoga</span>
+                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.4.3 | &copy; 2026 Gen Yoga</span>
                     </div>
                 </div>
             </footer>
@@ -17486,38 +17486,57 @@
             const periodoIlimitado = getUnlimitedPeriodForDate(fechaClase);
             const cubiertaPorIlimitado = !!periodoIlimitado;
             const periodosMensuales = typeof getMonthlyMembershipPeriodsForDate === 'function' ? getMonthlyMembershipPeriodsForDate(fechaClase) : (getMonthlyMembershipPeriodForDate(fechaClase) ? [getMonthlyMembershipPeriodForDate(fechaClase)] : []);
-            const totalLimiteMensual = periodosMensuales.reduce((sum, p) => sum + ((p.plan_type === 'bono_inicial' || toSafeNumber(p.max_classes_per_week) === 1) ? 4 : 8), 0);
-            // Sincronización en tiempo real del uso mensual con Supabase (con fallback a cache local)
-            let usoMensual = typeof obtenerUsoMensualBonosMensuales === 'function' ? obtenerUsoMensualBonosMensuales(fechaClase) : (typeof obtenerUsoSemanalBonosMensuales === 'function' ? obtenerUsoSemanalBonosMensuales(fechaClase) : { totalMensualesUsadas: 0, mensualUsadas: 0, inicialUsadas: 0 });
-            if (currentUser?.id && client && periodosMensuales.length > 0) {
-                try {
-                    const mesKey = typeof getMadridYearMonthClient === 'function' ? getMadridYearMonthClient(fechaClase) : fechaClase.toISOString().slice(0, 7);
-                    const [py, pm] = mesKey.split('-').map(Number);
-                    const inicioMesDate = madridDateTimeToUtc(`${mesKey}-01`, 0);
-                    const nextDate = new Date(Date.UTC(py, pm, 1, 12));
-                    const nextMonthKey = `${nextDate.getUTCFullYear()}-${String(nextDate.getUTCMonth() + 1).padStart(2, '0')}`;
-                    const finMesDate = madridDateTimeToUtc(`${nextMonthKey}-01`, 0);
+            const periodosPlanInicial = periodosMensuales.filter(p => p.plan_type === 'bono_inicial' || toSafeNumber(p.max_classes_per_week) === 1);
+            const periodosPlanMensual = periodosMensuales.filter(p => !(p.plan_type === 'bono_inicial' || toSafeNumber(p.max_classes_per_week) === 1));
+            const maxPlanMensual = periodosPlanMensual.length * 8;
+            const maxPlanInicial = periodosPlanInicial.length * 4;
+            const totalLimiteMensual = maxPlanMensual + maxPlanInicial;
 
+            const rangoDePeriodos = (lista) => {
+                const starts = lista.map(p => Date.parse(p.starts_at)).filter(Number.isFinite);
+                const ends = lista.map(p => Date.parse(p.ends_at)).filter(Number.isFinite);
+                if (!starts.length || !ends.length) return null;
+                return { start: Math.min(...starts), end: Math.max(...ends) };
+            };
+            const rangoMensual = rangoDePeriodos(periodosPlanMensual);
+            const rangoInicial = rangoDePeriodos(periodosPlanInicial);
+            const rangoGlobal = rangoDePeriodos(periodosMensuales);
+
+            // Sincronización en tiempo real del uso del periodo vigente (30 días exactos por plan,
+            // alineado con reservar_con_bono en Postgres: nunca mezcla reservas de un bono caducado
+            // del mismo mes natural con un bono nuevo).
+            let usoMensual = {
+                mensualUsadas: maxPlanMensual > 0 ? periodosPlanMensual.reduce((s, p) => s + clasesConsumidasEnPeriodoBono(p, 'bono_mensual', userBookingsCache), 0) : 0,
+                inicialUsadas: maxPlanInicial > 0 ? periodosPlanInicial.reduce((s, p) => s + clasesConsumidasEnPeriodoBono(p, 'bono_inicial', userBookingsCache), 0) : 0,
+                ilimitadoUsadas: 0,
+                totalMensualesUsadas: 0
+            };
+            usoMensual.totalMensualesUsadas = usoMensual.mensualUsadas + usoMensual.inicialUsadas;
+
+            if (currentUser?.id && client && periodosMensuales.length > 0 && rangoGlobal) {
+                try {
                     const { data: monthlyBookings, error: errMonthly } = await client
                         .from('reservas_yoga')
                         .select('id, tipo_reserva, usado_bono_mensual, bono_descontado, saldo_gratis_descontado, estado, clases!inner(id, fecha_inicio)')
                         .eq('user_id', currentUser.id)
                         .eq('estado', 'confirmada')
-                        .gte('clases.fecha_inicio', inicioMesDate.toISOString())
-                        .lt('clases.fecha_inicio', finMesDate.toISOString());
+                        .gte('clases.fecha_inicio', new Date(rangoGlobal.start).toISOString())
+                        .lt('clases.fecha_inicio', new Date(rangoGlobal.end).toISOString());
 
                     if (!errMonthly && Array.isArray(monthlyBookings)) {
                         let cntMensual = 0;
                         let cntInicial = 0;
                         let cntIlimitado = 0;
                         monthlyBookings.forEach(r => {
+                            const fMs = Date.parse(r.clases?.fecha_inicio || '');
+                            if (!Number.isFinite(fMs)) return;
                             const esIlimitado = r.tipo_reserva === 'ilimitado' || r.usado_bono_mensual === true;
 
                             if (esIlimitado) {
                                 cntIlimitado++;
-                            } else if (r.tipo_reserva === 'bono_mensual') {
+                            } else if (r.tipo_reserva === 'bono_mensual' && maxPlanMensual > 0 && rangoMensual && fMs >= rangoMensual.start && fMs < rangoMensual.end) {
                                 cntMensual++;
-                            } else if (r.tipo_reserva === 'bono_inicial') {
+                            } else if (r.tipo_reserva === 'bono_inicial' && maxPlanInicial > 0 && rangoInicial && fMs >= rangoInicial.start && fMs < rangoInicial.end) {
                                 cntInicial++;
                             }
                         });
@@ -17533,9 +17552,12 @@
                 }
             }
 
-            const clasesConsumidasMes = Math.max(usoMensual.totalMensualesUsadas, usoMensual.mensualUsadas + usoMensual.inicialUsadas);
+            const clasesConsumidasMes = usoMensual.mensualUsadas + usoMensual.inicialUsadas;
             const limiteMensual = totalLimiteMensual;
-            const cupoMensualDisponible = periodosMensuales.length > 0 && (clasesConsumidasMes < totalLimiteMensual);
+            const cupoMensualDisponible = periodosMensuales.length > 0 && (
+                (maxPlanMensual > 0 && usoMensual.mensualUsadas < maxPlanMensual) ||
+                (maxPlanInicial > 0 && usoMensual.inicialUsadas < maxPlanInicial)
+            );
             const cubiertaPorMensual = !!periodosMensuales.length && cupoMensualDisponible;
             const periodoMensual = periodosMensuales[0] || null;
             const esIntensivoOMaster = /taller|masterclass|intensivo|especial/i.test(String(clase?.nombre || ''));

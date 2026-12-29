@@ -1,6 +1,100 @@
 
-// GEN Yoga shared internationalization & native platform detector.
+// GEN Yoga shared internationalization, native platform detector & welcome-bonus sunset engine.
 // Loaded by public pages and client profile.
+(function() {
+    // Calendario oficial de cierre del Bono de Bienvenida (hora peninsular Europe/Madrid):
+    // - Hasta 31/01/2027 23:59:59 Madrid ('active'): captación y canje activos.
+    // - 01/02/2027 00:00:00 – 28/02/2027 23:59:59 Madrid ('grace'): fin de captación y
+    //   desaparición de toda promoción pública; clientes antiguos pueden gastar su bono hasta 28/02.
+    // - Desde 01/03/2027 00:00:00 Madrid ('retired'): caducidad total (histórico solo en BD).
+    var SIGNUP_CUTOFF_ISO = '2027-01-31T23:00:00Z';
+    var REDEEM_CUTOFF_ISO = '2027-02-28T23:00:00Z';
+    var SIGNUP_CUTOFF_MS = Date.parse(SIGNUP_CUTOFF_ISO);
+    var REDEEM_CUTOFF_MS = Date.parse(REDEEM_CUTOFF_ISO);
+
+    function getNowMs() {
+        if (typeof window.__GEN_YOGA_SIM_NOW_MS === 'number' && isFinite(window.__GEN_YOGA_SIM_NOW_MS)) {
+            return window.__GEN_YOGA_SIM_NOW_MS;
+        }
+        return Date.now();
+    }
+
+    function getPhase(customNowMs) {
+        var now = (typeof customNowMs === 'number' && isFinite(customNowMs)) ? customNowMs : getNowMs();
+        if (now < SIGNUP_CUTOFF_MS) return 'active';
+        if (now < REDEEM_CUTOFF_MS) return 'grace';
+        return 'retired';
+    }
+
+    function applyDom() {
+        try {
+            var phase = getPhase();
+            var rootEl = document.documentElement;
+            if (rootEl) {
+                rootEl.classList.toggle('welcome-promo-ended', phase !== 'active');
+                rootEl.classList.toggle('welcome-promo-retired', phase === 'retired');
+            }
+            if (phase === 'active') return;
+
+            // 1. Ocultar modal flash de bienvenida en index.html
+            var flashModal = document.getElementById('flash-welcome-modal');
+            if (flashModal) {
+                flashModal.style.display = 'none';
+                flashModal.setAttribute('inert', '');
+                flashModal.setAttribute('aria-hidden', 'true');
+            }
+
+            // 2. Ocultar cualquier bloque marcado exclusivamente para la promo de bienvenida
+            document.querySelectorAll('[data-welcome-promo-only], #register-welcome-bonus-banner').forEach(function(el) {
+                el.classList.add('hidden');
+                el.style.display = 'none';
+            });
+
+            // 3. Ocultar pestaña y sección de Ofertas (Bono de Bienvenida) en tarifas/ofertas/clases_yoga/consultas/eventos
+            var tabOfertas = document.getElementById('tab-ofertas');
+            var secOfertas = document.getElementById('section-ofertas');
+            if (tabOfertas) {
+                tabOfertas.classList.add('hidden');
+                tabOfertas.style.display = 'none';
+                tabOfertas.setAttribute('aria-hidden', 'true');
+            }
+            if (secOfertas) {
+                var wasVisible = !secOfertas.classList.contains('hidden');
+                secOfertas.classList.add('hidden');
+                secOfertas.style.display = 'none';
+                secOfertas.setAttribute('aria-hidden', 'true');
+                if (wasVisible) {
+                    if (typeof window.updateLocalCategoryView === 'function') {
+                        try { window.updateLocalCategoryView('yoga'); } catch (_) {}
+                    }
+                    var secYoga = document.getElementById('section-yoga');
+                    var tabYoga = document.getElementById('tab-yoga');
+                    if (secYoga) {
+                        secYoga.classList.remove('hidden');
+                        secYoga.style.display = '';
+                    }
+                    if (tabYoga) {
+                        tabYoga.setAttribute('aria-selected', 'true');
+                        tabYoga.classList.add('active-tab');
+                    }
+                }
+            }
+        } catch (_) {}
+    }
+
+    window.GEN_WELCOME_SUNSET = {
+        SIGNUP_CUTOFF_ISO: SIGNUP_CUTOFF_ISO,
+        REDEEM_CUTOFF_ISO: REDEEM_CUTOFF_ISO,
+        SIGNUP_CUTOFF_MS: SIGNUP_CUTOFF_MS,
+        REDEEM_CUTOFF_MS: REDEEM_CUTOFF_MS,
+        getPhase: getPhase,
+        isPromoPublicActive: function(nowMs) { return getPhase(nowMs) === 'active'; },
+        canRedeemExisting: function(nowMs) { return getPhase(nowMs) !== 'retired'; },
+        isFullyRetired: function(nowMs) { return getPhase(nowMs) === 'retired'; },
+        applyDom: applyDom
+    };
+})();
+
 (function() {
     function detectNativeApp() {
         try {
@@ -2972,6 +3066,34 @@ function setLanguage(lang) {
 }
 
 function t(key, fallback = '') {
+    if (window.GEN_WELCOME_SUNSET && !window.GEN_WELCOME_SUNSET.isPromoPublicActive()) {
+        const isEn = currentLang === 'en';
+        if (key === 'marquee_text') {
+            return isEn
+                ? 'INTEGRATIVE HEALTH ECOSYSTEM &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; IN PARTNERSHIP WITH PHARMACY Q19 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ALBACETE &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; CENTER LED BY HEALTHCARE PROFESSIONALS &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; YOGA, MEDITATION &amp; CONSULTATIONS &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; FLEXIBLE PASSES'
+                : 'ECOSISTEMA DE SALUD INTEGRATIVA &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; EN ALIANZA CON FARMACIA Q19 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ALBACETE &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; CENTRO LIDERADO POR PROFESIONALES SANITARIOS &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; YOGA, MEDITACIÓN Y CONSULTAS &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; BONOS FLEXIBLES';
+        }
+        if (key === 'register_birth_hint') {
+            return isEn
+                ? 'We use this privately to personalize your GEN Yoga profile.'
+                : 'Lo usamos de forma privada para personalizar tu perfil en GEN Yoga.';
+        }
+        if (key === 'profile_welcome_bonus_no_expiry') {
+            return isEn
+                ? '1 free class · valid until Feb 28, 2027'
+                : '1 clase gratis · válida hasta el 28/02/2027';
+        }
+        if (key === 'profile_welcome_bonus_desc') {
+            return isEn
+                ? 'Enjoy your remaining welcome class at any regular time before February 28, 2027.'
+                : 'Disfruta de tu clase gratuita de bienvenida en cualquier horario regular antes del 28 de febrero de 2027.';
+        }
+        if (key === 'profile_welcome_bonus_item_desc') {
+            return isEn
+                ? 'Valid for any regular weekly yoga class until Feb 28, 2027 (excludes workshops and special classes).'
+                : 'Válido para cualquier clase regular de yoga hasta el 28/02/2027 (excluye talleres y especiales).';
+        }
+    }
     if (translations[currentLang]?.[key] !== undefined && translations[currentLang][key] !== '') {
         return translations[currentLang][key];
     }
@@ -3212,6 +3334,11 @@ function applyTranslations() {
 
     // 3. Translate day headers
     translateDayHeaders();
+
+    // 4. Aplicar reglas de cierre programado del Bono de Bienvenida (01/02/2027 y 01/03/2027)
+    if (window.GEN_WELCOME_SUNSET && typeof window.GEN_WELCOME_SUNSET.applyDom === 'function') {
+        window.GEN_WELCOME_SUNSET.applyDom();
+    }
 }
 
 // Global exposure
@@ -3405,6 +3532,9 @@ function initCookieConsentBanner() {
         // Evita recorrer nodos ocultos de marketing en el hilo principal durante el arranque nativo.
         currentLang = 'es';
         try { document.documentElement.lang = 'es'; } catch (_) {}
+        if (window.GEN_WELCOME_SUNSET && typeof window.GEN_WELCOME_SUNSET.applyDom === 'function') {
+            window.GEN_WELCOME_SUNSET.applyDom();
+        }
     } else {
         setLanguage(initialPersisted);
     }

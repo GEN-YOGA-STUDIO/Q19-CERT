@@ -1660,7 +1660,10 @@
       var nameSuffix = name ? (', ' + name) : '';
       var totalClases = Number(profile.total_clases || 0);
       var soloBienvenida = profile.solo_bienvenida === true;
-      var bienvenidaPendiente = profile.tiene_bienvenida_pendiente === true;
+      var sunsetApi = (typeof window !== 'undefined' && window.GEN_WELCOME_SUNSET) ? window.GEN_WELCOME_SUNSET : null;
+      var welcomeRetired = sunsetApi ? sunsetApi.isFullyRetired(nowMs) : false;
+      var welcomeGrace = sunsetApi ? (sunsetApi.getPhase(nowMs) === 'grace') : false;
+      var bienvenidaPendiente = !welcomeRetired && profile.tiene_bienvenida_pendiente === true;
       var tieneIlimitado = profile.tiene_ilimitado === true;
       var planMensual = String(profile.plan_mensual_activo || '').trim();
       var bonosDisp = Number(profile.clases_bono_disponibles || 0);
@@ -1748,14 +1751,25 @@
       var msg2 = { title: '', body: '' };
 
       if (persona === 'welcome_unused') {
-        msg1.title = en ? ('Your free welcome class is waiting' + nameSuffix) : ('Tu clase de bienvenida te espera' + nameSuffix);
-        msg1.body = en
-          ? ('You still have your free welcome session available. Book ' + recNombre + ' and try GEN Yoga.')
-          : ('Aún tienes tu clase gratuita disponible. Reserva ' + recNombre + ' y ven a probar GEN Yoga.');
-        msg2.title = en ? 'Ready for your first yoga session?' : '¿Te apuntas a tu primera clase?';
-        msg2.body = en
-          ? ('Your welcome pass is ready whenever you want to join us at GEN Yoga.')
-          : ('Tu bono de bienvenida sigue activo para cuando quieras reservar tu primera esterilla.');
+        if (welcomeGrace) {
+          msg1.title = en ? ('Your welcome class expires on Feb 28' + nameSuffix) : ('Tu bono de bienvenida caduca el 28 de febrero' + nameSuffix);
+          msg1.body = en
+            ? ('Use your free welcome class before February 28. Book ' + recNombre + ' in seconds.')
+            : ('Aprovéchalo antes del 28 de febrero. Reserva ' + recNombre + ' en segundos desde la app.');
+          msg2.title = en ? 'Last days for your welcome class' : 'Últimos días para tu clase de bienvenida';
+          msg2.body = en
+            ? ('Remember your welcome pass is valid until February 28, 2027.')
+            : ('Recuerda que tu bono de bienvenida es válido hasta el 28 de febrero de 2027.');
+        } else {
+          msg1.title = en ? ('Your free welcome class is waiting' + nameSuffix) : ('Tu clase de bienvenida te espera' + nameSuffix);
+          msg1.body = en
+            ? ('You still have your free welcome session available. Book ' + recNombre + ' and try GEN Yoga.')
+            : ('Aún tienes tu clase gratuita disponible. Reserva ' + recNombre + ' y ven a probar GEN Yoga.');
+          msg2.title = en ? 'Ready for your first yoga session?' : '¿Te apuntas a tu primera clase?';
+          msg2.body = en
+            ? ('Your welcome pass is ready whenever you want to join us at GEN Yoga.')
+            : ('Tu bono de bienvenida sigue activo para cuando quieras reservar tu primera esterilla.');
+        }
       } else if (persona === 'welcome_followup') {
         msg1.title = en ? ('Shall we repeat on the mat' + nameSuffix + '?') : ('¿Repetimos en la esterilla' + nameSuffix + '?');
         msg1.body = en

@@ -4,11 +4,11 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="application-version" content="19.8" />
+    <meta name="application-version" content="19.9" />
     <meta name="description"
         content="GEN Yoga en Albacete: clases de yoga, bienestar integral y consultas guiadas por profesionales." />
-    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon-64.png?v=19.8" />
-    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png?v=19.8" />
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon-64.png?v=19.9" />
+    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png?v=19.9" />
     <link rel="icon" href="favicon.ico" sizes="any" type="image/x-icon">
     <link rel="manifest" href="manifest.json">
     <title>GEN Yoga | Studio</title>
@@ -74,12 +74,12 @@
     <link rel="preconnect" href="https://cdn.jsdelivr.net" />
     <link rel="preconnect" href="https://jkjifmrrlyncuwpjhxvk.supabase.co" crossorigin />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0"></script>
-    <script src="i18n.js?v=19.8"></script>
-    <script src="capacitor-bridge.js?v=19.8" defer></script>
-    <script src="interactions.js?v=19.8" defer></script>
+    <script src="i18n.js?v=19.9"></script>
+    <script src="capacitor-bridge.js?v=19.9" defer></script>
+    <script src="interactions.js?v=19.9" defer></script>
     <link rel="preload" as="image" href="img/logo1.webp" fetchpriority="high" />
 
-    <link rel="stylesheet" href="tailwind-compiled.css?v=19.8" />
+    <link rel="stylesheet" href="tailwind-compiled.css?v=19.9" />
 
     <style>
         @media (max-height: 820px) {
@@ -1006,7 +1006,7 @@
             background: linear-gradient(0deg, rgba(0, 0, 0, 0.84), rgba(0, 0, 0, 0));
             transition: opacity 0.25s ease;
         }
-        /* v19.8+: en pantalla completa los controles respetan notch / Dynamic Island en vertical y horizontal */
+        /* v19.9+: en pantalla completa los controles respetan notch / Dynamic Island en vertical y horizontal */
         .gy-player--full .gy-player-top {
             padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 24px max(14px, env(safe-area-inset-left));
         }
@@ -2756,7 +2756,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <div id="gy-cert-banner" role="note">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.8.0</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.9.0</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </div>
     <a href="#web-marketing-view" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[99999] focus:bg-white focus:text-cocoa focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg focus:outline-2 focus:outline-cocoa" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -2951,7 +2951,7 @@
                             Política de privacidad
                         </a>
                     </div>
-                    <span id="app-version-label-mobile" class="opacity-90 text-[12px]">v19.8.0 | &copy; 2026 Gen Yoga</span>
+                    <span id="app-version-label-mobile" class="opacity-90 text-[12px]">v19.9.0 | &copy; 2026 Gen Yoga</span>
                 </div>
             </div>
         </div>
@@ -3051,7 +3051,7 @@
                             class="hover:text-sand transition underline decoration-transparent hover:decoration-sand inline-flex items-center py-2 min-h-[44px]"
                             data-i18n="footer_privacy">Política de privacidad</a>
                     </div>
-                    <span id="app-version-label" class="opacity-90 text-[12px]">v19.8.0 | &copy; 2026 Gen Yoga</span>
+                    <span id="app-version-label" class="opacity-90 text-[12px]">v19.9.0 | &copy; 2026 Gen Yoga</span>
                 </div>
             </div>
         </footer>
@@ -3410,6 +3410,11 @@
 
         function shouldShowFlashWelcomeModal() {
             try {
+                // -1. Cierre programado de la promoción Bono de Bienvenida desde el 01/02/2027 (Europe/Madrid)
+                if (window.GEN_WELCOME_SUNSET && !window.GEN_WELCOME_SUNSET.isPromoPublicActive()) {
+                    return false;
+                }
+
                 // 0. En la app nativa iOS/Android nunca mostrar el modal marketing web sobre #native-app-view
                 if (
                     document.documentElement?.classList?.contains('is-native-app') ||
@@ -5081,6 +5086,7 @@
 
             function isNativeFreeWelcomeEligible(cl) {
                 if (!cl || isNativeRestrictedClass(cl)) return false;
+                if (window.GEN_WELCOME_SUNSET && !window.GEN_WELCOME_SUNSET.canRedeemExisting()) return false;
                 return Number(userProfile?.saldo_clases_gratis || 0) >= 1;
             }
 
@@ -5171,7 +5177,7 @@
             };
 
             window.__handleNativeBack = function() {
-                // v19.8: el botón atrás primero cierra el reproductor de Clases
+                // v19.9: el botón atrás primero cierra el reproductor de Clases
                 // Online (y su pantalla completa), sin perder el minuto visto.
                 if (typeof window.__cerrarReproductorOnlineVisible === 'function' && window.__cerrarReproductorOnlineVisible()) {
                     return true;
@@ -5427,7 +5433,7 @@
                 const container = document.getElementById('native-app-content');
                 if (!container) return;
 
-                // v19.8: el reproductor de Clases Online vive dentro de esta
+                // v19.9: el reproductor de Clases Online vive dentro de esta
                 // pantalla; al repintar se conserva el que estaba abierto (con
                 // su minuto) en vez de dejarlo huérfano consumiendo memoria.
                 const onlineAbiertos = (typeof window.__reproductoresOnlineAbiertos === 'function')
@@ -5459,7 +5465,7 @@
                         cargarFarmaciaPosts();
                         break;
                     case 'clases-online':
-                        // v19.8: la comprobación de acceso se hace UNA vez por
+                        // v19.9: la comprobación de acceso se hace UNA vez por
                         // apertura de pantalla. Antes se encadenaba
                         // render -> comprobar -> render -> comprobar... en bucle
                         // infinito (con una RPC por vuelta), que congelaba la app
@@ -5517,7 +5523,9 @@
                 if (currentUser) {
                     const bonos = getNativeAvailableClassCredits();
                     const isBonoMensualVigente = isNativeRecurringCoverForDate(new Date());
-                    const gratisDisponible = Number(userProfile?.saldo_clases_gratis || 0);
+                    const canRedeemWelcome = !window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.canRedeemExisting();
+                    const isWelcomeGrace = window.GEN_WELCOME_SUNSET?.getPhase?.() === 'grace';
+                    const gratisDisponible = canRedeemWelcome ? Number(userProfile?.saldo_clases_gratis || 0) : 0;
                     const balanceTitle = isBonoMensualVigente
                         ? nTr('activeMonthlyPass')
                         : (bonos > 0
@@ -5526,8 +5534,10 @@
                     const balanceSub = isBonoMensualVigente && userProfile?.bono_mensual_fin
                         ? `${nTr('validUntil')} ${formatMadridDateDisplay(userProfile.bono_mensual_fin)}`
                         : (userProfile?.bonos_caducidad && bonos > 0
-                            ? `${nTr('expires')} ${formatMadridDateDisplay(userProfile.bonos_caducidad)}`
-                            : '');
+                            ? `${nTr('expires')} ${formatMadridDateDisplay(userProfile.bono_caducidad)}`
+                            : (gratisDisponible > 0 && isWelcomeGrace
+                                ? (lang === 'en' ? 'Valid until Feb 28, 2027' : 'Válido hasta el 28/02/2027')
+                                : ''));
 
                     balanceWidgetHtml = `
                         <div class="native-balance-card" style="background:var(--card);border:1px solid rgba(78,52,46,0.1)">
@@ -5560,7 +5570,8 @@
                         </div>
                     `;
                 } else {
-                    balanceWidgetHtml = `
+                    const welcomePromoActive = !window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.isPromoPublicActive();
+                    balanceWidgetHtml = welcomePromoActive ? `
                         <div class="native-balance-card" style="background:linear-gradient(135deg,#fffdf8,#f4eee5);border:1px solid rgba(78,52,46,0.12)">
                             <div style="min-width:0;flex:1 1 170px">
                                 <div style="font-size:1.0625rem;font-weight:700;color:var(--ink)">${nTr('promoTitle')}</div>
@@ -5568,6 +5579,16 @@
                             </div>
                             <button type="button" onclick="nativeGo('perfil')" style="background:var(--p);color:#fff;border:none;border-radius:14px;padding:10px 14px;min-height:44px;font-size:0.8125rem;font-weight:700;cursor:pointer;flex-shrink:0;margin-left:auto">
                                 ${nTr('tryFreeBtn')}
+                            </button>
+                        </div>
+                    ` : `
+                        <div class="native-balance-card" style="background:linear-gradient(135deg,#fffdf8,#f4eee5);border:1px solid rgba(78,52,46,0.12)">
+                            <div style="min-width:0;flex:1 1 170px">
+                                <div style="font-size:1.0625rem;font-weight:700;color:var(--ink)">${lang === 'en' ? 'Flexible Yoga Passes' : 'Bonos Flexibles de Yoga'}</div>
+                                <small style="font-size:0.78rem;opacity:.75;display:block;margin-top:2px">${lang === 'en' ? 'Choose your pass and book in seconds' : 'Elige tu bono y reserva en segundos'}</small>
+                            </div>
+                            <button type="button" onclick="nativeGo('tarifas')" style="background:var(--p);color:#fff;border:none;border-radius:14px;padding:10px 14px;min-height:44px;font-size:0.8125rem;font-weight:700;cursor:pointer;flex-shrink:0;margin-left:auto">
+                                ${lang === 'en' ? 'See passes →' : 'Ver bonos →'}
                             </button>
                         </div>
                     `;
@@ -6474,7 +6495,9 @@
                     const nombre = userProfile?.nombre || currentUser.user_metadata?.full_name || currentUser.email?.split('@')[0] || (lang === 'en' ? 'Student' : 'Alumno');
                     const email = currentUser.email || '';
                     const bonos = getNativeAvailableClassCredits();
-                    const gratisDisponible = Number(userProfile?.saldo_clases_gratis || 0);
+                    const canRedeemWelcomeP = !window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.canRedeemExisting();
+                    const isWelcomeGraceP = window.GEN_WELCOME_SUNSET?.getPhase?.() === 'grace';
+                    const gratisDisponible = canRedeemWelcomeP ? Number(userProfile?.saldo_clases_gratis || 0) : 0;
                     const isBonoMensualVigente = isNativeRecurringCoverForDate(new Date());
                     const bonoMensual = isBonoMensualVigente
                         ? nTr('activeMonthlyPass')
@@ -6487,6 +6510,8 @@
                         caducidadHtml = `<small style="display:block;margin-top:4px;opacity:.7">${nTr('validUntil')} ${formatMadridDateDisplay(userProfile.bono_mensual_fin)}</small>`;
                     } else if (userProfile?.bonos_caducidad && bonos > 0) {
                         caducidadHtml = `<small style="display:block;margin-top:4px;opacity:.7">${nTr('expires')} ${formatMadridDateDisplay(userProfile.bonos_caducidad)}</small>`;
+                    } else if (gratisDisponible > 0 && isWelcomeGraceP) {
+                        caducidadHtml = `<small style="display:block;margin-top:4px;color:#b45309;font-weight:700">${lang === 'en' ? 'Valid until Feb 28, 2027' : 'Válido hasta el 28/02/2027'}</small>`;
                     }
 
                     const digitalHasta = userProfile?.bono_digital_hasta && Number.isFinite(Date.parse(userProfile.bono_digital_hasta)) && Date.parse(userProfile.bono_digital_hasta) > Date.now()
@@ -6677,15 +6702,20 @@
                     `;
                 }
 
+                const showWelcomeAuthPromo = !window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.isPromoPublicActive();
+                const authSubLine = showWelcomeAuthPromo
+                    ? nTr('authSub')
+                    : (lang === 'en' ? 'Log in or create your GEN Yoga account.' : 'Inicia sesión o crea tu cuenta en GEN Yoga.');
                 return `
                     <div class="ami-title">${nTr('authTitle')}</div>
-                    <p class="a-sub">${nTr('authSub')}</p>
+                    <p class="a-sub">${authSubLine}</p>
 
+                    ${showWelcomeAuthPromo ? `
                     <div class="ami-coming">
                         <small>${nTr('authPromoBadge')}</small>
                         <b>${nTr('authPromoTitle')}</b>
                         <span>${nTr('authPromoSub')}</span>
-                    </div>
+                    </div>` : ''}
 
                     <!-- Selector de Idioma para usuario no autenticado -->
                     <div style="display:flex;justify-content:center;align-items:center;gap:8px;margin-top:12px">
@@ -6865,7 +6895,14 @@
                         } catch (_) {}
                         await loadNativeUserData();
                         updateNativeAvatar();
-                        showNativeToast(lang === 'en' ? 'Welcome! Your 1st class is active for 0 €.' : '¡Bienvenido/a! Tu 1ª clase está activa por 0 €.', 'success', 4000);
+                        const promoStillActive = !window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.isPromoPublicActive();
+                        showNativeToast(
+                            promoStillActive
+                                ? (lang === 'en' ? 'Welcome! Your 1st class is active for 0 €.' : '¡Bienvenido/a! Tu 1ª clase está activa por 0 €.')
+                                : (lang === 'en' ? 'Welcome to GEN Yoga! Your account is ready.' : '¡Bienvenido/a a GEN Yoga! Tu cuenta ya está lista.'),
+                            'success',
+                            4000
+                        );
                         nativeGo('home');
                     } else {
                         showNativeToast(lang === 'en' ? 'Account created! Please check your email to activate.' : '¡Cuenta creada! Revisa tu email para activar tu acceso.', 'info', 5000);
@@ -7796,7 +7833,7 @@
                     gyMostrarErrorOnline(claseId);
                 } else if (datos.evt === 'ready') {
                     estado.relayListo = true;
-                    // v19.8: si el reproductor se remontó tras un repintado,
+                    // v19.9: si el reproductor se remontó tras un repintado,
                     // retoma el minuto que tenía y el estado de reproducción.
                     if (estado.reanudarEn > 0) {
                         gyEnviarRelay(estado, { cmd: 'seek', seconds: estado.reanudarEn });
@@ -7947,7 +7984,7 @@
                 });
             }
 
-            // v19.8: mantener la pantalla encendida mientras se reproduce la
+            // v19.9: mantener la pantalla encendida mientras se reproduce la
             // clase (si el WebView soporta Screen Wake Lock). Siempre best-effort.
             async function gyPedirWakeLock(estado) {
                 try {
@@ -7982,7 +8019,7 @@
                 if (estado) clearTimeout(estado.timerControles);
             }
 
-            // v19.8: respaldo cuando el WebView exige un gesto real del usuario
+            // v19.9: respaldo cuando el WebView exige un gesto real del usuario
             // para arrancar el vídeo (play programático bloqueado).
             function gyPintarGestoOnline(claseId, mostrar) {
                 const cont = gyContenedorOnline(claseId);
@@ -8399,7 +8436,7 @@
                 });
             };
 
-            // v19.8: estado de los reproductores visibles para poder remontarlos
+            // v19.9: estado de los reproductores visibles para poder remontarlos
             // tras un repintado de la pantalla sin perder el minuto visto.
             window.__reproductoresOnlineAbiertos = function () {
                 const abiertos = [];
@@ -9830,7 +9867,7 @@
         })();
 
     </script>
-    <script src="version-badge.js?v=19.8" defer></script>
+    <script src="version-badge.js?v=19.9" defer></script>
 </body>
 
 </html>

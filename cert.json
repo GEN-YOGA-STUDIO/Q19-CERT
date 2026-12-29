@@ -1,8 +1,8 @@
 {
   "entorno": "certificacion",
-  "version": "19.13.0",
+  "version": "19.13.1",
   "supabase": "jkjifmrrlyncuwpjhxvk.supabase.co",
   "pagos": "simulacion-tarjeta-activa",
-  "construido": "2026-12-29T17:14:09.207Z",
+  "construido": "2026-12-29T17:18:22.641Z",
   "aviso": "Entorno de pruebas con pasarela de pagos simulada. Permite validar compras con tarjeta sin cargos reales ni conexión a Stripe."
 }

@@ -418,7 +418,12 @@
         const slug = teacherSlug(profile);
         const allowedWeekdays = consultationWeekdays[slug];
         if (allowedWeekdays) {
-            return allowedWeekdays.includes(weekday) ? consultationSlotStartMinutes : [];
+            if (!allowedWeekdays.includes(weekday)) return [];
+            // A partir del martes 19/01/2027, Miriam deja de tener sesión los martes a las 09:30 (570 min).
+            if (slug === 'miriam' && weekday === 2 && validDate >= '2027-01-19') {
+                return consultationSlotStartMinutes.filter(m => m !== 570);
+            }
+            return consultationSlotStartMinutes;
         }
 
         if (slug === 'silvia') {

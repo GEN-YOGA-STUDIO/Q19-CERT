@@ -21533,8 +21533,10 @@
                 targetBox.classList.remove('hidden');
                 if (currentUserRole === 'profesor' && typeof renderizarAgendaProfesor === 'function' && Array.isArray(allProfesorAgendaCache) && allProfesorAgendaCache.length > 0) {
                     renderizarAgendaProfesor();
-                } else if (currentUserRole !== 'profesor' && typeof renderizarConsolidadoDia === 'function') {
-                    renderizarConsolidadoDia();
+                } else if (currentUserRole !== 'profesor') {
+                    if (typeof renderizarConsolidadoDia === 'function') renderizarConsolidadoDia();
+                    if (typeof renderizarPsicologia === 'function' && Array.isArray(allPsicologiaCache) && allPsicologiaCache.length > 0) renderizarPsicologia();
+                    if (typeof renderizarNutricion === 'function' && Array.isArray(allNutricionCache) && allNutricionCache.length > 0) renderizarNutricion();
                 }
             } catch (e) {
                 console.warn('No se pudieron cargar las salas de consulta online:', e?.message || e);
@@ -35528,6 +35530,11 @@
 
             if (!isAdmin && esTrabajador()) {
                 clasesAMostrar = clasesAMostrar.filter(esClaseDelProfesionalActual);
+            } else if (!isAdmin) {
+                clasesAMostrar = clasesAMostrar.filter(c => {
+                    const esMia = !!c.miReserva || (userBookingsCache || []).some(b => b.tipo === 'psicologia' && String(b.id) === String(c.id));
+                    return esMia || c.profesionales?.visible_publico !== false;
+                });
             }
 
             if (selectedDatePsicologia) {
@@ -35777,12 +35784,21 @@
                         </button>`;
                         }
                     } else if (reservada) {
+                        const onlineRoom = window.__onlineRoomsByClaseId?.get(Number(c.id)) || null;
                         btnAction = `
-                    <div class="flex flex-col items-end gap-1.5">
-                        <button onclick="cancelarConsulta('psicologia', ${reservaId})" class="group flex items-center gap-2 text-[11px] font-bold text-cocoa/40 hover:text-red-500 border border-cocoa/10 hover:border-red-200 bg-ivory px-4 py-2 rounded-full transition shadow-sm">
-                            <i class="ph-bold ph-x group-hover:scale-110 transition"></i> ${escapeHtml(profileT('profile_cancel', 'CANCELAR'))}
-                        </button>
-                        <div>${tagBadge}</div>
+                    <div class="flex flex-col items-stretch sm:items-end gap-2 w-full sm:w-auto">
+                        ${onlineRoom ? `
+                        <button type="button" onclick="abrirSalaConsultaOnline('${escapeHtml(onlineRoom.room_id)}')"
+                            ${onlineRoom.can_join_now ? '' : 'disabled'}
+                            class="inline-flex items-center justify-center gap-2 bg-indigo-700 hover:bg-indigo-800 disabled:opacity-50 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md transition active:scale-95 cursor-pointer">
+                            <i class="ph-bold ph-video-camera text-base"></i> Entrar a consulta online
+                        </button>` : ''}
+                        <div class="flex flex-wrap items-center justify-end gap-2">
+                            <button onclick="cancelarConsulta('psicologia', ${reservaId})" class="group flex items-center gap-2 text-[11px] font-bold text-cocoa/40 hover:text-red-500 border border-cocoa/10 hover:border-red-200 bg-ivory px-4 py-2 rounded-full transition shadow-sm cursor-pointer">
+                                <i class="ph-bold ph-x group-hover:scale-110 transition"></i> ${escapeHtml(profileT('profile_cancel', 'CANCELAR'))}
+                            </button>
+                        </div>
+                        <div class="flex justify-end">${tagBadge}</div>
                     </div>`;
                     } else if (llena) {
                         btnAction = `
@@ -35790,7 +35806,6 @@
                         <span class="text-[10px] font-bold text-cocoa/60 bg-sand/20 px-3 py-1.5 rounded-full uppercase tracking-wide border border-cocoa/10 cursor-not-allowed flex items-center gap-1">
                             <i class="ph-bold ph-lock-key"></i> ${escapeHtml(profileT('profile_occupied', 'Ocupado'))}
                         </span>
-                        <div>${tagBadge}</div>
                     </div>`;
                     } else {
                         const esAlumno = !isAdmin && !STAFF_ROLES.includes(currentUserRole);
@@ -35828,6 +35843,12 @@
 
                     const freeBadge = '';
 
+                    const esOcupadaAjena = llena && !reservada && !isAdmin && !esTrabajador();
+                    const onlineRoomPsico = reservada ? (window.__onlineRoomsByClaseId?.get(Number(c.id)) || null) : null;
+                    const tituloVisiblePsico = esOcupadaAjena
+                        ? profileT('common_consultation', 'Consulta')
+                        : (c.nombre || profileT('common_consultation', 'Consulta'));
+
                     const row = document.createElement('div');
                     row.className = `p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4 ${esGrupal ? 'hover:bg-purple-50/10' : 'hover:bg-blue-50/5'} transition duration-300 group`;
 
@@ -35840,14 +35861,14 @@
                     
                     <div class="min-w-0 flex-1">
                         <div class="flex flex-col gap-1">
-                            <div class="flex flex-wrap items-center gap-3">
+                            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
                                 <h4 class="brand-font font-bold text-lg text-cocoa ${esGrupal ? 'group-hover:text-purple-700' : 'group-hover:text-[#3B82F6]'} transition leading-tight">
-                                    ${escapeHtml(c.nombre || profileT('common_consultation', 'Consulta'))}
+                                    ${escapeHtml(tituloVisiblePsico)}
                                 </h4>
                                 ${esGrupal ? `<span class="text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-md uppercase tracking-wide flex items-center gap-1"><i class="ph-bold ph-users"></i> ${escapeHtml(profileT('profile_group_session', 'Sesión Grupal'))} · ${Math.max(0, c.capacidad_max - (c.ocupadas || 0))} ${escapeHtml(profileT('profile_places_free', 'plazas libres'))}</span>` : `<span class="text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md uppercase tracking-wide flex items-center gap-1"><i class="ph-bold ph-user"></i> ${escapeHtml(profileT('profile_consultation_individual', 'Consulta Individual'))}</span>`}
                                 ${(() => {
                                     const m = obtenerDatosSesionMultiple(c);
-                                    if (!m.esMultiple) return '';
+                                    if (!m.esMultiple || esOcupadaAjena) return '';
                                     return `<span class="inline-flex items-center gap-1 text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-md shadow-2xs" title="${escapeHtml(profileT('profile_consultation_double_title', 'Consulta Doble vinculada (ambos turnos se reservan simultáneamente)'))}"><i class="ph-bold ph-link"></i> ${escapeHtml(profileT('profile_consultation_double', 'Consulta Doble'))} (${m.parte}/${m.total})</span>`;
                                 })()}
                                 ${freeBadge}
@@ -35860,15 +35881,16 @@
                                 ${adminTrash}
                             </div>
 
-                            <div class="flex items-center gap-2 mt-1">
-                                ${c.descripcion ? `<span class="text-xs text-cocoa/50"><i class="ph-bold ph-info"></i> ${escapeHtml(c.descripcion)}</span>` : ''}
-                                ${reservada ? `<span class="text-[10px] font-bold text-[#3B82F6] bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-md uppercase tracking-wide flex items-center gap-1"><i class="ph-fill ph-check-circle"></i> ${escapeHtml(profileT('profile_your_consultation', 'Tu Consulta'))}</span>` : ''}
+                            <div class="flex flex-wrap items-center gap-2 mt-1">
+                                ${(!esOcupadaAjena && c.descripcion) ? `<span class="text-xs text-cocoa/50"><i class="ph-bold ph-info"></i> ${escapeHtml(c.descripcion)}</span>` : ''}
+                                ${reservada ? `<span class="text-[10px] font-bold text-[#3B82F6] bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-md uppercase tracking-wide inline-flex items-center gap-1"><i class="ph-fill ph-check-circle"></i> ${escapeHtml(profileT('profile_your_consultation', 'Tu Consulta'))}</span>` : ''}
+                                ${onlineRoomPsico ? `<span class="text-[10px] font-bold text-indigo-800 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md uppercase tracking-wide inline-flex items-center gap-1"><i class="ph-bold ph-video-camera"></i> Online · Videollamada</span>` : ''}
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="flex items-center justify-end flex-shrink-0 sm:min-w-[180px] sm:ml-4">
+                <div class="flex items-center justify-end flex-shrink-0 w-full sm:w-auto sm:min-w-[180px] sm:ml-4">
                     ${btnAction}
                 </div>
             `;
@@ -35892,6 +35914,11 @@
 
             if (!isAdmin && esTrabajador()) {
                 clasesAMostrar = clasesAMostrar.filter(esClaseDelProfesionalActual);
+            } else if (!isAdmin) {
+                clasesAMostrar = clasesAMostrar.filter(c => {
+                    const esMia = !!c.miReserva || (userBookingsCache || []).some(b => b.tipo === 'nutricion' && String(b.id) === String(c.id));
+                    return esMia || c.profesionales?.visible_publico !== false;
+                });
             }
 
             if (selectedDateNutricion) {
@@ -36035,12 +36062,21 @@
                         </button>`;
                         }
                     } else if (reservada) {
+                        const onlineRoom = window.__onlineRoomsByClaseId?.get(Number(c.id)) || null;
                         btnAction = `
-                    <div class="flex flex-col items-end gap-1.5">
-                        <button onclick="cancelarConsulta('nutricion', ${reservaId})" class="group flex items-center gap-2 text-[11px] font-bold text-cocoa/40 hover:text-red-500 border border-cocoa/10 hover:border-red-200 bg-ivory px-4 py-2 rounded-full transition shadow-sm">
-                            <i class="ph-bold ph-x group-hover:scale-110 transition"></i> ${escapeHtml(profileT('profile_cancel', 'CANCELAR'))}
-                        </button>
-                        <div>${tagBadge}</div>
+                    <div class="flex flex-col items-stretch sm:items-end gap-2 w-full sm:w-auto">
+                        ${onlineRoom ? `
+                        <button type="button" onclick="abrirSalaConsultaOnline('${escapeHtml(onlineRoom.room_id)}')"
+                            ${onlineRoom.can_join_now ? '' : 'disabled'}
+                            class="inline-flex items-center justify-center gap-2 bg-indigo-700 hover:bg-indigo-800 disabled:opacity-50 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md transition active:scale-95 cursor-pointer">
+                            <i class="ph-bold ph-video-camera text-base"></i> Entrar a consulta online
+                        </button>` : ''}
+                        <div class="flex flex-wrap items-center justify-end gap-2">
+                            <button onclick="cancelarConsulta('nutricion', ${reservaId})" class="group flex items-center gap-2 text-[11px] font-bold text-cocoa/40 hover:text-red-500 border border-cocoa/10 hover:border-red-200 bg-ivory px-4 py-2 rounded-full transition shadow-sm cursor-pointer">
+                                <i class="ph-bold ph-x group-hover:scale-110 transition"></i> ${escapeHtml(profileT('profile_cancel', 'CANCELAR'))}
+                            </button>
+                        </div>
+                        <div class="flex justify-end">${tagBadge}</div>
                     </div>`;
                     } else if (llena) {
                         btnAction = `
@@ -36048,7 +36084,6 @@
                         <span class="text-[10px] font-bold text-cocoa/60 bg-sand/20 px-3 py-1.5 rounded-full uppercase tracking-wide border border-cocoa/10 cursor-not-allowed flex items-center gap-1">
                             <i class="ph-bold ph-lock-key"></i> ${escapeHtml(profileT('profile_occupied', 'Ocupado'))}
                         </span>
-                        <div>${tagBadge}</div>
                     </div>`;
                     } else {
                         const esAlumno = !isAdmin && !STAFF_ROLES.includes(currentUserRole);
@@ -36086,6 +36121,12 @@
                         ? `<span class="text-[9px] font-bold text-pink-800 bg-pink-100 border border-pink-300 px-2.5 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1"><i class="ph-fill ph-sparkle"></i> ${escapeHtml(profileT('profile_free_session', 'Sesión Gratuita'))}</span>`
                         : '';
 
+                    const esOcupadaAjenaNutri = llena && !reservada && !isAdmin && !esTrabajador();
+                    const onlineRoomNutri = reservada ? (window.__onlineRoomsByClaseId?.get(Number(c.id)) || null) : null;
+                    const tituloVisibleNutri = esOcupadaAjenaNutri
+                        ? profileT('profile_nutrition_title', 'Consulta Nutrición')
+                        : (c.nombre || profileT('profile_nutrition_title', 'Consulta Nutrición'));
+
                     const row = document.createElement('div');
                     row.className = 'p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4 hover:bg-purple-50/5 transition duration-300 group';
 
@@ -36098,14 +36139,14 @@
                     
                     <div class="min-w-0 flex-1">
                         <div class="flex flex-col gap-1">
-                            <div class="flex flex-wrap items-center gap-3">
+                            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
                                 <h4 class="brand-font font-bold text-lg text-cocoa group-hover:text-[#8B5CF6] transition leading-tight">
-                                    ${escapeHtml(c.nombre || profileT('profile_nutrition_title', 'Consulta Nutrición'))}
+                                    ${escapeHtml(tituloVisibleNutri)}
                                 </h4>
                                 ${c.capacidad_max > 1 ? `<span class="text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-md uppercase tracking-wide flex items-center gap-1"><i class="ph-bold ph-users"></i> ${escapeHtml(profileT('profile_group_short', 'Grupo'))} · ${Math.max(0, c.capacidad_max - (c.ocupadas || 0))} ${escapeHtml(profileT('profile_places_free', 'plazas libres'))}</span>` : ''}
                                 ${(() => {
                                     const m = obtenerDatosSesionMultiple(c);
-                                    if (!m.esMultiple) return '';
+                                    if (!m.esMultiple || esOcupadaAjenaNutri) return '';
                                     return `<span class="inline-flex items-center gap-1 text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-md shadow-2xs" title="${escapeHtml(profileT('profile_consultation_double_title', 'Consulta Doble vinculada (ambos turnos se reservan simultáneamente)'))}"><i class="ph-bold ph-link"></i> ${escapeHtml(profileT('profile_consultation_double', 'Consulta Doble'))} (${m.parte}/${m.total})</span>`;
                                 })()}
                                 ${freeBadge}
@@ -36118,15 +36159,16 @@
                                 ${adminTrash}
                             </div>
 
-                            <div class="flex items-center gap-2 mt-1">
-                                ${c.descripcion ? `<span class="text-xs text-cocoa/50"><i class="ph-bold ph-info"></i> ${escapeHtml(c.descripcion)}</span>` : ''}
-                                ${reservada ? `<span class="text-[10px] font-bold text-[#8B5CF6] bg-purple-50 border border-purple-100 px-2 py-0.5 rounded-md uppercase tracking-wide flex items-center gap-1"><i class="ph-fill ph-check-circle"></i> ${escapeHtml(profileT('profile_your_appointment', 'Tu Cita'))}</span>` : ''}
+                            <div class="flex flex-wrap items-center gap-2 mt-1">
+                                ${(!esOcupadaAjenaNutri && c.descripcion) ? `<span class="text-xs text-cocoa/50"><i class="ph-bold ph-info"></i> ${escapeHtml(c.descripcion)}</span>` : ''}
+                                ${reservada ? `<span class="text-[10px] font-bold text-[#8B5CF6] bg-purple-50 border border-purple-100 px-2 py-0.5 rounded-md uppercase tracking-wide inline-flex items-center gap-1"><i class="ph-fill ph-check-circle"></i> ${escapeHtml(profileT('profile_your_appointment', 'Tu Cita'))}</span>` : ''}
+                                ${onlineRoomNutri ? `<span class="text-[10px] font-bold text-indigo-800 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md uppercase tracking-wide inline-flex items-center gap-1"><i class="ph-bold ph-video-camera"></i> Online · Videollamada</span>` : ''}
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="flex items-center justify-end flex-shrink-0 sm:min-w-[180px] sm:ml-4">
+                <div class="flex items-center justify-end flex-shrink-0 w-full sm:w-auto sm:min-w-[180px] sm:ml-4">
                     ${btnAction}
                 </div>
             `;

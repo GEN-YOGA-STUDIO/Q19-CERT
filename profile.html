@@ -20659,6 +20659,19 @@
                 `;
                     }
 
+                    const onlineRoom = window.__onlineRoomsByClaseId?.get(Number(c.id)) || null;
+                    if (onlineRoom) {
+                        estadoBadge += ` <span class="text-xs font-bold text-indigo-800 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-lg inline-flex items-center gap-1"><i class="ph-bold ph-video-camera"></i> Online</span>`;
+                        accionBtn = `
+                            <button type="button" onclick="abrirSalaConsultaOnline('${escapeHtml(onlineRoom.room_id)}')"
+                                ${onlineRoom.can_join_now ? '' : 'disabled'}
+                                class="inline-flex items-center justify-center gap-1.5 bg-indigo-700 hover:bg-indigo-800 disabled:opacity-50 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold shadow-sm transition cursor-pointer">
+                                <i class="ph-bold ph-video-camera"></i> Entrar a videoconsulta
+                            </button>
+                            ${accionBtn}
+                        `;
+                    }
+
                     let alumnosHTML = '';
                     if (ocupadas === 0) {
                         alumnosHTML = `
@@ -21398,19 +21411,34 @@
         }
         window.cargarSalasPilotoConsultasOnline = cargarSalasPilotoConsultasOnline;
 
-        // Tarjeta de Consultas Online embebidas para Profesor y Alumno (invisible si no tiene acceso piloto o no hay salas)
+        // Tarjeta de Consultas Online embebidas para Profesor y Alumno (invisible si no tiene acceso piloto o no hay salas activas)
+        window.__onlineRoomsByClaseId = new Map();
+        window.__canUseConsultasOnline = false;
+
         async function cargarMisSalasConsultaOnlineUsuario() {
             const profBox = document.getElementById('profesor-consultas-online-container');
             const alumBox = document.getElementById('alumno-consultas-online-container');
+            window.__onlineRoomsByClaseId = new Map();
+            try {
+                const { data: estadoCo } = await client.rpc('obtener_estado_consultas_online');
+                window.__canUseConsultasOnline = Boolean(estadoCo?.can_access);
+            } catch {
+                window.__canUseConsultasOnline = false;
+            }
             if (!profBox && !alumBox) return;
-            if (isAdmin) {
-                if (profBox) profBox.classList.add('hidden');
-                if (alumBox) alumBox.classList.add('hidden');
+            if (isAdmin || !window.__canUseConsultasOnline) {
+                if (profBox) { profBox.classList.add('hidden'); profBox.innerHTML = ''; }
+                if (alumBox) { alumBox.classList.add('hidden'); alumBox.innerHTML = ''; }
                 return;
             }
             try {
                 const { data, error } = await client.rpc('obtener_mis_salas_consulta_online');
                 const rooms = (!error && Array.isArray(data)) ? data : [];
+                rooms.forEach(r => {
+                    if (r?.clase_id && r?.room_id) {
+                        window.__onlineRoomsByClaseId.set(Number(r.clase_id), r);
+                    }
+                });
                 const targetBox = (currentUserRole === 'profesor') ? profBox : alumBox;
                 const otherBox = (currentUserRole === 'profesor') ? alumBox : profBox;
                 if (otherBox) {
@@ -21421,6 +21449,9 @@
                 if (!rooms.length) {
                     targetBox.classList.add('hidden');
                     targetBox.innerHTML = '';
+                    if (currentUserRole === 'profesor' && typeof renderizarAgendaProfesor === 'function' && Array.isArray(allProfesorAgendaCache) && allProfesorAgendaCache.length > 0) {
+                        renderizarAgendaProfesor();
+                    }
                     return;
                 }
                 const isTeacherView = currentUserRole === 'profesor';
@@ -21498,6 +21529,9 @@
                         </div>
                     </div>`;
                 targetBox.classList.remove('hidden');
+                if (currentUserRole === 'profesor' && typeof renderizarAgendaProfesor === 'function' && Array.isArray(allProfesorAgendaCache) && allProfesorAgendaCache.length > 0) {
+                    renderizarAgendaProfesor();
+                }
             } catch (e) {
                 console.warn('No se pudieron cargar las salas de consulta online:', e?.message || e);
             }
@@ -21519,7 +21553,9 @@
                 }
                 if (data.provider === 'supabase_webrtc' && data.room_channel) {
                     await iniciarSalaWebRtcSupabase({
+                        roomId: data.room_id || String(roomId),
                         channelName: data.room_channel,
+                        privateChannel: data.private_channel !== false,
                         isHost: Boolean(data.is_host),
                         userName: data.user_name || 'Participante',
                         otherPartyName: data.other_party_name || '',
@@ -21549,6 +21585,7 @@
         window.abrirSalaConsultaOnline = abrirSalaConsultaOnline;
 
         let coWebRtcState = {
+            roomId: null,
             pc: null,
             localStream: null,
             screenStream: null,
@@ -21557,15 +21594,18 @@
             remotePeerId: null,
             remoteName: '',
             userName: 'Tú',
+            facingMode: 'user',
             micEnabled: true,
             camEnabled: true,
             screenSharing: false,
             audioOnly: false,
             chatOpen: false,
             unreadChat: 0,
+            lastChatSentAt: 0,
             isHost: false,
             readyTimer: null,
             callTimer: null,
+            iceHintTimer: null,
             connectedAt: null
         };
 
@@ -21618,8 +21658,11 @@
             if (ev) ev.preventDefault();
             const input = document.getElementById('co-webrtc-chat-input');
             if (!input || !coWebRtcState.channel) return;
-            const text = String(input.value || '').trim();
+            const nowMs = Date.now();
+            if (nowMs - (coWebRtcState.lastChatSentAt || 0) < 700) return;
+            const text = String(input.value || '').replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 500);
             if (!text) return;
+            coWebRtcState.lastChatSentAt = nowMs;
             const timeStr = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
             coWebRtcState.channel.send({
                 type: 'broadcast',
@@ -21630,6 +21673,83 @@
             input.value = '';
         }
         window.enviarMensajeChatWebRtc = enviarMensajeChatWebRtc;
+
+        async function cambiarCamaraWebRtc() {
+            if (!coWebRtcState.pc || coWebRtcState.audioOnly || coWebRtcState.screenSharing) return;
+            const nextFacing = coWebRtcState.facingMode === 'user' ? 'environment' : 'user';
+            try {
+                const newStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: nextFacing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                    audio: false
+                });
+                const newTrack = newStream.getVideoTracks()[0];
+                if (!newTrack) return;
+                const oldTrack = coWebRtcState.localStream?.getVideoTracks()?.[0];
+                const sender = coWebRtcState.pc.getSenders().find(s => s.track && s.track.kind === 'video');
+                if (sender) await sender.replaceTrack(newTrack);
+                if (oldTrack) {
+                    coWebRtcState.localStream.removeTrack(oldTrack);
+                    oldTrack.stop();
+                }
+                coWebRtcState.localStream.addTrack(newTrack);
+                newTrack.enabled = coWebRtcState.camEnabled;
+                coWebRtcState.facingMode = nextFacing;
+                const localVideo = document.getElementById('co-webrtc-local');
+                if (localVideo) {
+                    localVideo.srcObject = coWebRtcState.localStream;
+                    localVideo.classList.toggle('-scale-x-100', nextFacing === 'user');
+                }
+            } catch (e) {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({ icon: 'info', title: 'Cámara única', text: 'No se encontró una cámara alternativa en este dispositivo.', confirmButtonColor: '#795244' });
+                }
+            }
+        }
+        window.cambiarCamaraWebRtc = cambiarCamaraWebRtc;
+
+        async function finalizarSalaConsultaOnline() {
+            const roomId = coWebRtcState.roomId;
+            if (!roomId || !coWebRtcState.isHost) return;
+            if (typeof Swal !== 'undefined') {
+                const conf = await Swal.fire({
+                    icon: 'warning',
+                    title: '¿Finalizar consulta online?',
+                    text: 'Se cerrará la sala privada para ambos participantes y se invalidará el acceso definitivamente.',
+                    showCancelButton: true,
+                    confirmButtonText: 'Sí, finalizar consulta',
+                    cancelButtonText: 'Cancelar',
+                    confirmButtonColor: '#dc2626'
+                });
+                if (!conf.isConfirmed) return;
+            }
+            try {
+                if (coWebRtcState.channel && coWebRtcState.peerId) {
+                    await coWebRtcState.channel.send({
+                        type: 'broadcast',
+                        event: 'webrtc_signal',
+                        payload: { from: coWebRtcState.peerId, kind: 'room_ended' }
+                    });
+                }
+            } catch {}
+            try {
+                await client.functions.invoke('consultation-video-session', {
+                    body: { action: 'end_room', room_id: String(roomId) }
+                });
+            } catch (e) {
+                console.warn('Error cerrando sala en servidor:', e?.message || e);
+            }
+            cerrarSalaConsultaOnline();
+            if (typeof cargarMisSalasConsultaOnlineUsuario === 'function') {
+                void cargarMisSalasConsultaOnlineUsuario();
+            }
+            if (typeof cargarSalasPilotoConsultasOnline === 'function' && isAdmin) {
+                void cargarSalasPilotoConsultasOnline();
+            }
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({ icon: 'success', title: 'Consulta finalizada', text: 'La sala privada ha quedado cerrada y revocada.', timer: 2200, showConfirmButton: false });
+            }
+        }
+        window.finalizarSalaConsultaOnline = finalizarSalaConsultaOnline;
 
         async function toggleWebRtcScreenShare() {
             if (!coWebRtcState.pc) return;
@@ -21692,13 +21812,15 @@
         }
         window.toggleWebRtcScreenShare = toggleWebRtcScreenShare;
 
-        async function iniciarSalaWebRtcSupabase({ channelName, isHost, userName, otherPartyName, title, iceServers }) {
+        async function iniciarSalaWebRtcSupabase({ roomId = null, channelName, privateChannel = true, isHost, userName, otherPartyName, title, iceServers }) {
             cerrarSalaConsultaOnline();
             const modal = document.getElementById('modal-consulta-online-room');
             const iframe = document.getElementById('co-room-iframe');
             const stage = document.getElementById('co-room-webrtc-stage');
             const waiting = document.getElementById('co-webrtc-waiting');
             const waitingTitle = document.getElementById('co-webrtc-waiting-title');
+            const iceHint = document.getElementById('co-webrtc-ice-hint');
+            const endRoomBtn = document.getElementById('co-btn-end-room');
             const titleEl = document.getElementById('co-room-modal-title');
             const subEl = document.getElementById('co-room-modal-sub');
             const dotEl = document.getElementById('co-room-dot');
@@ -21711,6 +21833,8 @@
             if (iframe) iframe.classList.add('hidden');
             if (stage) stage.classList.remove('hidden');
             if (waiting) waiting.classList.remove('hidden');
+            if (iceHint) iceHint.classList.add('hidden');
+            if (endRoomBtn) endRoomBtn.classList.toggle('hidden', !(Boolean(isHost) && Boolean(roomId)));
             if (waitingTitle) {
                 waitingTitle.textContent = otherPartyName
                     ? `Esperando a ${otherPartyName}...`
@@ -21778,6 +21902,7 @@
                 ];
 
             coWebRtcState = {
+                roomId: roomId || null,
                 pc: null,
                 localStream,
                 screenStream: null,
@@ -21786,15 +21911,18 @@
                 remotePeerId: null,
                 remoteName: otherPartyName || '',
                 userName: userName || 'Tú',
+                facingMode: 'user',
                 micEnabled: true,
                 camEnabled: !audioOnly,
                 screenSharing: false,
                 audioOnly,
                 chatOpen: false,
                 unreadChat: 0,
+                lastChatSentAt: 0,
                 isHost: Boolean(isHost),
                 readyTimer: null,
                 callTimer: null,
+                iceHintTimer: null,
                 connectedAt: null
             };
 
@@ -21819,7 +21947,25 @@
                 subEl.textContent = `${isHost ? 'Profesional (Anfitrión)' : 'Alumno / Paciente'} · Esperando conexión cifrada DTLS-SRTP${audioOnly ? ' (solo audio)' : ''}...`;
             }
 
-            const ch = client.channel(channelName, { config: { broadcast: { self: false } } });
+            // Autenticar Realtime con el JWT vigente del usuario para canales privados con RLS
+            try {
+                const { data: sessData } = await client.auth.getSession();
+                const accessToken = sessData?.session?.access_token;
+                if (accessToken && client.realtime?.setAuth) {
+                    await client.realtime.setAuth(accessToken);
+                } else if (client.realtime?.setAuth) {
+                    await client.realtime.setAuth();
+                }
+            } catch (authRtErr) {
+                console.warn('Aviso realtime.setAuth:', authRtErr?.message || authRtErr);
+            }
+
+            const ch = client.channel(channelName, {
+                config: {
+                    private: Boolean(privateChannel),
+                    broadcast: { self: false }
+                }
+            });
             coWebRtcState.channel = ch;
 
             let pendingIce = [];
@@ -21891,15 +22037,26 @@
                     const st = pc.connectionState;
                     if (st === 'connected') {
                         stopReadyTimer();
+                        if (coWebRtcState.iceHintTimer) { clearTimeout(coWebRtcState.iceHintTimer); coWebRtcState.iceHintTimer = null; }
+                        if (iceHint) iceHint.classList.add('hidden');
                         startCallTimer();
                         if (waiting) waiting.classList.add('hidden');
                         if (remoteLabel) remoteLabel.classList.remove('hidden');
                         if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
                         if (subEl) subEl.textContent = `Conectado en directo · ${isHost ? 'Profesional' : 'Alumno / Paciente'} · Cifrado DTLS-SRTP · Sin grabación`;
+                    } else if (st === 'connecting') {
+                        if (!coWebRtcState.iceHintTimer) {
+                            coWebRtcState.iceHintTimer = setTimeout(() => {
+                                if (coWebRtcState.pc === pc && pc.connectionState !== 'connected' && iceHint) {
+                                    iceHint.classList.remove('hidden');
+                                }
+                            }, 12000);
+                        }
                     } else if (st === 'disconnected' || st === 'failed') {
                         if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-rose-400 animate-pulse shrink-0';
                         if (subEl) subEl.textContent = 'Conexión inestable · Intentando reconectar...';
                         if (st === 'failed') {
+                            if (iceHint) iceHint.classList.remove('hidden');
                             createFreshPeerConnection();
                             startReadyPulse();
                         }
@@ -22022,6 +22179,19 @@
                         } else {
                             pendingIce.push(payload.candidate);
                         }
+                    } else if (payload.kind === 'room_ended') {
+                        cerrarSalaConsultaOnline();
+                        if (typeof cargarMisSalasConsultaOnlineUsuario === 'function') {
+                            void cargarMisSalasConsultaOnlineUsuario();
+                        }
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                icon: 'info',
+                                title: 'Consulta finalizada',
+                                text: 'El profesional ha dado por finalizada esta consulta online.',
+                                confirmButtonColor: '#795244'
+                            });
+                        }
                     } else if (payload.kind === 'bye') {
                         coWebRtcState.remotePeerId = null;
                         stopCallTimer();
@@ -22039,9 +22209,14 @@
                 }
             });
 
-            ch.subscribe((status) => {
+            ch.subscribe((status, err) => {
                 if (status === 'SUBSCRIBED') {
                     startReadyPulse();
+                } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                    if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0';
+                    if (subEl) subEl.textContent = 'No se pudo autorizar el canal privado de la sala.';
+                    if (waitingTitle) waitingTitle.textContent = 'Acceso denegado o sesión caducada';
+                    console.warn('Realtime private channel error:', status, err);
                 }
             });
             window.__coWebRtcState = coWebRtcState;
@@ -22191,6 +22366,7 @@
             try {
                 if (coWebRtcState.readyTimer) clearInterval(coWebRtcState.readyTimer);
                 if (coWebRtcState.callTimer) clearInterval(coWebRtcState.callTimer);
+                if (coWebRtcState.iceHintTimer) clearTimeout(coWebRtcState.iceHintTimer);
             } catch {}
             try {
                 if (coWebRtcState.channel) {
@@ -22202,6 +22378,7 @@
             try { if (coWebRtcState.localStream) coWebRtcState.localStream.getTracks().forEach(t => t.stop()); } catch {}
             try { if (coWebRtcState.screenStream) coWebRtcState.screenStream.getTracks().forEach(t => t.stop()); } catch {}
             coWebRtcState = {
+                roomId: null,
                 pc: null,
                 localStream: null,
                 screenStream: null,
@@ -22210,15 +22387,18 @@
                 remotePeerId: null,
                 remoteName: '',
                 userName: 'Tú',
+                facingMode: 'user',
                 micEnabled: true,
                 camEnabled: true,
                 screenSharing: false,
                 audioOnly: false,
                 chatOpen: false,
                 unreadChat: 0,
+                lastChatSentAt: 0,
                 isHost: false,
                 readyTimer: null,
                 callTimer: null,
+                iceHintTimer: null,
                 connectedAt: null
             };
             const localV = document.getElementById('co-webrtc-local');
@@ -22230,10 +22410,12 @@
             const stage = document.getElementById('co-room-webrtc-stage');
             const drawer = document.getElementById('co-webrtc-chat-drawer');
             const timerEl = document.getElementById('co-room-timer');
+            const endBtn = document.getElementById('co-btn-end-room');
             if (iframe) { iframe.src = 'about:blank'; iframe.classList.add('hidden'); }
             if (stage) stage.classList.add('hidden');
             if (drawer) drawer.classList.add('hidden');
             if (timerEl) timerEl.classList.add('hidden');
+            if (endBtn) endBtn.classList.add('hidden');
             if (modal) modal.classList.add('hidden');
         }
         window.cerrarSalaConsultaOnline = cerrarSalaConsultaOnline;
@@ -36177,17 +36359,40 @@
                             ? `${escapeHtml(profileT('profile_consult_you_have', 'Dispones de'))} <b>${escapeHtml(profileT('profile_consult_one_group_pass', '1 bono grupal'))}</b> ${escapeHtml(profileT('profile_consult_in_your_account', 'en tu cuenta.'))}<br><br>${escapeHtml(profileT('profile_consult_redeem_group_spot', '¿Deseas canjearlo para confirmar tu plaza en'))} <b>${escapeHtml(clase?.nombre || profileT('profile_group_session', 'Sesión Grupal'))}</b> ${escapeHtml(profileT('profile_consult_for_zero', 'a 0 €?'))}`
                             : `${escapeHtml(profileT('profile_consult_you_have', 'Dispones de'))} <b>${escapeHtml(profileT('profile_consult_one_session_available', '1 sesión de consulta disponible'))}</b> ${escapeHtml(profileT('profile_consult_in_your_account', 'en tu cuenta.'))}<br><br>${escapeHtml(profileT('profile_consult_redeem_appointment', '¿Deseas canjearla para confirmar tu cita para'))} <b>${escapeHtml(clase?.nombre || config.nombre)}</b> ${escapeHtml(profileT('profile_consult_for_zero', 'a 0 €?'))}`);
 
+                    const puedeElegirOnline = Boolean(window.__canUseConsultasOnline)
+                        && !clase?.isVirtual
+                        && !multiInfo?.esMultiple
+                        && !esGrupal
+                        && (clase?.modalidad_consulta === 'online' || clase?.modalidad_consulta === 'ambas');
+                    const selectorModalidadHtml = puedeElegirOnline
+                        ? (clase.modalidad_consulta === 'online'
+                            ? `<div class="mt-3 p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 font-semibold text-left flex items-center gap-2"><i class="ph-bold ph-video-camera text-base text-indigo-700"></i> Esta consulta se realiza en modalidad <strong>Online (videollamada privada en GEN Yoga)</strong>.</div>`
+                            : `<div class="mt-3 p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs text-left space-y-2">
+                                <div class="font-bold text-indigo-900">Elige la modalidad de tu consulta:</div>
+                                <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="swal-consulta-modalidad" value="presencial" checked class="accent-olive"> Presencial en el estudio</label>
+                                <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="swal-consulta-modalidad" value="online" class="accent-indigo-700"> <strong>Online por videollamada privada en GEN Yoga</strong></label>
+                               </div>`)
+                        : '';
+
                     const confirmSaldo = await Swal.fire({
                         title: multiInfo?.esMultiple ? profileT('profile_consult_confirm_double', 'Confirmar Consulta Doble') : (esGrupal ? profileT('profile_consult_confirm_group', 'Confirmar Sesión Grupal') : profileT('profile_consult_confirm_appointment', 'Confirmar Cita')),
-                        html: htmlConfirm,
+                        html: htmlConfirm + selectorModalidadHtml,
                         icon: 'question',
                         showCancelButton: true,
                         confirmButtonColor: esGrupal ? '#8B5CF6' : (config.color || '#3B82F6'),
                         cancelButtonColor: '#9ca3af',
                         confirmButtonText: `<i class="ph-bold ph-calendar-check mr-1"></i> ${escapeHtml(profileT(esGrupal ? 'profile_consult_book_group_spot_zero' : 'profile_consult_book_appointment_zero', esGrupal ? 'Sí, reservar plaza (Bono Grupal 0 €)' : 'Sí, reservar cita (0 €)'))}`,
-                        cancelButtonText: profileT('profile_cancel_button', 'Cancelar')
+                        cancelButtonText: profileT('profile_cancel_button', 'Cancelar'),
+                        preConfirm: () => {
+                            if (!puedeElegirOnline) return 'presencial';
+                            if (clase.modalidad_consulta === 'online') return 'online';
+                            return document.querySelector('input[name="swal-consulta-modalidad"]:checked')?.value || 'presencial';
+                        }
                     });
                     if (!confirmSaldo.isConfirmed) return;
+                    window.__modalidadReservaConsultaElegida = confirmSaldo.value === 'online' ? 'online' : 'presencial';
+                } else {
+                    window.__modalidadReservaConsultaElegida = (Boolean(window.__canUseConsultasOnline) && !clase?.isVirtual && clase?.modalidad_consulta === 'online') ? 'online' : 'presencial';
                 }
 
                 isReserving = true;
@@ -36288,13 +36493,30 @@
                         resError = error;
                     } else {
                         const numericClaseId = safePositiveInteger(claseId);
-                        const { error } = await client.rpc('reservar_consulta_atomica', {
-                            p_tipo: tipo,
-                            p_clase_id: numericClaseId,
-                            p_user_id: currentUser.id,
-                            p_cobrar_saldo: !esGratuita
-                        });
-                        resError = error;
+                        const reservarOnline = window.__modalidadReservaConsultaElegida === 'online'
+                            && Boolean(window.__canUseConsultasOnline)
+                            && (clase?.modalidad_consulta === 'online' || clase?.modalidad_consulta === 'ambas');
+                        window.__modalidadReservaConsultaElegida = 'presencial';
+                        if (reservarOnline) {
+                            const { error } = await client.rpc('reservar_consulta_online_piloto', {
+                                p_tipo: tipo,
+                                p_clase_id: numericClaseId,
+                                p_user_id: currentUser.id,
+                                p_cobrar_saldo: !esGratuita
+                            });
+                            resError = error;
+                            if (!error && typeof cargarMisSalasConsultaOnlineUsuario === 'function') {
+                                void cargarMisSalasConsultaOnlineUsuario();
+                            }
+                        } else {
+                            const { error } = await client.rpc('reservar_consulta_atomica', {
+                                p_tipo: tipo,
+                                p_clase_id: numericClaseId,
+                                p_user_id: currentUser.id,
+                                p_cobrar_saldo: !esGratuita
+                            });
+                            resError = error;
+                        }
                     }
 
                     Swal.close();
@@ -44130,6 +44352,10 @@
             </div>
             <div class="flex items-center gap-2 shrink-0">
                 <span id="co-room-timer" class="hidden px-2.5 py-1 rounded-lg bg-white/10 text-white font-mono text-xs font-bold">00:00</span>
+                <button type="button" id="co-btn-end-room" onclick="finalizarSalaConsultaOnline()"
+                    class="hidden px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0">
+                    <i class="ph-bold ph-stop-circle"></i> Finalizar consulta
+                </button>
                 <button type="button" onclick="cerrarSalaConsultaOnline()"
                     class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0">
                     <i class="ph-bold ph-phone-disconnect"></i> Salir
@@ -44154,6 +44380,10 @@
                     </div>
                     <div id="co-webrtc-waiting-title" class="text-white text-base sm:text-lg font-bold">Esperando al otro participante...</div>
                     <p id="co-webrtc-waiting-sub" class="text-white/60 text-xs mt-1 max-w-sm">Conexión cifrada de extremo a extremo (WebRTC DTLS-SRTP). En cuanto entre la otra persona se conectará el vídeo automáticamente.</p>
+                    <div id="co-webrtc-ice-hint" class="hidden mt-4 max-w-md rounded-xl bg-amber-950/80 border border-amber-400/35 px-3.5 py-2.5 text-[11px] text-amber-100 leading-relaxed">
+                        <strong class="block text-amber-200 mb-0.5">¿Tarda en conectar el vídeo?</strong>
+                        Algunas redes corporativas o Wi-Fi restringidas bloquean la conexión P2P directa. Prueba a cambiar a datos móviles 4G/5G o activar un servidor TURN.
+                    </div>
                 </div>
 
                 <!-- Drawer de Chat privado efímero en vivo -->
@@ -44194,6 +44424,10 @@
                     <button type="button" id="co-btn-toggle-cam" onclick="toggleWebRtcCam()" aria-label="Apagar o encender cámara"
                         class="w-11 h-11 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition cursor-pointer">
                         <i id="co-icon-cam" class="ph-bold ph-video-camera text-xl"></i>
+                    </button>
+                    <button type="button" id="co-btn-flip-cam" onclick="cambiarCamaraWebRtc()" aria-label="Cambiar cámara frontal o trasera"
+                        class="w-11 h-11 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition cursor-pointer sm:hidden">
+                        <i class="ph-bold ph-camera-rotate text-xl"></i>
                     </button>
                     <button type="button" id="co-btn-toggle-screen" onclick="toggleWebRtcScreenShare()" aria-label="Compartir pantalla"
                         class="w-11 h-11 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition cursor-pointer">

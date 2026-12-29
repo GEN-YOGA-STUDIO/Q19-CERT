@@ -773,9 +773,19 @@
         taller: '#c07238'
     });
 
+    function isConsultationClassType(classType) {
+        return classType === 'psicologia'
+            || classType === 'nutricion'
+            || classType === 'ayurveda'
+            || classType === 'reiki'
+            || classType === 'consulta'
+            || classType === 'consulta_grupal';
+    }
+
     function eventColor(item) {
         if (item.companionModality) return '#D97706';
-        if (state.mode === 'consultas' || item.classType === 'psicologia' || item.classType === 'nutricion' || item.classType === 'consulta' || item.classType === 'consulta_grupal') {
+        if (item.classType === 'reiki') return '#14B8A6';
+        if (state.mode === 'consultas' || isConsultationClassType(item.classType)) {
             if (item.professor?.slug && knownTeacherColors[item.professor.slug]) return knownTeacherColors[item.professor.slug];
             if (item.professor?.color) return item.professor.color;
         }
@@ -880,7 +890,7 @@
             }
             return { disabled: false, stateClass: '', badge: '30 € · Sesión Grupal', hint: 'Reservar Plaza (30 €)' };
         }
-        if (item.classType === 'psicologia' || item.classType === 'nutricion' || item.classType === 'consulta') {
+        if (item.classType === 'psicologia' || item.classType === 'nutricion' || item.classType === 'ayurveda' || item.classType === 'reiki' || item.classType === 'consulta') {
             if (item.complete === true || (Number.isFinite(item.freeSpots) && item.freeSpots <= 0)) {
                 return { disabled: true, stateClass: 'is-full gy-calendar__event-badge--occupied', badge: text('calendar_spot_occupied'), hint: text('calendar_spot_occupied') };
             }
@@ -1432,7 +1442,7 @@
             filtered = mapped.filter(item => item.classType === 'taller' || item.classType === 'especial' || item.classType === 'clase_especial' || item.isSpecial);
         } else if (targetMode === 'clases') {
             // targetMode === 'clases': muestra clases de yoga regulares, clases especiales, talleres y sesiones introductorias (excluye consultas individuales regulares)
-            filtered = mapped.filter(item => (item.isFree || item.style === 'sesion-introductoria' || /introductor|bienvenida|abierta/i.test(item.name || '')) || (item.classType !== 'psicologia' && item.classType !== 'nutricion' && item.classType !== 'consulta' && item.classType !== 'consulta_grupal'));
+            filtered = mapped.filter(item => (item.isFree || item.style === 'sesion-introductoria' || /introductor|bienvenida|abierta/i.test(item.name || '')) || !isConsultationClassType(item.classType));
         } else {
             filtered = mapped;
         }
@@ -1515,7 +1525,7 @@
                             return data
                                 .map(row => normalizeClassRow(row, true))
                                 .filter(Boolean)
-                                .filter(item => item.classType !== 'psicologia' && item.classType !== 'nutricion' && item.classType !== 'consulta' && item.classType !== 'consulta_grupal');
+                                .filter(item => !isConsultationClassType(item.classType));
                         }
                     }
                     return await fetchDirectWeek(weekStart, 'clases');
@@ -1568,9 +1578,9 @@
                 .filter(Boolean)
                 .filter(item => item.dateKey >= weekStart && item.dateKey < addDays(weekStart, 7));
 
-            // STRICT FILTER: Only consultation classes from DB (psychology / nutrition / consultations)
+            // STRICT FILTER: Only consultation classes from DB (psychology / nutrition / ayurveda / reiki / consultations)
             const dbClases = rawWeekClasses.filter(c =>
-                (c.classType === 'psicologia' || c.classType === 'nutricion' || c.classType === 'consulta' || c.classType === 'consulta_grupal')
+                isConsultationClassType(c.classType)
                 && isCanonicalConsultationClass(c)
             );
 
@@ -1743,7 +1753,7 @@
                     classes: data
                         .map(row => normalizeClassRow(row, true))
                         .filter(Boolean)
-                        .filter(item => item.classType !== 'psicologia' && item.classType !== 'nutricion' && item.classType !== 'consulta' && item.classType !== 'consulta_grupal')
+                        .filter(item => !isConsultationClassType(item.classType))
                 };
             }
 
@@ -1941,7 +1951,7 @@
                     if (state.mode !== 'consultas') {
                         state.mode = 'talleres';
                     }
-                } else if (target.classType === 'psicologia' || target.classType === 'nutricion' || target.classType === 'consulta' || target.classType === 'consulta_grupal') {
+                } else if (isConsultationClassType(target.classType)) {
                     state.mode = 'consultas';
                 }
             }
@@ -2184,7 +2194,7 @@
             }
         }
 
-        if (item.classType === 'psicologia' || item.classType === 'nutricion' || item.classType === 'consulta' || item.classType === 'consulta_grupal') {
+        if (isConsultationClassType(item.classType)) {
             if (item.isVirtual) {
                 const params = new URLSearchParams({
                     view: item.classType === 'psicologia' ? 'psicologia' : (item.classType === 'nutricion' ? 'nutricion' : 'consultas'),

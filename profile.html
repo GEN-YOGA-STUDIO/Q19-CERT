@@ -3249,14 +3249,14 @@
   <style id="gy-cert-banner-style">
   #gy-cert-banner { position:relative; z-index:40; width:100%; background:rgba(38,22,12,.96); color:#f8f6f2; font:600 12px/1.35 system-ui,-apple-system,sans-serif; text-align:center; letter-spacing:.03em; padding:6px 12px; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; box-sizing:border-box; }
   #gy-cert-banner * { pointer-events:auto; }
-  #gy-cert-reset-btn { background:rgba(210,125,96,0.35); border:1px solid rgba(255,255,255,0.45); color:#fff; border-radius:999px; padding:3px 12px; font-size:11px; font-weight:700; cursor:pointer; transition:all .15s; display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; line-height:1; }
-  #gy-cert-reset-btn:hover { background:rgba(210,125,96,0.8); }
+  #gy-cert-reset-btn { background:#9E4429; border:1px solid rgba(255,255,255,0.45); color:#fff; border-radius:999px; padding:8px 14px; min-height:44px; min-width:44px; font-size:12px; font-weight:700; cursor:pointer; transition:all .15s; display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; line-height:1.1; }
+  #gy-cert-reset-btn:hover { background:#7d331d; }
   html { scroll-padding-top:44px; }
 </style>
-<div id="gy-cert-banner" role="note">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.14.3</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+<aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.14.4</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
-</div>
+</aside>
     <a href="#auth-container" style="position:absolute;left:-9999px;top:auto;width:44px;height:44px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
     <script>
         if (document.documentElement.classList.contains('is-admin')) {
@@ -7237,7 +7237,7 @@
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_legal">Aviso Legal</a> • <a
                                 href="politica-privacidad.html"
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_privacy">Política de Privacidad</a></span>
-                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.14.3 | &copy; 2026 Gen Yoga</span>
+                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.14.4 | &copy; 2026 Gen Yoga</span>
                     </div>
                 </div>
             </footer>
@@ -10827,6 +10827,8 @@
             safeRemoveItem('activeAdminCrearSubTab');
             safeRemoveItem('activePublicView');
             safeRemoveItem('activeConsultasSubTab');
+            if (typeof cerrarModalConsentimientoRgpd === 'function') cerrarModalConsentimientoRgpd();
+            rgpdModalDismissedInPage = false;
             try {
                 await window.gyNotifications?.unbindUserSession?.(client);
             } catch (e) {
@@ -45658,6 +45660,7 @@
         // CONSENTIMIENTO Y PROTECCIÓN DE DATOS OFICIAL (DOC 10-G · RGPD)
         // ============================================================
         let currentRgpdState = null;
+        let rgpdModalDismissedInPage = false;
         let rgpdSigDrawing = false;
         let rgpdSigHasStroke = false;
         let rgpdSigInitialized = false;
@@ -45841,8 +45844,9 @@
                 currentRgpdState = data;
                 actualizarBotonHeaderRgpd(data);
 
-                // Si no lo tiene firmado ni en persona ni desde la app, se muestra siempre al entrar al perfil
-                if (data.requiere_firma === true && !data.firmado) {
+                // Si no lo tiene firmado ni en persona ni desde la app, se muestra al entrar al perfil
+                // (una sola vez por carga de página; no se persiste en localStorage para recordarlo al volver).
+                if (data.requiere_firma === true && !data.firmado && !rgpdModalDismissedInPage) {
                     abrirModalConsentimientoRgpd(false);
                 }
             } catch (e) {
@@ -45876,6 +45880,7 @@
             const chkNoCom = document.getElementById('rgpd-check-no-comerciales');
             const btnFirmar = document.getElementById('rgpd-btn-firmar');
             const btnCerrar = document.getElementById('rgpd-btn-cerrar');
+            const actionsUnsigned = document.getElementById('rgpd-modal-actions-unsigned');
 
             if (titleEl) titleEl.textContent = currentRgpdState.titulo || 'CONSENTIMIENTO / INFORMACIÓN DE PROTECCIÓN DE DATOS';
             if (verEl) verEl.textContent = currentRgpdState.codigo_documento || 'DOC 10-G';
@@ -45892,6 +45897,7 @@
                 if (subEl) subEl.textContent = 'Documento oficial firmado y registrado en tu perfil de GEN Yoga S.L.';
                 if (formEl) formEl.classList.add('hidden');
                 if (signedBoxEl) signedBoxEl.classList.remove('hidden');
+                if (actionsUnsigned) actionsUnsigned.classList.add('hidden');
                 if (btnCerrar) btnCerrar.classList.remove('hidden');
                 const fechaFmt = formatearFechaMadridRgpd(currentRgpdState.firmado_at);
                 const comTxt = currentRgpdState.acepta_comunicaciones === false
@@ -45908,6 +45914,7 @@
                 if (subEl) subEl.textContent = 'Puedes aceptarlo aquí o firmarlo en persona en el gimnasio. Si lo pospones, te lo recordaremos al volver.';
                 if (formEl) formEl.classList.remove('hidden');
                 if (signedBoxEl) signedBoxEl.classList.add('hidden');
+                if (actionsUnsigned) actionsUnsigned.classList.remove('hidden');
                 if (btnCerrar) btnCerrar.classList.add('hidden');
                 if (nombreInput) {
                     const fallbackName = `${currentProfileFields?.nombre || currentUserProfile?.nombre || ''} ${currentProfileFields?.apellidos || currentUserProfile?.apellidos || ''}`.trim();
@@ -45930,6 +45937,7 @@
         // Permitimos cerrar siempre para dejar navegar al alumno si no desea aceptar todavía;
         // al no persistir ningún flag local, volverá a aparecer cada vez que entre a su perfil.
         function cerrarModalConsentimientoRgpd() {
+            rgpdModalDismissedInPage = true;
             const modal = document.getElementById('modal-consentimiento-rgpd');
             if (modal) {
                 modal.classList.add('hidden');
@@ -46602,6 +46610,14 @@
 
         window.abrirModalConsentimientoRgpd = abrirModalConsentimientoRgpd;
         window.cerrarModalConsentimientoRgpd = cerrarModalConsentimientoRgpd;
+        document.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Escape') {
+                const m = document.getElementById('modal-consentimiento-rgpd');
+                if (m && !m.classList.contains('hidden')) {
+                    cerrarModalConsentimientoRgpd();
+                }
+            }
+        });
         window.actualizarBotonFirmaRgpd = actualizarBotonFirmaRgpd;
         window.limpiarFirmaCanvasRgpd = limpiarFirmaCanvasRgpd;
         window.enviarFirmaConsentimientoRgpd = enviarFirmaConsentimientoRgpd;
@@ -46620,6 +46636,7 @@
 
     <!-- Modal de Consentimiento y Protección de Datos Oficial (DOC 10-G) -->
     <div id="modal-consentimiento-rgpd" style="z-index: 150000;"
+        onclick="if(event.target===this) cerrarModalConsentimientoRgpd()"
         class="hidden fixed inset-0 bg-cocoa/60 backdrop-blur-xs items-center justify-center p-3 sm:p-4 overflow-y-auto"
         role="dialog" aria-modal="true" aria-labelledby="rgpd-modal-titulo">
         <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-cocoa/15 overflow-hidden my-auto max-h-[92vh] flex flex-col">
@@ -46638,8 +46655,8 @@
                 <div class="flex items-center gap-2 shrink-0">
                     <span id="rgpd-modal-version" class="text-[10px] font-black px-2.5 py-1 rounded-lg bg-white text-cocoa border border-cocoa/25">DOC 10-G</span>
                     <button type="button" onclick="cerrarModalConsentimientoRgpd()" aria-label="Cerrar ventana"
-                        class="w-8 h-8 rounded-xl bg-white/80 hover:bg-white text-cocoa/70 hover:text-cocoa border border-cocoa/10 flex items-center justify-center cursor-pointer transition">
-                        <i class="ph-bold ph-x text-sm"></i>
+                        class="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-white/80 hover:bg-white text-cocoa/70 hover:text-cocoa border border-cocoa/10 flex items-center justify-center cursor-pointer transition">
+                        <i class="ph-bold ph-x text-base"></i>
                     </button>
                 </div>
             </div>
@@ -46710,21 +46727,23 @@
                             <strong>Declaro haber leído y sido informado/a</strong> de lo dispuesto en el presente documento oficial (DOC 10-G) y acepto el tratamiento de mis datos por parte de <strong>Gen Yoga S.L.</strong> <span class="text-rose-600 font-bold">*</span>
                         </span>
                     </label>
-
-                    <div class="flex flex-col sm:flex-row gap-2 pt-1">
-                        <button id="rgpd-btn-firmar" type="submit" disabled
-                            class="flex-1 py-3 px-4 rounded-xl bg-olive text-white font-bold text-sm shadow-sm hover:bg-olive/90 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer">
-                            Aceptar y firmar documento
-                        </button>
-                        <button id="rgpd-btn-mas-tarde" type="button" onclick="cerrarModalConsentimientoRgpd()"
-                            class="py-3 px-4 rounded-xl bg-cocoa/10 hover:bg-cocoa/15 text-cocoa font-bold text-xs transition cursor-pointer">
-                            Ahora no, continuar al perfil
-                        </button>
-                    </div>
                 </form>
+            </div>
+
+            <div id="rgpd-modal-footer" class="px-5 sm:px-6 py-3 bg-white border-t border-cocoa/10 shrink-0">
+                <div id="rgpd-modal-actions-unsigned" class="flex flex-col sm:flex-row gap-2">
+                    <button id="rgpd-btn-firmar" type="submit" form="rgpd-modal-form" disabled
+                        class="flex-1 min-h-[44px] py-3 px-4 rounded-xl bg-olive text-white font-bold text-sm shadow-sm hover:bg-olive/90 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer">
+                        Aceptar y firmar documento
+                    </button>
+                    <button id="rgpd-btn-mas-tarde" type="button" onclick="cerrarModalConsentimientoRgpd()"
+                        class="min-h-[44px] py-3 px-4 rounded-xl bg-cocoa/10 hover:bg-cocoa/15 text-cocoa font-bold text-xs transition cursor-pointer">
+                        Ahora no, continuar al perfil
+                    </button>
+                </div>
 
                 <button id="rgpd-btn-cerrar" type="button" onclick="cerrarModalConsentimientoRgpd()"
-                    class="hidden w-full py-2.5 px-4 rounded-xl bg-cocoa/10 text-cocoa font-bold text-xs hover:bg-cocoa/15 transition cursor-pointer">
+                    class="hidden w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-cocoa/10 text-cocoa font-bold text-xs hover:bg-cocoa/15 transition cursor-pointer">
                     Cerrar
                 </button>
             </div>

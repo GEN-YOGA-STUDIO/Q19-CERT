@@ -3354,8 +3354,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // Auto-inject language pill selector if not already statically defined
     let langDiv = document.getElementById('floating-lang-selector');
     if (!langDiv) {
-        langDiv = document.createElement('div');
+        langDiv = document.createElement('nav');
         langDiv.id = 'floating-lang-selector';
+        langDiv.setAttribute('aria-label', 'Selector de idioma');
         
         // CSS Style declarations for layout and high-contrast styling (completely bypassing Tailwind to avoid compiling issues)
         langDiv.style.position = 'fixed';
@@ -3444,7 +3445,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         langDiv.innerHTML = `
             <button id="lang-btn-es" style="cursor:pointer; font-family:inherit; border:none; background:none; padding:4px 8px; min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; outline:none; font-weight:900; text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:4px; color:#f8f6f2; opacity:1; touch-action:manipulation; -webkit-tap-highlight-color:transparent;">ES</button>
-            <span style="color:rgba(248, 246, 242, 0.95); font-size:12px; pointer-events:none; user-select:none;">/</span>
+            <span aria-hidden="true" style="color:rgba(248, 246, 242, 0.95); font-size:12px; pointer-events:none; user-select:none;">/</span>
             <button id="lang-btn-en" style="cursor:pointer; font-family:inherit; border:none; background:none; padding:4px 8px; min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; outline:none; font-weight:500; text-decoration:none; color:#f8f6f2; opacity:0.85; touch-action:manipulation; -webkit-tap-highlight-color:transparent;">EN</button>
         `;
         document.body.appendChild(langDiv);

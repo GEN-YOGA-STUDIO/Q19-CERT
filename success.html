@@ -1224,14 +1224,14 @@
   <style id="gy-cert-banner-style">
   #gy-cert-banner { position:relative; z-index:40; width:100%; background:rgba(38,22,12,.96); color:#f8f6f2; font:600 12px/1.35 system-ui,-apple-system,sans-serif; text-align:center; letter-spacing:.03em; padding:6px 12px; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; box-sizing:border-box; }
   #gy-cert-banner * { pointer-events:auto; }
-  #gy-cert-reset-btn { background:rgba(210,125,96,0.35); border:1px solid rgba(255,255,255,0.45); color:#fff; border-radius:999px; padding:3px 12px; font-size:11px; font-weight:700; cursor:pointer; transition:all .15s; display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; line-height:1; }
-  #gy-cert-reset-btn:hover { background:rgba(210,125,96,0.8); }
+  #gy-cert-reset-btn { background:#9E4429; border:1px solid rgba(255,255,255,0.45); color:#fff; border-radius:999px; padding:8px 14px; min-height:44px; min-width:44px; font-size:12px; font-weight:700; cursor:pointer; transition:all .15s; display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; line-height:1.1; }
+  #gy-cert-reset-btn:hover { background:#7d331d; }
   html { scroll-padding-top:44px; }
 </style>
-<div id="gy-cert-banner" role="note">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.14.3</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+<aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.14.4</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
-</div>
+</aside>
     <a href="#main-card" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
     
     <!-- Background Gradient: Matches profile page -->
@@ -1436,7 +1436,7 @@
         
         <!-- Footer logo -->
         <div class="mt-8 flex flex-col items-center gap-1 text-xs text-cocoa">
-            <span id="app-version-label" class="opacity-90 text-xs">v19.14.3 | &copy; 2026 Gen Yoga</span>
+            <span id="app-version-label" class="opacity-90 text-xs">v19.14.4 | &copy; 2026 Gen Yoga</span>
             <a href="aviso-legal.html" class="hover:underline transition text-xs text-cocoa/70 inline-flex items-center py-2 min-h-[24px]" data-i18n="footer_legal">Aviso legal</a> <span class="opacity-40 text-cocoa/50">|</span> <a href="politica-privacidad.html" class="hover:underline transition text-xs text-cocoa/70 inline-flex items-center py-2 min-h-[24px]" data-i18n="footer_privacy">Política de privacidad</a>
         </div>
     </main>

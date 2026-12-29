@@ -1436,14 +1436,14 @@
   <style id="gy-cert-banner-style">
   #gy-cert-banner { position:relative; z-index:40; width:100%; background:rgba(38,22,12,.96); color:#f8f6f2; font:600 12px/1.35 system-ui,-apple-system,sans-serif; text-align:center; letter-spacing:.03em; padding:6px 12px; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; box-sizing:border-box; }
   #gy-cert-banner * { pointer-events:auto; }
-  #gy-cert-reset-btn { background:rgba(210,125,96,0.35); border:1px solid rgba(255,255,255,0.45); color:#fff; border-radius:999px; padding:3px 12px; font-size:11px; font-weight:700; cursor:pointer; transition:all .15s; display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; line-height:1; }
-  #gy-cert-reset-btn:hover { background:rgba(210,125,96,0.8); }
+  #gy-cert-reset-btn { background:#9E4429; border:1px solid rgba(255,255,255,0.45); color:#fff; border-radius:999px; padding:8px 14px; min-height:44px; min-width:44px; font-size:12px; font-weight:700; cursor:pointer; transition:all .15s; display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; line-height:1.1; }
+  #gy-cert-reset-btn:hover { background:#7d331d; }
   html { scroll-padding-top:44px; }
 </style>
-<div id="gy-cert-banner" role="note">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.14.3</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+<aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.14.4</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
-</div>
+</aside>
     <a href="#main-content" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
     <!-- Fixed Presentation Layer -->
     <main id="main-content" class="fixed-viewport">
@@ -1577,13 +1577,15 @@
             </div>
 
             <div id="section-yoga" role="tabpanel" aria-labelledby="tab-yoga" class="grid sm:grid-cols-2 lg:grid-cols-3 max-w-7xl mx-auto gap-6 w-full px-4 items-stretch transition-all duration-500" style="display: none; opacity: 0; transform: translateY(10px);">
+                <!-- v19.14 (M01/M04): nivel H2 de sección para que las tarjetas H3 no cuelguen del H1 -->
+                <h2 class="sr-only" data-i18n="rates_yoga_section_title">Clases y bonos de yoga</h2>
                 <!-- Clase suelta -->
                 <div class="tariff-card flex flex-col justify-between border-suelta">
                     <div>
                         <div class="w-12 h-12 rounded-2xl flex items-center justify-center mb-6 text-suelta shadow-inner" style="background-color: rgba(149, 104, 87, 0.05);">
                             <i class="ph-fill ph-ticket text-2xl"></i>
                         </div>
-                        <h3 class="text-2xl font-serif text-cocoa font-bold mb-2" data-i18n="rates_suelta_title">Clase suelta</h3>
+                        <h2 class="text-2xl font-serif text-cocoa font-bold mb-2" data-i18n="rates_suelta_title">Clase suelta</h2>
                         <p class="text-xs text-suelta mb-6 font-semibold uppercase tracking-wider" data-i18n="rates_suelta_cat">Yoga</p>
                         <ul class="space-y-3.5 text-sm text-cocoa/80 pl-1 text-left">
                             <li class="flex items-center gap-2.5"><i class="ph-bold ph-check text-suelta text-lg"></i> <span data-i18n="rates_suelta_feat1">1 clase de yoga</span></li>
@@ -1613,7 +1615,7 @@
                         <div class="w-12 h-12 rounded-2xl flex items-center justify-center mb-6 text-inicial shadow-inner bg-[#8f6b2d]/10">
                             <i class="ph-fill ph-plant text-2xl"></i>
                         </div>
-                        <h3 class="text-2xl font-serif text-cocoa font-bold mb-2" data-i18n="rates_bono_inicial_title">Bono Inicial</h3>
+                        <h2 class="text-2xl font-serif text-cocoa font-bold mb-2" data-i18n="rates_bono_inicial_title">Bono Inicial</h2>
                         <p class="text-xs text-inicial mb-6 font-bold uppercase tracking-wider" data-i18n="rates_bono_inicial_cat">🥉 Modalidad Bronce · 4 clases / 30 días</p>
                         <ul class="space-y-3.5 text-sm text-cocoa/80 pl-1 text-left">
                             <li class="flex items-center gap-2.5"><i class="ph-bold ph-check text-inicial text-lg"></i> <span data-i18n="rates_bono_inicial_feat1">4 clases regulares en 30 días (para gastar a tu ritmo)</span></li>
@@ -1633,7 +1635,7 @@
                         <div class="w-12 h-12 rounded-2xl flex items-center justify-center mb-6 text-mensual shadow-inner bg-slate-200/60">
                             <i class="ph-fill ph-calendar-check text-2xl"></i>
                         </div>
-                        <h3 class="text-2xl font-serif text-cocoa font-bold mb-2" data-i18n="rates_bono_mensual_title">Bono Mensual</h3>
+                        <h2 class="text-2xl font-serif text-cocoa font-bold mb-2" data-i18n="rates_bono_mensual_title">Bono Mensual</h2>
                         <p class="text-xs text-mensual mb-6 font-bold uppercase tracking-wider" data-i18n="rates_bono_mensual_cat">🥈 Modalidad Plata · 8 clases / 30 días</p>
                         <ul class="space-y-3.5 text-sm text-cocoa/80 pl-1 text-left">
                             <li class="flex items-center gap-2.5"><i class="ph-bold ph-check text-mensual text-lg"></i> <span data-i18n="rates_bono_mensual_feat1">8 clases regulares en 30 días (para gastar a tu ritmo)</span></li>
@@ -1656,7 +1658,7 @@
                         <div class="w-12 h-12 rounded-2xl flex items-center justify-center mb-6 text-ilimitado shadow-md bg-amber-100">
                             <i class="ph-fill ph-infinity text-2xl"></i>
                         </div>
-                        <h3 class="text-2xl font-serif text-cocoa font-bold mb-2" data-i18n="rates_mensual_title">Bono Ilimitado</h3>
+                        <h2 class="text-2xl font-serif text-cocoa font-bold mb-2" data-i18n="rates_mensual_title">Bono Ilimitado</h2>
                         <p class="text-xs text-ilimitado font-bold mb-6 uppercase tracking-wider" data-i18n="rates_mensual_cat">CLASES ILIMITADAS / 30 DÍAS</p>
                         <ul class="space-y-3.5 text-sm text-cocoa/80 pl-1 text-left">
                             <li class="flex items-center gap-2.5"><i class="ph-bold ph-check text-ilimitado text-lg"></i> <span data-i18n="rates_mensual_feat1">Todas las clases regulares que quieras</span></li>
@@ -1677,12 +1679,13 @@
                         <div class="w-12 h-12 rounded-2xl flex items-center justify-center mb-6 text-suelta shadow-inner" style="background-color: rgba(149, 104, 87, 0.05);">
                             <i class="ph-fill ph-ticket text-2xl"></i>
                         </div>
-                        <h3 class="text-2xl font-serif text-cocoa font-bold mb-2" data-i18n="rates_pack4_title">Pack 4 clases</h3>
+                        <h2 class="text-2xl font-serif text-cocoa font-bold mb-2" data-i18n="rates_pack4_title">Pack 4 clases</h2>
                         <p class="text-xs text-suelta mb-6 font-semibold uppercase tracking-wider" data-i18n="rates_pack_cat">Bono flexible</p>
                         <ul class="space-y-3.5 text-sm text-cocoa/80 pl-1 text-left">
                             <li class="flex items-center gap-2.5"><i class="ph-bold ph-check text-suelta text-lg"></i> <span data-i18n="rates_pack_validity">60 días desde la compra</span></li>
                             <li class="flex items-center gap-2.5"><i class="ph-bold ph-check text-suelta text-lg"></i> <span data-i18n="rates_pack_regular">Válido para clases no especiales</span></li>
                             <li class="flex items-center gap-2.5"><i class="ph-bold ph-check text-suelta text-lg"></i> <span data-i18n="rates_pack_profile">Saldo y caducidad visibles en tu perfil</span></li>
+                            <li class="flex items-center gap-2.5"><i class="ph-bold ph-check text-suelta text-lg"></i> <span data-i18n="rates_pack_online">Acceso incluido a Clases Online</span></li>
                         </ul>
                     </div>
                     <div class="mt-8">
@@ -1697,12 +1700,13 @@
                         <div class="w-12 h-12 rounded-2xl flex items-center justify-center mb-6 text-pack shadow-inner bg-[#795244]/5">
                             <i class="ph-fill ph-stack text-2xl"></i>
                         </div>
-                        <h3 class="text-2xl font-serif text-cocoa font-bold mb-2" data-i18n="rates_pack10_title">Pack 10 clases</h3>
+                        <h2 class="text-2xl font-serif text-cocoa font-bold mb-2" data-i18n="rates_pack10_title">Pack 10 clases</h2>
                         <p class="text-xs text-pack mb-6 font-semibold uppercase tracking-wider" data-i18n="rates_pack_cat">Bono flexible</p>
                         <ul class="space-y-3.5 text-sm text-cocoa/80 pl-1 text-left">
                             <li class="flex items-center gap-2.5"><i class="ph-bold ph-check text-pack text-lg"></i> <span data-i18n="rates_pack_validity">60 días desde la compra</span></li>
                             <li class="flex items-center gap-2.5"><i class="ph-bold ph-check text-pack text-lg"></i> <span data-i18n="rates_pack_regular">Válido para clases no especiales</span></li>
                             <li class="flex items-center gap-2.5"><i class="ph-bold ph-check text-pack text-lg"></i> <span data-i18n="rates_pack_profile">Saldo y caducidad visibles en tu perfil</span></li>
+                            <li class="flex items-center gap-2.5"><i class="ph-bold ph-check text-pack text-lg"></i> <span data-i18n="rates_pack_online">Acceso incluido a Clases Online</span></li>
                         </ul>
                     </div>
                     <div class="mt-8">
@@ -1716,20 +1720,21 @@
             <!-- 2. CATEGORY: CONSULTAS -->
             
             <div id="section-psicologia" role="tabpanel" aria-labelledby="tab-psicologia" class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto w-full px-4 transition-all duration-500 hidden opacity-0 transform translate-y-[20px]" style="display: none; opacity: 0; transform: translateY(10px);">
+                <h2 class="sr-only" data-i18n="rates_consultas_section_title">Consultas y terapias</h2>
                 <!-- Psicología con Miriam -->
                 <div class="tariff-card flex flex-col justify-between">
                     <div>
                         <div class="w-12 h-12 rounded-2xl bg-cocoa/5 flex items-center justify-center mb-6 text-cocoa shadow-inner">
                             <i class="ph-fill ph-brain text-2xl text-[#8f6b2d]"></i>
                         </div>
-                        <h3 class="text-2xl font-serif text-cocoa font-bold mb-2" data-i18n="rates_psy_title">Psicología</h3>
+                        <h2 class="text-2xl font-serif text-cocoa font-bold mb-2" data-i18n="rates_psy_title">Psicología</h2>
                         <p class="text-xs text-cocoa/60 mb-6 font-light uppercase tracking-wider" data-i18n="rates_psy_cat">Bienestar y salud mental con Miriam</p>
                         
                         <div class="space-y-3 max-h-[460px] overflow-y-auto pr-1 hide-scrollbar">
                             <div class="p-3 bg-cocoa/5 rounded-2xl border border-cocoa/5 text-left flex flex-col gap-2">
                                 <div class="flex items-center justify-between gap-2">
                                     <p class="font-bold text-cocoa text-xs" data-i18n="rates_psy_item_individual_1">Acompañamiento psicoterapéutico (1ª sesión)</p>
-                                    <span class="text-xs font-bold text-[#8f6b2d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap">75 €</span>
+                                    <span class="text-xs font-bold text-[#6e501d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap">75 €</span>
                                 </div>
                                 <button onclick="iniciarCheckoutConsultaStripe('miriam_psico_individual_1a', 'Acompañamiento psicoterapéutico (1ª sesión)', 75)" 
                                     class="w-full py-2 bg-[#8f6b2d] hover:bg-[#26160c] text-white text-center text-xs font-bold uppercase tracking-wider rounded-lg transition shadow-sm flex items-center justify-center gap-1">
@@ -1739,7 +1744,7 @@
                             <div class="p-3 bg-cocoa/5 rounded-2xl border border-cocoa/5 text-left flex flex-col gap-2">
                                 <div class="flex items-center justify-between gap-2">
                                     <p class="font-bold text-cocoa text-xs" data-i18n="rates_psy_item_individual_follow">Acompañamiento psicoterapéutico (siguientes)</p>
-                                    <span class="text-xs font-bold text-[#8f6b2d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap">65 €</span>
+                                    <span class="text-xs font-bold text-[#6e501d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap">65 €</span>
                                 </div>
                                 <button onclick="iniciarCheckoutConsultaStripe('miriam_psico_individual_sig', 'Acompañamiento psicoterapéutico (siguientes)', 65)" 
                                     class="w-full py-2 bg-[#8f6b2d] hover:bg-[#26160c] text-white text-center text-xs font-bold uppercase tracking-wider rounded-lg transition shadow-sm flex items-center justify-center gap-1">
@@ -1749,7 +1754,7 @@
                             <div class="p-3 bg-cocoa/5 rounded-2xl border border-cocoa/5 text-left flex flex-col gap-2">
                                 <div class="flex items-center justify-between gap-2">
                                     <p class="font-bold text-cocoa text-xs" data-i18n="rates_psy_item_couple_1">Terapia de pareja (1ª sesión)</p>
-                                    <span class="text-xs font-bold text-[#8f6b2d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap">120 €</span>
+                                    <span class="text-xs font-bold text-[#6e501d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap">120 €</span>
                                 </div>
                                 <button onclick="iniciarCheckoutConsultaStripe('miriam_psico_pareja_1a', 'Terapia de pareja (1ª sesión)', 120)" 
                                     class="w-full py-2 bg-[#8f6b2d] hover:bg-[#26160c] text-white text-center text-xs font-bold uppercase tracking-wider rounded-lg transition shadow-sm flex items-center justify-center gap-1">
@@ -1759,7 +1764,7 @@
                             <div class="p-3 bg-cocoa/5 rounded-2xl border border-cocoa/5 text-left flex flex-col gap-2">
                                 <div class="flex items-center justify-between gap-2">
                                     <p class="font-bold text-cocoa text-xs" data-i18n="rates_psy_item_couple_follow">Terapia de pareja (siguientes)</p>
-                                    <span class="text-xs font-bold text-[#8f6b2d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap">100 €</span>
+                                    <span class="text-xs font-bold text-[#6e501d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap">100 €</span>
                                 </div>
                                 <button onclick="iniciarCheckoutConsultaStripe('miriam_psico_pareja_sig', 'Terapia de pareja (siguientes)', 100)" 
                                     class="w-full py-2 bg-[#8f6b2d] hover:bg-[#26160c] text-white text-center text-xs font-bold uppercase tracking-wider rounded-lg transition shadow-sm flex items-center justify-center gap-1">
@@ -1773,7 +1778,7 @@
                                         <p class="text-xs text-cocoa/80 font-medium mt-0.5" data-i18n="rates_psy_group_autoayuda_desc">Martes 11:30 h (6 y 20 oct) · 2 sesiones/mes · 2 h</p>
                                         <p class="text-xs text-cocoa/65 font-light leading-snug mt-1" data-i18n="rates_psy_group_autoayuda_focus">Espacio centrado en una temática concreta con un objetivo compartido.</p>
                                     </div>
-                                    <span class="text-xs font-bold text-[#8f6b2d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap" data-i18n="rates_psy_group_autoayuda_badge">30 € · 2 h</span>
+                                    <span class="text-xs font-bold text-[#6e501d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap" data-i18n="rates_psy_group_autoayuda_badge">30 € · 2 h</span>
                                 </div>
                                 <button onclick="iniciarCheckoutConsultaStripe('miriam_grupo_autoayuda', 'Grupo de Autoayuda con Miriam', 30)" 
                                     class="w-full py-2 bg-[#8f6b2d] hover:bg-[#26160c] text-white text-center text-xs font-bold uppercase tracking-wider rounded-lg transition shadow-sm flex items-center justify-center gap-1">
@@ -1787,7 +1792,7 @@
                                         <p class="text-xs text-cocoa/80 font-medium mt-0.5" data-i18n="rates_psy_group_terapeutico_desc">Miércoles 11:30 h (7 y 21 oct) · 2 sesiones/mes · 2 h</p>
                                         <p class="text-xs text-cocoa/65 font-light leading-snug mt-1" data-i18n="rates_psy_group_terapeutico_focus">Grupo cerrado y continuado para abordar diversos temas con confianza y vínculo.</p>
                                     </div>
-                                    <span class="text-xs font-bold text-[#8f6b2d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap" data-i18n="rates_psy_group_terapeutico_badge">30 € · 2 h</span>
+                                    <span class="text-xs font-bold text-[#6e501d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap" data-i18n="rates_psy_group_terapeutico_badge">30 € · 2 h</span>
                                 </div>
                                 <button onclick="iniciarCheckoutConsultaStripe('miriam_grupo_terapeutico', 'Grupo Terapéutico con Miriam', 30)" 
                                     class="w-full py-2 bg-[#8f6b2d] hover:bg-[#26160c] text-white text-center text-xs font-bold uppercase tracking-wider rounded-lg transition shadow-sm flex items-center justify-center gap-1">
@@ -1797,7 +1802,7 @@
                         </div>
                     </div>
                     <div class="mt-4">
-                        <div class="text-xs font-bold text-[#8f6b2d] border border-[#8f6b2d]/20 bg-[#8f6b2d]/5 px-4 py-3 rounded-xl text-center" data-i18n="rates_psy_contact_recep">
+                        <div class="text-xs font-bold text-[#6e501d] border border-[#8f6b2d]/20 bg-[#8f6b2d]/5 px-4 py-3 rounded-xl text-center" data-i18n="rates_psy_contact_recep">
                             Sesiones con Miriam
                         </div>
                     </div>
@@ -1809,14 +1814,14 @@
                         <div class="w-12 h-12 rounded-2xl bg-cocoa/5 flex items-center justify-center mb-6 text-cocoa shadow-inner">
                             <i class="ph-fill ph-leaf text-2xl text-[#8f6b2d]"></i>
                         </div>
-                        <h3 class="text-2xl font-serif text-cocoa font-bold mb-2" data-i18n="rates_ayur_title">Ayurveda</h3>
+                        <h2 class="text-2xl font-serif text-cocoa font-bold mb-2" data-i18n="rates_ayur_title">Ayurveda</h2>
                         <p class="text-xs text-cocoa/60 mb-6 font-light uppercase tracking-wider" data-i18n="rates_ayur_cat">Equilibrio y bienestar integral con Silvia</p>
                         
                         <div class="space-y-3 max-h-[300px] overflow-y-auto pr-1 hide-scrollbar">
                             <div class="p-3 bg-cocoa/5 rounded-2xl border border-cocoa/5 text-left flex flex-col gap-2">
                                 <div class="flex items-center justify-between gap-2">
                                     <p class="font-bold text-cocoa text-xs" data-i18n="rates_ayur_item_first">Primera consulta</p>
-                                    <span class="text-xs font-bold text-[#8f6b2d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap">80 € · 75-90 min</span>
+                                    <span class="text-xs font-bold text-[#6e501d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap">80 € · 75-90 min</span>
                                 </div>
                                 <button onclick="iniciarCheckoutConsultaStripe('silvia_ayurveda_1a', 'Consulta de Ayurveda (1ª sesión)', 80)" 
                                     class="w-full py-2 bg-[#8f6b2d] hover:bg-[#26160c] text-white text-center text-xs font-bold uppercase tracking-wider rounded-lg transition shadow-sm flex items-center justify-center gap-1">
@@ -1826,7 +1831,7 @@
                             <div class="p-3 bg-cocoa/5 rounded-2xl border border-cocoa/5 text-left flex flex-col gap-2">
                                 <div class="flex items-center justify-between gap-2">
                                     <p class="font-bold text-cocoa text-xs" data-i18n="rates_ayur_item_follow">Seguimiento</p>
-                                    <span class="text-xs font-bold text-[#8f6b2d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap">60 € · 45-60 min</span>
+                                    <span class="text-xs font-bold text-[#6e501d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap">60 € · 45-60 min</span>
                                 </div>
                                 <button onclick="iniciarCheckoutConsultaStripe('silvia_ayurveda_sig', 'Consulta de Ayurveda (seguimiento)', 60)" 
                                     class="w-full py-2 bg-[#8f6b2d] hover:bg-[#26160c] text-white text-center text-xs font-bold uppercase tracking-wider rounded-lg transition shadow-sm flex items-center justify-center gap-1">
@@ -1836,7 +1841,7 @@
                             <div class="p-3 bg-cocoa/5 rounded-2xl border border-cocoa/5 text-left flex flex-col gap-2">
                                 <div class="flex items-center justify-between gap-2">
                                     <p class="font-bold text-cocoa text-xs" data-i18n="rates_ayur_item_bond3">Bono Salud Integrativa (3 sesiones)</p>
-                                    <span class="text-xs font-bold text-[#8f6b2d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap">170 € · <span data-i18n="rates_ayur_bond3_qty">3 consultas</span></span>
+                                    <span class="text-xs font-bold text-[#6e501d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap">170 € · <span data-i18n="rates_ayur_bond3_qty">3 consultas</span></span>
                                 </div>
                                 <button onclick="iniciarCheckoutConsultaStripe('silvia_ayurveda_bono3', 'Bono Salud Integrativa (3 sesiones)', 170)"
                                     class="w-full py-2 bg-[#8f6b2d] hover:bg-[#26160c] text-white text-center text-xs font-bold uppercase tracking-wider rounded-lg transition shadow-sm flex items-center justify-center gap-1">
@@ -1846,7 +1851,7 @@
                             <div class="p-3 bg-cocoa/5 rounded-2xl border border-cocoa/5 text-left flex flex-col gap-2">
                                 <div class="flex items-center justify-between gap-2">
                                     <p class="font-bold text-cocoa text-xs" data-i18n="rates_ayur_item_bond6">Bono Salud Integrativa (6 sesiones)</p>
-                                    <span class="text-xs font-bold text-[#8f6b2d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap">280 € · <span data-i18n="rates_ayur_bond6_qty">6 consultas</span></span>
+                                    <span class="text-xs font-bold text-[#6e501d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap">280 € · <span data-i18n="rates_ayur_bond6_qty">6 consultas</span></span>
                                 </div>
                                 <button onclick="iniciarCheckoutConsultaStripe('silvia_ayurveda_bono6', 'Bono Salud Integrativa (6 sesiones)', 280)"
                                     class="w-full py-2 bg-[#8f6b2d] hover:bg-[#26160c] text-white text-center text-xs font-bold uppercase tracking-wider rounded-lg transition shadow-sm flex items-center justify-center gap-1">
@@ -1856,7 +1861,7 @@
                         </div>
                     </div>
                     <div class="mt-4">
-                        <div class="text-xs font-bold text-[#8f6b2d] border border-[#8f6b2d]/20 bg-[#8f6b2d]/5 px-4 py-3 rounded-xl text-center" data-i18n="rates_ayur_contact_recep">
+                        <div class="text-xs font-bold text-[#6e501d] border border-[#8f6b2d]/20 bg-[#8f6b2d]/5 px-4 py-3 rounded-xl text-center" data-i18n="rates_ayur_contact_recep">
                             Sesiones con Silvia
                         </div>
                     </div>
@@ -1868,14 +1873,14 @@
                         <div class="w-12 h-12 rounded-2xl bg-cocoa/5 flex items-center justify-center mb-6 text-cocoa shadow-inner">
                             <i class="ph-fill ph-heart text-2xl text-[#8f6b2d]"></i>
                         </div>
-                        <h3 class="text-2xl font-serif text-cocoa font-bold mb-2" data-i18n="rates_pni_title">Salud e Inmune</h3>
+                        <h2 class="text-2xl font-serif text-cocoa font-bold mb-2" data-i18n="rates_pni_title">Salud e Inmune</h2>
                         <p class="text-xs text-cocoa/60 mb-6 font-light uppercase tracking-wider" data-i18n="rates_pni_cat">PNI y salud integral con Isabel</p>
 
                         <div class="space-y-3 max-h-[300px] overflow-y-auto pr-1 hide-scrollbar">
                             <div class="p-3 bg-cocoa/5 rounded-2xl border border-cocoa/5 text-left flex flex-col gap-2">
                                 <div class="flex items-center justify-between gap-2">
                                     <p class="font-bold text-cocoa text-xs" data-i18n="rates_pni_sub1">Primera consulta PNI</p>
-                                    <span class="text-xs font-bold text-[#8f6b2d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap">80 € · 75-90 min</span>
+                                    <span class="text-xs font-bold text-[#6e501d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap">80 € · 75-90 min</span>
                                 </div>
                                 <button onclick="iniciarCheckoutConsultaStripe('isabel_pni_1a', 'Consulta de PNI (1ª sesión)', 80)"
                                     class="w-full py-2 bg-[#8f6b2d] hover:bg-[#26160c] text-white text-center text-xs font-bold uppercase tracking-wider rounded-lg transition shadow-sm flex items-center justify-center gap-1">
@@ -1885,7 +1890,7 @@
                             <div class="p-3 bg-cocoa/5 rounded-2xl border border-cocoa/5 text-left flex flex-col gap-2">
                                 <div class="flex items-center justify-between gap-2">
                                     <p class="font-bold text-cocoa text-xs" data-i18n="rates_pni_sub2">Consulta de seguimiento PNI</p>
-                                    <span class="text-xs font-bold text-[#8f6b2d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap">60 € · 45-60 min</span>
+                                    <span class="text-xs font-bold text-[#6e501d] bg-[#8f6b2d]/10 px-2 py-0.5 rounded-md whitespace-nowrap">60 € · 45-60 min</span>
                                 </div>
                                 <button onclick="iniciarCheckoutConsultaStripe('isabel_pni_sig', 'Consulta de PNI (seguimiento)', 60)"
                                     class="w-full py-2 bg-[#8f6b2d] hover:bg-[#26160c] text-white text-center text-xs font-bold uppercase tracking-wider rounded-lg transition shadow-sm flex items-center justify-center gap-1">
@@ -1895,7 +1900,7 @@
                         </div>
                     </div>
                     <div class="mt-4">
-                        <div class="text-xs font-bold text-[#8f6b2d] border border-[#8f6b2d]/20 bg-[#8f6b2d]/5 px-4 py-3 rounded-xl text-center" data-i18n="rates_pni_contact_recep">
+                        <div class="text-xs font-bold text-[#6e501d] border border-[#8f6b2d]/20 bg-[#8f6b2d]/5 px-4 py-3 rounded-xl text-center" data-i18n="rates_pni_contact_recep">
                             Consultas con Isabel
                         </div>
                     </div>
@@ -1905,6 +1910,7 @@
             <!-- 3. CATEGORY: TALLERES & CLASES ESPECIALES -->
             
             <div id="section-talleres" role="tabpanel" aria-labelledby="tab-talleres" class="max-w-4xl mx-auto w-full px-4 transition-all duration-500 hidden opacity-0 transform translate-y-[20px]" style="display: none; opacity: 0; transform: translateY(10px);">
+                <h2 class="sr-only" data-i18n="rates_talleres_section_title">Talleres y eventos</h2>
                 <div id="talleres-cards-container" class="grid grid-cols-1 gap-6 items-stretch" aria-busy="true">
                     <!-- Estado de carga: se sustituye por las tarjetas reales o por el estado vacío.
                          No se muestran talleres estáticos para evitar fechas caducadas y compras erróneas. -->
@@ -1960,7 +1966,7 @@
                 <a href="aviso-legal.html" class="hover:underline inline-flex items-center py-2 min-h-[24px]" data-i18n="footer_legal">Aviso legal</a>
                 <span class="opacity-40 text-white/60">|</span>
                 <a href="politica-privacidad.html" class="hover:underline inline-flex items-center py-2 min-h-[24px]" data-i18n="footer_privacy">Política de privacidad</a>
-                <span id="app-version-label" class="opacity-90 text-xs">v19.14.3 | &copy; 2026 Gen Yoga</span>
+                <span id="app-version-label" class="opacity-90 text-xs">v19.14.4 | &copy; 2026 Gen Yoga</span>
             </div>
         </footer>
     </div>
@@ -3147,7 +3153,7 @@
                         <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-[#AB593D]/10 flex items-center justify-center text-[#AB593D]">
                             <i class="ph-duotone ph-sparkle text-3xl"></i>
                         </div>
-                        <h3 class="text-2xl font-serif text-cocoa font-bold mb-2">${escapeHtml(fmtT('rates_events_empty_title', {}, 'Próximamente nuevos talleres'))}</h3>
+                        <h2 class="text-2xl font-serif text-cocoa font-bold mb-2">${escapeHtml(fmtT('rates_events_empty_title', {}, 'Próximamente nuevos talleres'))}</h2>
                         <p class="text-sm text-cocoa/75 font-light leading-relaxed mb-6">
                             ${escapeHtml(fmtT('rates_events_empty', {}, 'Actualmente no hay talleres o clases especiales activas con fechas futuras. Muy pronto publicaremos nuevas experiencias y fechas. Consulta nuestro horario semanal para descubrir todas las clases regulares.'))}
                         </p>
@@ -3384,7 +3390,7 @@
                             </span>
                         </div>
                         <div class="flex items-baseline justify-between gap-2 mb-1">
-                            <h3 class="text-2xl font-serif text-cocoa font-bold">${escapeHtml(title)}</h3>
+                            <h2 class="text-2xl font-serif text-cocoa font-bold">${escapeHtml(title)}</h2>
                         </div>
                         <div class="flex items-baseline gap-2 mb-3">
                             <span class="text-3xl font-extrabold" style="color: ${themeColor};">${escapeHtml(precio)} €</span>
@@ -3458,7 +3464,7 @@
             } else if (welcomePromoOn && (catParam === 'ofertas' || window.location.hash === '#section-ofertas')) {
                 updateLocalCategoryView('ofertas');
             } else {
-                updateLocalCategoryView(welcomePromoOn ? 'ofertas' : 'yoga');
+                updateLocalCategoryView('ofertas');
             }
         });
     </script>

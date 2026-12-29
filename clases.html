@@ -1712,14 +1712,14 @@
   <style id="gy-cert-banner-style">
   #gy-cert-banner { position:relative; z-index:40; width:100%; background:rgba(38,22,12,.96); color:#f8f6f2; font:600 12px/1.35 system-ui,-apple-system,sans-serif; text-align:center; letter-spacing:.03em; padding:6px 12px; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; box-sizing:border-box; }
   #gy-cert-banner * { pointer-events:auto; }
-  #gy-cert-reset-btn { background:rgba(210,125,96,0.35); border:1px solid rgba(255,255,255,0.45); color:#fff; border-radius:999px; padding:3px 12px; font-size:11px; font-weight:700; cursor:pointer; transition:all .15s; display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; line-height:1; }
-  #gy-cert-reset-btn:hover { background:rgba(210,125,96,0.8); }
+  #gy-cert-reset-btn { background:#9E4429; border:1px solid rgba(255,255,255,0.45); color:#fff; border-radius:999px; padding:8px 14px; min-height:44px; min-width:44px; font-size:12px; font-weight:700; cursor:pointer; transition:all .15s; display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; line-height:1.1; }
+  #gy-cert-reset-btn:hover { background:#7d331d; }
   html { scroll-padding-top:44px; }
 </style>
-<div id="gy-cert-banner" role="note">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.14.3</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+<aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.14.4</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
-</div>
+</aside>
     <a href="#folders-deck" class="sr-only focus:not-sr-only" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
     <!-- Backgrounds (Fades in/out behind the cards) -->
     <div class="fixed inset-0 z-0 overflow-hidden pointer-events-none">
@@ -1727,7 +1727,7 @@
     </div>
 
     <!-- Floating Dot Navigation on the Right (Minimalistic) -->
-    <div id="slide-dots" class="fixed right-4 md:right-8 top-1/2 -translate-y-1/2 z-50 flex flex-col gap-4 text-[#795244] transition-colors duration-500">
+    <div id="slide-dots" role="navigation" aria-label="Navegación de tarjetas" class="fixed right-4 md:right-8 top-1/2 -translate-y-1/2 z-50 flex flex-col gap-4 text-[#795244] transition-colors duration-500">
         <button onclick="scrollToSlide(0)" class="slide-dot transition-all duration-300 active" aria-label="Slide 1"></button>
         <button onclick="scrollToSlide(1)" class="slide-dot transition-all duration-300" aria-label="Slide 2"></button>
         <button onclick="scrollToSlide(2)" class="slide-dot transition-all duration-300" aria-label="Slide 3"></button>
@@ -1736,7 +1736,7 @@
     </div>
 
     <!-- Fixed Presentation Layer (Viewport containing Title and Folders Deck) -->
-    <div class="fixed-viewport">
+    <main id="main-content" class="fixed-viewport">
         <!-- Button completely loose on the left con protección Notch Shield y touch target amplio -->
         <button id="btn-inicio" onclick="handleNavClick(this, 'index.html')"
             style="top: max(calc(var(--gy-notch-shield-height, 0px) + 14px), 16px);"
@@ -1759,11 +1759,11 @@
                     <span data-i18n="btn_cat_yoga">Clases de Yoga</span>
                 </button>
                 <button id="btn-cat-consultas" type="button" onclick="switchCategoryDeck('consultas')"
-                    class="px-5 py-2.5 min-h-[44px] rounded-full font-bold text-xs uppercase tracking-normal transition-all duration-300 shadow-sm bg-white/80 hover:bg-white text-[#8f6b2d] border border-[#8f6b2d]/30 flex items-center justify-center">
+                    class="px-5 py-2.5 min-h-[44px] rounded-full font-bold text-xs uppercase tracking-normal transition-all duration-300 shadow-sm bg-white/80 hover:bg-white text-[#6e501d] border border-[#6e501d]/30 flex items-center justify-center">
                     <span data-i18n="btn_cat_consultas">Consultas</span>
                 </button>
                 <button id="btn-cat-talleres" type="button" onclick="switchCategoryDeck('talleres')"
-                    class="px-5 py-2.5 min-h-[44px] rounded-full font-bold text-xs uppercase tracking-normal transition-all duration-300 shadow-sm bg-white/80 hover:bg-white text-[#c07238] border border-[#c07238]/30 flex items-center justify-center">
+                    class="px-5 py-2.5 min-h-[44px] rounded-full font-bold text-xs uppercase tracking-normal transition-all duration-300 shadow-sm bg-white/80 hover:bg-white text-[#8a4c1e] border border-[#8a4c1e]/30 flex items-center justify-center">
                     <span data-i18n="btn_cat_talleres">Eventos</span>
                 </button>
             </div>
@@ -2116,19 +2116,19 @@
         </div>
 
         <!-- Scroll Indicator (Assist prompt at the very bottom, fades out when reaching Slide 4) -->
-        <div id="scroll-assist" onclick="scrollNext()" class="absolute bottom-4 md:bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 cursor-pointer transition-all duration-300 opacity-60 hover:opacity-100 select-none z-30" style="color: #795244;">
+        <div id="scroll-assist" onclick="scrollNext()" class="absolute bottom-4 md:bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 cursor-pointer transition-all duration-300 opacity-90 hover:opacity-100 select-none z-30" style="color: #795244;">
             <span id="scroll-assist-text" class="text-[12px] md:text-[12px] uppercase font-bold tracking-[0.2em]" data-i18n="classes_scroll_prompt">Ver más clases</span>
             <svg class="w-4 h-4 animate-bounce" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M19.45 8.25l-7.5 7.5-7.5-7.5"></path>
             </svg>
         </div>
 
-    </div>
+    </main>
 
     <!-- ============================================ -->
     <!-- SLIDE 4: FULL-SCREEN PARALLAX REACHOUT PANEL -->
     <!-- ============================================ -->
-    <div id="slide-4-panel" class="fixed inset-0 w-full h-[100dvh] bg-[#795244] text-[#f8f6f2] flex flex-col justify-between p-6 md:p-16 z-20 transform translate-y-full transition-transform duration-700 ease-out box-border overflow-hidden select-none">
+    <div id="slide-4-panel" role="region" aria-label="Acceso y contacto" class="fixed inset-0 w-full h-[100dvh] bg-[#795244] text-[#f8f6f2] flex flex-col justify-between p-6 md:p-16 z-20 transform translate-y-full transition-transform duration-700 ease-out box-border overflow-hidden select-none">
         
         <!-- Background Ambient Glow Behind CTA -->
         <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(248,246,242,0.08)_0%,_transparent_70%)] pointer-events-none"></div>
@@ -2213,7 +2213,7 @@
                 <a href="aviso-legal.html" class="hover:text-sand transition underline decoration-transparent hover:decoration-sand inline-flex items-center py-2 min-h-[24px]" data-i18n="footer_legal">Aviso legal</a>
                 <span class="opacity-40 text-white/60">|</span>
                 <a href="politica-privacidad.html" class="hover:text-sand transition underline decoration-transparent hover:decoration-sand inline-flex items-center py-2 min-h-[24px]" data-i18n="footer_privacy">Política de privacidad</a>
-                <span id="app-version-label" class="opacity-90 text-[12px]">v19.14.3 | &copy; 2026 Gen Yoga</span>
+                <span id="app-version-label" class="opacity-90 text-[12px]">v19.14.4 | &copy; 2026 Gen Yoga</span>
             </div>
         </div>
     </div>
@@ -2276,7 +2276,7 @@
                 </div>
             </header>
 
-            <main class="gy-calendar__content">
+            <div class="gy-calendar__content">
                 <div class="gy-calendar__filter-row">
                     <div>
                         <p class="gy-calendar__filter-label" data-calendar-copy="filter">Filtrar por práctica</p>
@@ -2442,7 +2442,7 @@
                         <p id="facilities-status" class="sr-only" aria-live="polite" aria-atomic="true"></p>
                     </div>
                 </section>
-            </main>
+            </div>
         </div>
     </section>
 
@@ -2717,10 +2717,10 @@ window.switchCategoryDeck = function(cat) {
             btnYoga.className = 'px-5 py-2 rounded-full font-bold text-xs uppercase tracking-normal transition-all duration-300 shadow-sm bg-white/80 hover:bg-white text-[#795244] border border-[#795244]/30';
         }
         if (btnTalleres) {
-            btnTalleres.className = 'px-5 py-2 rounded-full font-bold text-xs uppercase tracking-normal transition-all duration-300 shadow-sm bg-white/80 hover:bg-white text-[#c07238] border border-[#c07238]/30';
+            btnTalleres.className = 'px-5 py-2.5 min-h-[44px] rounded-full font-bold text-xs uppercase tracking-normal transition-all duration-300 shadow-sm bg-white/80 hover:bg-white text-[#8a4c1e] border border-[#8a4c1e]/30 flex items-center justify-center';
         }
         if (btnConsultas) {
-            btnConsultas.className = 'px-5 py-2 rounded-full font-bold text-xs uppercase tracking-normal transition-all duration-300 shadow-md bg-[#8f6b2d] text-white border border-[#8f6b2d]';
+            btnConsultas.className = 'px-5 py-2.5 min-h-[44px] rounded-full font-bold text-xs uppercase tracking-normal transition-all duration-300 shadow-md bg-[#6e501d] text-white border border-[#6e501d] flex items-center justify-center';
         }
     } else if (cat === 'talleres') {
         if (yogaDeck) yogaDeck.classList.add('hidden');
@@ -2733,13 +2733,13 @@ window.switchCategoryDeck = function(cat) {
         if (consultasCalendarLaunch) { consultasCalendarLaunch.hidden = true; consultasCalendarLaunch.style.display = 'none'; }
         if (talleresCalendarLaunch) { talleresCalendarLaunch.hidden = false; talleresCalendarLaunch.style.removeProperty('display'); }
         if (btnYoga) {
-            btnYoga.className = 'px-5 py-2 rounded-full font-bold text-xs uppercase tracking-normal transition-all duration-300 shadow-sm bg-white/80 hover:bg-white text-[#795244] border border-[#795244]/30';
+            btnYoga.className = 'px-5 py-2.5 min-h-[44px] rounded-full font-bold text-xs uppercase tracking-normal transition-all duration-300 shadow-sm bg-white/80 hover:bg-white text-[#795244] border border-[#795244]/30 flex items-center justify-center';
         }
         if (btnConsultas) {
-            btnConsultas.className = 'px-5 py-2 rounded-full font-bold text-xs uppercase tracking-normal transition-all duration-300 shadow-sm bg-white/80 hover:bg-white text-[#8f6b2d] border border-[#8f6b2d]/30';
+            btnConsultas.className = 'px-5 py-2.5 min-h-[44px] rounded-full font-bold text-xs uppercase tracking-normal transition-all duration-300 shadow-sm bg-white/80 hover:bg-white text-[#6e501d] border border-[#6e501d]/30 flex items-center justify-center';
         }
         if (btnTalleres) {
-            btnTalleres.className = 'px-5 py-2 rounded-full font-bold text-xs uppercase tracking-normal transition-all duration-300 shadow-md bg-[#c07238] text-white border border-[#c07238]';
+            btnTalleres.className = 'px-5 py-2.5 min-h-[44px] rounded-full font-bold text-xs uppercase tracking-normal transition-all duration-300 shadow-md bg-[#9E4429] text-white border border-[#9E4429] flex items-center justify-center';
         }
     } else {
         if (consultasDeck) consultasDeck.classList.add('hidden');
@@ -2752,13 +2752,13 @@ window.switchCategoryDeck = function(cat) {
         if (talleresCalendarLaunch) { talleresCalendarLaunch.hidden = true; talleresCalendarLaunch.style.display = 'none'; }
         if (yogaCalendarLaunch) { yogaCalendarLaunch.hidden = false; yogaCalendarLaunch.style.removeProperty('display'); }
         if (btnConsultas) {
-            btnConsultas.className = 'px-5 py-2 rounded-full font-bold text-xs uppercase tracking-normal transition-all duration-300 shadow-sm bg-white/80 hover:bg-white text-[#8f6b2d] border border-[#8f6b2d]/30';
+            btnConsultas.className = 'px-5 py-2.5 min-h-[44px] rounded-full font-bold text-xs uppercase tracking-normal transition-all duration-300 shadow-sm bg-white/80 hover:bg-white text-[#6e501d] border border-[#6e501d]/30 flex items-center justify-center';
         }
         if (btnTalleres) {
-            btnTalleres.className = 'px-5 py-2 rounded-full font-bold text-xs uppercase tracking-normal transition-all duration-300 shadow-sm bg-white/80 hover:bg-white text-[#c07238] border border-[#c07238]/30';
+            btnTalleres.className = 'px-5 py-2.5 min-h-[44px] rounded-full font-bold text-xs uppercase tracking-normal transition-all duration-300 shadow-sm bg-white/80 hover:bg-white text-[#8a4c1e] border border-[#8a4c1e]/30 flex items-center justify-center';
         }
         if (btnYoga) {
-            btnYoga.className = 'px-5 py-2 rounded-full font-bold text-xs uppercase tracking-normal transition-all duration-300 shadow-md bg-[#795244] text-white border border-[#795244]';
+            btnYoga.className = 'px-5 py-2.5 min-h-[44px] rounded-full font-bold text-xs uppercase tracking-normal transition-all duration-300 shadow-md bg-[#795244] text-white border border-[#795244] flex items-center justify-center';
         }
     }
 
@@ -3127,7 +3127,7 @@ window.switchCategoryDeck = function(cat) {
                     scrollAssist.style.opacity = '0';
                     scrollAssist.style.pointerEvents = 'none';
                 } else {
-                    scrollAssist.style.opacity = '0.6';
+                    scrollAssist.style.opacity = '0.95';
                     scrollAssist.style.pointerEvents = 'auto';
                     scrollAssist.style.color = '#795244';
 

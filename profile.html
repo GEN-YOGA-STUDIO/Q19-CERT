@@ -4,10 +4,10 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="application-version" content="19.12" />
+    <meta name="application-version" content="19.13" />
     <meta name="robots" content="noindex,nofollow">
-    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon-64.png?v=19.12" />
-    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png?v=19.12" />
+    <link rel="icon" type="image/png" sizes="64x64" href="img/favicon-64.png?v=19.13" />
+    <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png?v=19.13" />
     <link rel="icon" href="favicon.ico" sizes="any" type="image/x-icon">
     <link rel="manifest" href="manifest.json">
     <title>Mi perfil | GEN Yoga</title>
@@ -26,18 +26,18 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.youtube.com https://www.youtube-nocookie.com https://s.ytimg.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://cdn.jsdelivr.net https://fonts.gstatic.com; img-src 'self' data: blob: https://jkjifmrrlyncuwpjhxvk.supabase.co https://i.ytimg.com https://img.youtube.com https://www.youtube.com https://www.youtube-nocookie.com https:; connect-src 'self' https://jkjifmrrlyncuwpjhxvk.supabase.co wss://jkjifmrrlyncuwpjhxvk.supabase.co https://cdn.jsdelivr.net https://cloudflareinsights.com; frame-src 'self' https://gen-yoga-studio.github.io/GEN-YOGA-CERT https://www.youtube-nocookie.com https://www.youtube.com https://www.google.com https://*.daily.co; media-src 'self' blob: https://jkjifmrrlyncuwpjhxvk.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" />
     <link rel="preconnect" href="https://jkjifmrrlyncuwpjhxvk.supabase.co" crossorigin />
-    <link rel="stylesheet" href="tailwind-compiled.css?v=19.12">
+    <link rel="stylesheet" href="tailwind-compiled.css?v=19.13">
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25"></script>
     <script src="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2" defer></script>
-    <script src="teacher-profiles.js?v=19.12"></script>
+    <script src="teacher-profiles.js?v=19.13"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/es.js"></script>
-    <script src="i18n.js?v=19.12"></script>
-    <script src="capacitor-bridge.js?v=19.12" defer></script>
-    <script src="interactions.js?v=19.12" defer></script>
+    <script src="i18n.js?v=19.13"></script>
+    <script src="capacitor-bridge.js?v=19.13" defer></script>
+    <script src="interactions.js?v=19.13" defer></script>
     <script>
         (function () {
             try {
@@ -52,7 +52,7 @@
     </script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
     <!-- QA: SheetJS (xlsx) se descarga solo si se pide el informe Excel (ver ensureSheetJs() en marketing-report.js) -->
-    <script src="marketing-report.js?v=19.12" defer></script>
+    <script src="marketing-report.js?v=19.13" defer></script>
 
     <style>
         /* INLINED profile.css */
@@ -253,6 +253,18 @@
         .is-profesor .staff-only,
         html.is-profesor .staff-only {
             display: block !important;
+        }
+
+        /* Campanita de Centro de Avisos (exclusiva de administración) */
+        html.is-admin #header-btn-admin-avisos,
+        body.is-admin #header-btn-admin-avisos {
+            display: inline-flex !important;
+        }
+
+        #header-btn-admin-avisos.has-alerts {
+            border-color: rgba(245, 158, 11, 0.65);
+            background-color: #fffbeb;
+            color: #b45309;
         }
 
         .is-profesor .staff-only.flex,
@@ -3242,7 +3254,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <div id="gy-cert-banner" role="note">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.12.0</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.13.0</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </div>
     <a href="#auth-container" style="position:absolute;left:-9999px;top:auto;width:44px;height:44px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -3295,7 +3307,7 @@
                 <div class="flex items-center gap-3">
                     <img src="img/logo1.webp" alt="GEN Yoga Logo" loading="eager" decoding="async"
                         class="h-28 md:h-36 lg:h-44 w-auto object-contain drop-shadow-md filter-terracotta">
-                    <span class="text-xs font-black tracking-widest uppercase px-3 py-1 rounded-full bg-[#e06b53]/15 text-[#e06b53] border border-[#e06b53]/30">v19.12</span>
+                    <span class="text-xs font-black tracking-widest uppercase px-3 py-1 rounded-full bg-[#e06b53]/15 text-[#e06b53] border border-[#e06b53]/30">v19.13</span>
                 </div>
 
                 <p class="font-sans text-3xl md:text-4xl lg:text-[2.75rem] font-extrabold leading-tight text-[#e06b53] max-w-xl"
@@ -3677,7 +3689,7 @@
                         <a href="index.html" class="flex items-center gap-2 group shrink-0" aria-label="Inicio GEN Yoga">
                             <img src="img/logo1.webp" alt="GEN Yoga Logo" loading="eager"
                                 class="h-8 sm:h-11 w-auto object-contain drop-shadow-xs group-hover:scale-105 transition duration-200 brightness-0">
-                            <span class="text-[10px] font-black tracking-widest uppercase px-2 py-0.5 rounded-md bg-cocoa/10 text-cocoa/70 border border-cocoa/15 select-none">v19.12</span>
+                            <span class="text-[10px] font-black tracking-widest uppercase px-2 py-0.5 rounded-md bg-cocoa/10 text-cocoa/70 border border-cocoa/15 select-none">v19.13</span>
                         </a>
 
                         <div class="profile-header-actions flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink-0">
@@ -3692,8 +3704,16 @@
                                 </div>
                             </div>
 
-                            <!-- Botones fijos de usuario: Editar Perfil, Info Bonos, Cerrar Sesión -->
+                            <!-- Botones fijos de usuario: Avisos Admin, Editar Perfil, Info Bonos, Cerrar Sesión -->
                             <div class="profile-header-user-actions flex items-center gap-1 sm:gap-1.5 shrink-0">
+                                <button id="header-btn-admin-avisos" type="button" onclick="abrirCentroAvisosAdmin()"
+                                    class="hidden relative inline-flex items-center justify-center w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl text-cocoa/75 hover:text-amber-700 hover:bg-amber-50 border border-cocoa/15 bg-white shadow-2xs transition shrink-0 cursor-pointer active:scale-95"
+                                    title="Centro de Avisos Admin"
+                                    aria-label="Centro de Avisos Admin">
+                                    <i id="header-admin-avisos-icon" class="ph-bold ph-bell text-sm sm:text-base"></i>
+                                    <span id="header-admin-avisos-badge"
+                                        class="hidden absolute -top-1.5 -right-1.5 min-w-[19px] h-[19px] px-1 rounded-full bg-amber-600 text-white text-[10px] font-black leading-none flex items-center justify-center shadow-sm border-2 border-white">0</span>
+                                </button>
                                 <button id="header-btn-edit-profile" type="button" onclick="abrirEditarPerfil()"
                                     class="inline-flex items-center justify-center w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl text-cocoa/75 hover:text-olive hover:bg-olive/10 border border-cocoa/15 bg-white shadow-2xs transition shrink-0 cursor-pointer active:scale-95"
                                     title="Ajustes de Perfil"
@@ -3755,6 +3775,12 @@
                         <button type="button" onclick="switchTab('dashboard')" id="tab-dashboard"
                             class="px-7 py-4 border-b-2 border-transparent text-sand/70 hover:text-white hover:bg-cocoa transition flex items-center gap-2">
                             <i class="ph-bold ph-chart-line-up text-sand"></i> Dashboard
+                        </button>
+                        <button type="button" onclick="switchTab('admin-avisos')" id="tab-admin-avisos"
+                            class="px-7 py-4 border-b-2 border-transparent text-sand/70 hover:text-white hover:bg-cocoa transition flex items-center gap-2">
+                            <i class="ph-bold ph-bell-ringing text-sand"></i> Avisos
+                            <span id="tab-admin-avisos-badge"
+                                class="hidden ml-0.5 px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black leading-none">0</span>
                         </button>
                         <button type="button" onclick="switchTab('configuracion')" id="tab-configuracion"
                             class="px-7 py-4 border-b-2 border-transparent text-sand/70 hover:text-white hover:bg-cocoa transition flex items-center gap-2">
@@ -4304,7 +4330,7 @@
 
                 <!-- 4. VISTA CONSULTAS (PSICOLOGÍA Y NUTRICIÓN) -->
                 <div id="view-psicologia" class="hidden fade-in">
-                    <!-- Selector de sub-pestañas: Psicología / Nutrición (oculto en v19.12 para simplificación) -->
+                    <!-- Selector de sub-pestañas: Psicología / Nutrición (oculto en v19.13 para simplificación) -->
                     <div class="hidden" id="consultas-subtabs-wrapper">
                         <button type="button" id="btn-subtab-psicologia" type="button" aria-label="Psicología" onclick="switchConsultasSubTab('psicologia')"></button>
                         <button type="button" id="btn-subtab-nutricion" type="button" aria-label="Nutrición" onclick="switchConsultasSubTab('nutricion')"></button>
@@ -4979,6 +5005,67 @@
                             </div>
 
                             <div id="newsletter-lista" class="space-y-3"></div>
+                        </div>
+                    </div>
+                </div>
+                <div id="view-admin-avisos" class="hidden fade-in">
+                    <div class="max-w-7xl mx-auto space-y-4">
+                        <div class="bg-white/80 backdrop-blur-md rounded-3xl border border-cocoa/10 p-5 shadow-xs space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <h2 class="text-lg font-black text-cocoa flex items-center gap-2">
+                                        <i class="ph-bold ph-bell-ringing text-amber-600"></i> Centro de Avisos · Administración
+                                    </h2>
+                                    <p class="text-xs text-cocoa/65 mt-0.5">El sistema revisa automáticamente posibles incidencias (como perfiles duplicados o posibles familiares) para avisarte al instante en la campanita.</p>
+                                </div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span id="admin-avisos-last-check" class="text-[11px] font-semibold text-cocoa/55 px-2.5 py-1.5 rounded-xl bg-sand/20 border border-cocoa/10">Sin analizar aún</span>
+                                    <button type="button" id="btn-admin-avisos-refresh" onclick="ejecutarChequeoAvisosAdmin({ force: true })"
+                                        class="flex bg-cocoa hover:bg-black text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-xs transition items-center gap-2 cursor-pointer">
+                                        <i class="ph-bold ph-arrows-clockwise text-base"></i> Analizar ahora
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- KPIs del Centro de Avisos -->
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+                                <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-3">
+                                    <div class="text-[10px] font-bold uppercase tracking-wider text-amber-900/70">Avisos pendientes</div>
+                                    <div id="avisos-kpi-pendientes" class="text-xl font-black text-amber-800 mt-0.5">—</div>
+                                </div>
+                                <div class="rounded-2xl border border-cocoa/10 bg-white/75 p-3">
+                                    <div class="text-[10px] font-bold uppercase tracking-wider text-cocoa/55">Posibles duplicados</div>
+                                    <div id="avisos-kpi-duplicados" class="text-xl font-black text-cocoa mt-0.5">—</div>
+                                </div>
+                                <div class="rounded-2xl border border-sky-200/80 bg-sky-50/50 p-3">
+                                    <div class="text-[10px] font-bold uppercase tracking-wider text-sky-900/70">Posibles familiares</div>
+                                    <div id="avisos-kpi-familiares" class="text-xl font-black text-sky-900 mt-0.5">—</div>
+                                </div>
+                                <div class="rounded-2xl border border-cocoa/10 bg-cocoa/[0.03] p-3">
+                                    <div class="text-[10px] font-bold uppercase tracking-wider text-cocoa/55">Revisados / Silenciados</div>
+                                    <div id="avisos-kpi-revisados" class="text-xl font-black text-cocoa/70 mt-0.5">—</div>
+                                </div>
+                            </div>
+
+                            <!-- Filtros rápidos -->
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button type="button" id="avisos-filter-pendientes" onclick="filtrarAvisosAdmin('pendientes')"
+                                        class="px-3.5 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider border border-cocoa/10 bg-cocoa text-white transition cursor-pointer">Pendientes</button>
+                                    <button type="button" id="avisos-filter-duplicados" onclick="filtrarAvisosAdmin('duplicados')"
+                                        class="px-3.5 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider border border-cocoa/10 bg-white/70 text-cocoa hover:bg-white transition cursor-pointer">Duplicados</button>
+                                    <button type="button" id="avisos-filter-familiares" onclick="filtrarAvisosAdmin('familiares')"
+                                        class="px-3.5 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider border border-cocoa/10 bg-white/70 text-cocoa hover:bg-white transition cursor-pointer">Posibles familiares</button>
+                                    <button type="button" id="avisos-filter-revisados" onclick="filtrarAvisosAdmin('revisados')"
+                                        class="px-3.5 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider border border-cocoa/10 bg-white/70 text-cocoa hover:bg-white transition cursor-pointer">Revisados</button>
+                                </div>
+                                <button type="button" id="btn-avisos-ver-descartados" onclick="abrirModalDuplicadosDescartados()"
+                                    class="hidden px-3 py-1.5 rounded-xl text-[11px] font-bold border border-cocoa/20 bg-white hover:bg-sand/20 text-cocoa/80 transition inline-flex items-center gap-1.5 cursor-pointer">
+                                    <i class="ph-bold ph-user-check text-emerald-700"></i> Pares «No son duplicados» (<span id="avisos-descartados-count">0</span>)
+                                </button>
+                            </div>
+
+                            <div id="admin-avisos-lista" class="space-y-3"></div>
                         </div>
                     </div>
                 </div>
@@ -6207,7 +6294,7 @@
                                 </div>
                             </div>
 
-                            <!-- v19.12: dos métricas distintas, nunca mezcladas.
+                            <!-- v19.13: dos métricas distintas, nunca mezcladas.
                                  Yoga = aforo real de las clases. Consultas = citas y agenda
                                  (un % de ocupación de una consulta es 100% o 0%, no informa). -->
                             <div class="mb-7">
@@ -7150,7 +7237,7 @@
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_legal">Aviso Legal</a> • <a
                                 href="politica-privacidad.html"
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_privacy">Política de Privacidad</a></span>
-                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.12.0 | &copy; 2026 Gen Yoga</span>
+                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.13.0 | &copy; 2026 Gen Yoga</span>
                     </div>
                 </div>
             </footer>
@@ -7246,7 +7333,7 @@
                             class="w-full px-4 py-3 bg-sand/10 border border-cocoa/10 rounded-xl focus:ring-2 focus:ring-olive focus:border-olive outline-none transition text-cocoa">
                     </div>
 
-                    <!-- Modalidad y Acceso a la Clase (Inactivado en v19.12: Todas las clases son regulares) -->
+                    <!-- Modalidad y Acceso a la Clase (Inactivado en v19.13: Todas las clases son regulares) -->
                     <div id="clase-modalidad-card" class="md:col-span-2 bg-sand/15 border border-cocoa/15 p-4 rounded-2xl space-y-3" style="display: none !important;">
                         <div class="flex items-center justify-between">
                             <label
@@ -7581,7 +7668,7 @@
                         <p class="text-[10px] text-cocoa/60">Tarifa oficial de Stripe que se cobrará al alumno al reservar su plaza.</p>
                     </div>
 
-                    <!-- Modalidad y Acceso a la Clase (Inactivado en v19.12: Todas las clases son regulares) -->
+                    <!-- Modalidad y Acceso a la Clase (Inactivado en v19.13: Todas las clases son regulares) -->
                     <div id="editar-clase-modalidad-card" class="md:col-span-2 bg-sand/15 border border-cocoa/15 p-4 rounded-2xl space-y-3" style="display: none !important;">
                         <div class="flex items-center justify-between">
                             <label
@@ -8238,7 +8325,7 @@
         // --- 1. CONFIGURACIÓN ---
         const SUPA_URL = 'https://jkjifmrrlyncuwpjhxvk.supabase.co';
         const SUPA_KEY = 'sb_publishable_xnIELom1ouXaBDJNYaWDAQ_VJNjlnIK';
-        const APP_VERSION = '19.12';
+        const APP_VERSION = '19.13';
         const client = window.supabase?.createClient ? window.supabase.createClient(SUPA_URL, SUPA_KEY) : null;
 
         async function profileInvokeWithTimeout(fnName, options = {}, timeoutMs = 25000) {
@@ -8612,7 +8699,7 @@
         let currentUserRole = genCachedRoleInit;
         let currentProfessionalProfile = null;
         let userBonos = 0;
-        // v19.12: Estado del desplegable de "Tus packs de clases" (sobrevive a los re-render).
+        // v19.13: Estado del desplegable de "Tus packs de clases" (sobrevive a los re-render).
         let packsDetalleAbierto = false;
         let userLegacyBonos = 0;
         let userClassPacks = [];
@@ -9677,7 +9764,7 @@
                 if (cached) u = { ...cached, ...u };
             }
 
-            // v19.12: Packs del alumno con su fecha de caducidad — solo activos (los gastados quedan en BD, no se muestran)
+            // v19.13: Packs del alumno con su fecha de caducidad — solo activos (los gastados quedan en BD, no se muestran)
             let packsAlumno = [];
             try {
                 const { data: pkData } = await client.from('class_credit_packs')
@@ -9691,7 +9778,7 @@
                 console.warn('Error al cargar packs para popup de bonos:', e);
             }
 
-            // v19.12: Periodos mensuales activos (Bono Mensual 2/sem y Bono Inicial 1/sem)
+            // v19.13: Periodos mensuales activos (Bono Mensual 2/sem y Bono Inicial 1/sem)
             const currentMonthStart = (typeof madridDateKey === 'function' && madridDateKey(new Date()) ? madridDateKey(new Date()).slice(0, 7) : new Date().toISOString().slice(0, 7)) + '-01';
             const ahoraMs = Date.now();
             // consumo del alumno objetivo para distinguir "activo" de "agotado".
@@ -9834,7 +9921,7 @@
                 <span class="text-sm font-bold ${bonos > 0 ? 'text-olive' : 'text-gray-400'}">${bonos}</span>
             </div>`);
 
-            // v19.12: Desplegable con cada bono ACTIVO del alumno y su caducidad
+            // v19.13: Desplegable con cada bono ACTIVO del alumno y su caducidad
             if (packsAlumno.length > 0) {
                 const filasPacksAlumno = packsAlumno.map((pack, idx) => {
                     const { dias, fecha } = datosCaducidadPack(pack);
@@ -12105,7 +12192,7 @@
             return Math.max(0, Math.ceil(milliseconds / 86400000));
         }
 
-        // v19.12: Desglose de bonos con su fecha de caducidad (packs, ilimitado, especiales).
+        // v19.13: Desglose de bonos con su fecha de caducidad (packs, ilimitado, especiales).
         // Un cliente puede tener varios bonos mezclados: cada compra genera su propio
         // registro con su propia fecha de caducidad (packs = 60 días desde la compra).
         const PACK_LABEL_DETALLE = Object.freeze({
@@ -12140,7 +12227,7 @@
             return { expiry, caducado, dias, fecha: formatMadridDate(pack?.expires_at) };
         }
 
-        // v19.12: En la UI solo se muestran bonos ACTIVOS (con clases restantes y sin caducar).
+        // v19.13: En la UI solo se muestran bonos ACTIVOS (con clases restantes y sin caducar).
         // Los gastados o caducados quedan guardados en la base de datos para reclamaciones,
         // pero ya no se listan ni para el alumno ni para el admin.
         function packsVisibles(packs) {
@@ -12153,7 +12240,7 @@
             const restante = Math.max(0, toSafeNumber(pack?.credits_remaining));
             const usado = Math.max(0, total - restante);
             const progreso = Math.min(100, Math.round((usado / total) * 100));
-            // v19.12: Esta fila solo representa bonos ACTIVOS (el filtrado se hace en origen con packsVisibles / consultas .gt).
+            // v19.13: Esta fila solo representa bonos ACTIVOS (el filtrado se hace en origen con packsVisibles / consultas .gt).
             const { dias, fecha } = datosCaducidadPack(pack);
             const etiqueta = profileT(PACK_LABEL_KEYS[pack?.pack_type] || '', PACK_LABEL_DETALLE[pack?.pack_type] || 'Bono de clases');
             const estado = `${dias} ${profileT(dias === 1 ? 'profile_days_one' : 'profile_days_plural', dias === 1 ? 'día' : 'días')}`;
@@ -12379,7 +12466,7 @@
         }
         window.abrirPestanaEventosTalleres = abrirPestanaEventosTalleres;
 
-        // v19.12: Desplegable de "Tus packs de clases" (caducidad de cada bono).
+        // v19.13: Desplegable de "Tus packs de clases" (caducidad de cada bono).
         function toggleDetallePacksCliente(event) {
             if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
             packsDetalleAbierto = !packsDetalleAbierto;
@@ -12396,7 +12483,7 @@
         }
         window.toggleDetallePacksCliente = toggleDetallePacksCliente;
 
-        // v19.12: Modal con el desglose completo de bonos y su fecha de caducidad.
+        // v19.13: Modal con el desglose completo de bonos y su fecha de caducidad.
         async function abrirDetalleBonosCliente(event) {
             if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
 
@@ -13942,9 +14029,9 @@
 
             if (!profileWrapper) return;
 
-            // v19.12: Solo se muestran bonos activos; los gastados o caducados quedan en la BD (reclamaciones) pero no se listan.
+            // v19.13: Solo se muestran bonos activos; los gastados o caducados quedan en la BD (reclamaciones) pero no se listan.
             const packsOrdenados = ordenarPacksPorCaducidad(packsVisibles(userClassPacks));
-            // v19.12: Reconciliar los créditos restantes mostrados en los packs con el saldo real userBonos
+            // v19.13: Reconciliar los créditos restantes mostrados en los packs con el saldo real userBonos
             let bonosRestantesPresupuesto = userBonos;
             let packPrimeroConsumible = true;
             const packRows = packsOrdenados.length
@@ -13971,7 +14058,7 @@
             <i class="ph-bold ${used ? 'ph-check' : 'ph-gift'}"></i>${used ? usedText : availableText}
         </span>`;
 
-            // v19.12: Solo se muestran meses ilimitados activos o futuros (los finalizados quedan en la BD, no se listan).
+            // v19.13: Solo se muestran meses ilimitados activos o futuros (los finalizados quedan en la BD, no se listan).
             const displayPeriods = [...userUnlimitedPeriods].filter(period => now < Date.parse(period.ends_at));
             if (userLegacyUnlimitedActive && userLegacyUnlimitedStart && userLegacyUnlimitedEnd
                 && now < Date.parse(userLegacyUnlimitedEnd)
@@ -14053,7 +14140,7 @@
             const yaCanjeoCompania = userOfertasCanjeadasCache.includes('compania') || !!(currentProfileFields?.oferta_compania_canjeada) || (userSaldoYogaCompania > 0);
             const yaCanjeoConsultas = userOfertasCanjeadasCache.includes('consultas') || !!(currentProfileFields?.oferta_consultas_canjeada) || (userSaldoConsultasGratis > 0);
 
-            // Regla v19.12 + cierre 2027: Solo mostrar Bono Bienvenida si tiene saldo > 0 y sigue dentro de vigencia (hasta 28/02/2027)
+            // Regla v19.13 + cierre 2027: Solo mostrar Bono Bienvenida si tiene saldo > 0 y sigue dentro de vigencia (hasta 28/02/2027)
             const showBonoBienvenida = userSaldoClasesGratis > 0 && (!window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.canRedeemExisting());
             const isWelcomeGracePhase = window.GEN_WELCOME_SUNSET?.getPhase?.() === 'grace';
 
@@ -14100,7 +14187,7 @@
 
             const hasAnyMonthlyPlan = displayInitialPeriods.length > 0 || displayMonthlyPeriods.length > 0 || displayPeriods.length > 0;
 
-            // v19.12: renovación automática en Stripe. Los bonos actuales son de
+            // v19.13: renovación automática en Stripe. Los bonos actuales son de
             // pago único (sin cargos futuros); solo una suscripción recurrente
             // legacy se renueva en Stripe, y se cancela desde aquí al final del
             // periodo ya pagado (el acceso se conserva hasta period_end).
@@ -14126,7 +14213,7 @@
                     : (stripeHasRecurringSub
                         ? profileTReplace('profile_subscription_active_desc', 'Tu suscripción se renueva automáticamente cada mes en Stripe. Al cancelar, mantendrás el acceso hasta el final del periodo ya pagado ({date}) y no se hará ningún cargo más.', { date: accessUntilLabel })
                         : profileTReplace('profile_subscription_onetime_desc', 'Este bono es de pago único: está pagado hasta el {date} y al caducar no se hará ningún cargo automático en Stripe. Si tuvieras una suscripción recurrente antigua, puedes cancelarla desde aquí.', { date: accessUntilLabel }));
-                // v19.12: el botón de cancelar SOLO existe si hay una suscripción
+                // v19.13: el botón de cancelar SOLO existe si hay una suscripción
                 // conocida. Si no consta, primero se comprueba contra Stripe.
                 const renewalActionButton = stripeRenewalCancelled
                     ? `<button type="button" onclick="reactivarSuscripcionStripe(event)" class="w-full py-2.5 bg-emerald-700 text-white hover:bg-black text-[10px] font-bold uppercase tracking-wider rounded-xl transition cursor-pointer"><i class="ph-bold ph-arrow-counter-clockwise mr-1"></i> ${escapeHtml(profileT('profile_subscription_reactivate_btn', 'Reactivar la renovación'))}</button>`
@@ -14417,7 +14504,7 @@
         }
 
         async function checkProfile() {
-            // v19.12: Consultar '*' prioritariamente como en la vista admin, y asegurar bonos y saldo_clases_gratis en todas las variantes
+            // v19.13: Consultar '*' prioritariamente como en la vista admin, y asegurar bonos y saldo_clases_gratis en todas las variantes
             const profileSelectVariants = [
                 '*',
                 'id, email, nombre, apellidos, rol, bonos, saldo_psicologia, saldo_nutricion, saldo_grupal, saldo_consultas_online, saldo_clases_gratis, saldo_consultas_gratis, saldo_yoga_compania, bono_mensual_activo, bono_mensual_inicio, bono_mensual_fin, stripe_customer_id, stripe_subscription_status, stripe_subscription_id, stripe_cancel_at_period_end, stripe_current_period_end, oferta_compania_canjeada, oferta_consultas_canjeada',
@@ -14490,7 +14577,7 @@
                     if (vInicio) vInicio.classList.add('hidden');
 
                     // Mostrar todos los tabs
-                    ['tab-crear', 'tab-usuarios', 'tab-admin-profesores', 'tab-admin-clases-online', 'tab-admin-newsletter', 'tab-dashboard', 'tab-configuracion'].forEach(id => {
+                    ['tab-crear', 'tab-usuarios', 'tab-admin-profesores', 'tab-admin-clases-online', 'tab-admin-newsletter', 'tab-dashboard', 'tab-admin-avisos', 'tab-configuracion'].forEach(id => {
                         const el = document.getElementById(id);
                         if (el) el.classList.remove('hidden');
                     });
@@ -14505,6 +14592,13 @@
                     aplicarPermisosDashboardUI();
 
                     renderProfileCard(data);
+
+                    // Chequeo automático en segundo plano del Centro de Avisos (campanita)
+                    setTimeout(() => {
+                        if (isAdmin && typeof ejecutarChequeoAvisosAdmin === 'function') {
+                            void ejecutarChequeoAvisosAdmin({ silent: true });
+                        }
+                    }, 350);
                     return;
                 }
 
@@ -14520,7 +14614,7 @@
                 userSaldoYogaCompania = toSafeNumber(data.saldo_yoga_compania);
                 userSaldoConsultasGratis = toSafeNumber(data.saldo_consultas_gratis);
 
-                // v19.12: Cargar ofertas promocionales canjeadas por este usuario
+                // v19.13: Cargar ofertas promocionales canjeadas por este usuario
                 try {
                     const { data: ofClaimed } = await client.rpc('obtener_mis_ofertas_canjeadas');
                     userOfertasCanjeadasCache = Array.isArray(ofClaimed) ? ofClaimed : [];
@@ -14579,7 +14673,7 @@
                     });
 
                     // Ocultar de forma garantizada todas las vistas de alumnos y administración
-                    ['view-inicio', 'view-horarios', 'view-especiales', 'view-psicologia', 'view-nutricion', 'view-profesores', 'view-crear', 'view-admin-consultas', 'view-admin-talleres', 'view-usuarios', 'view-admin-profesores', 'view-configuracion'].forEach(id => {
+                    ['view-inicio', 'view-horarios', 'view-especiales', 'view-psicologia', 'view-nutricion', 'view-profesores', 'view-crear', 'view-admin-consultas', 'view-admin-talleres', 'view-usuarios', 'view-admin-profesores', 'view-admin-avisos', 'view-configuracion'].forEach(id => {
                         const el = document.getElementById(id);
                         if (el) el.classList.add('hidden');
                     });
@@ -14621,7 +14715,7 @@
                     const btnNutri = document.getElementById('nav-public-nutricion');
                     if (btnNutri) btnNutri.classList.add('hidden');
 
-                    const vistasGestion = ['view-usuarios', 'view-admin-psicologia', 'view-admin-nutricion', 'view-admin-profesores', 'view-configuracion', 'view-asistencias', 'view-profesor-calendario'];
+                    const vistasGestion = ['view-usuarios', 'view-admin-psicologia', 'view-admin-nutricion', 'view-admin-profesores', 'view-admin-avisos', 'view-configuracion', 'view-asistencias', 'view-profesor-calendario'];
                     const hayVistaGestionActiva = vistasGestion.some(id => {
                         const view = document.getElementById(id);
                         return view && !view.classList.contains('hidden');
@@ -14651,7 +14745,7 @@
             // Check if the user reached this page with a query parameter to purchase a class or bono
             procesarCompraParametroUrl();
 
-            // Comprobar si el usuario llega con una oferta para canjear (v19.12)
+            // Comprobar si el usuario llega con una oferta para canjear (v19.13)
             const urlParams = new URLSearchParams(window.location.search);
             const actionParam = (urlParams.get('action') || urlParams.get('accion') || '').toLowerCase().trim();
             const canjearParam = (urlParams.get('canjear') || (actionParam === 'canjear' ? (urlParams.get('oferta') || urlParams.get('promo') || '') : '') || safeGetItem('pending_offer_redemption') || '').toLowerCase().trim();
@@ -14875,7 +14969,7 @@
 
             safeRemoveItem('pending_intro_booking');
 
-            // Comprobar si el intent es de un evento / taller / clase especial (v19.12)
+            // Comprobar si el intent es de un evento / taller / clase especial (v19.13)
             let isEspecialIntent = viewParam === 'especiales' || tipoParam === 'taller' || tipoParam === 'especial' || tipoParam === 'clase_especial';
             if (!isEspecialIntent && claseIdParam && Array.isArray(allTalleresCache) && allTalleresCache.some(c => safePositiveInteger(c.id) === claseIdParam)) {
                 isEspecialIntent = true;
@@ -17743,13 +17837,13 @@
             const esIntensivoOMaster = /taller|masterclass|intensivo|especial/i.test(String(clase?.nombre || ''));
             const esEspecial = esClaseEspecialTipo(clase) || esTallerTipo(clase) || esIntensivoOMaster;
 
-            // v19.12: Yoga en Compañía inactivado al 100%
+            // v19.13: Yoga en Compañía inactivado al 100%
             const modalityCompania = '';
             const esCompania = false;
             const isExplicitFreeClass = !esEspecial && (clase.es_gratuita === true || clase.es_gratis === true || /introductor/i.test(clase.nombre || ''));
             const tieneBonoBienvenida = userSaldoClasesGratis >= 1;
             const tieneBonoCompania = false;
-            // v19.12: El bono de bienvenida permite reservar cualquier clase regular normal de yoga (nunca talleres/especiales/masterclasses/intensivos)
+            // v19.13: El bono de bienvenida permite reservar cualquier clase regular normal de yoga (nunca talleres/especiales/masterclasses/intensivos)
             const esSesionGratuita = !esEspecial;
             const hasRegularCredits = (getAvailableClassCreditsForDate(fechaClase) >= 1 || isAdmin);
             const canUseUnlimited = cubiertaPorIlimitado && !esEspecial;
@@ -18648,7 +18742,7 @@
                 safeSetItem('activeAdminCrearSubTab', 'consultas');
             }
 
-            // v19.12: «Inscribir Alumnos» se fusiona en «Sesiones» (era la misma
+            // v19.13: «Inscribir Alumnos» se fusiona en «Sesiones» (era la misma
             // vista view-asistencias sin el panel de creación; las entradas
             // Pasar Lista / Ver alumnos conservan su reseteo al día de hoy) y
             // Farmacia Q19 pasa a vivir dentro de Configuración.
@@ -18663,7 +18757,8 @@
                 'configuracion': { tab: 'tab-configuracion', view: 'view-configuracion' },
                 'admin-clases-online': { tab: 'tab-admin-clases-online', view: 'view-admin-clases-online' },
                 'admin-newsletter': { tab: 'tab-admin-newsletter', view: 'view-admin-newsletter' },
-                'dashboard': { tab: 'tab-dashboard', view: 'view-dashboard' }
+                'dashboard': { tab: 'tab-dashboard', view: 'view-dashboard' },
+                'admin-avisos': { tab: 'tab-admin-avisos', view: 'view-admin-avisos' }
             };
             if (!Object.prototype.hasOwnProperty.call(tabs, tabName)) tabName = 'crear';
             safeSetItem('activeAdminTab', tabName);
@@ -18696,7 +18791,7 @@
                 }
             }
 
-            // v19.12: dentro de Configuración, primero la gestión de
+            // v19.13: dentro de Configuración, primero la gestión de
             // publicaciones de Farmacia Q19 y debajo los ajustes del sistema
             // (view-configuracion se renderiza justo después en el DOM).
             if (tabName === 'configuracion') {
@@ -18749,6 +18844,8 @@
                 await cargarProfesoresAdmin();
             } else if (tabName === 'dashboard') {
                 await cargarDashboardAdmin();
+            } else if (tabName === 'admin-avisos') {
+                await cargarCentroAvisosAdmin();
             }
         }
 
@@ -22967,7 +23064,7 @@
             // Colecciones filtradas por el rango para las series temporales del dashboard
             const clasesEnRango = clases.filter(c => enRangoFecha(c.fecha_inicio) && c.activa !== false);
             const yogaClasesEnRango = clasesEnRango.filter(c => c.tipo_clase !== 'psicologia' && c.tipo_clase !== 'nutricion');
-            // v19.12: una cita pertenece al periodo por la FECHA DE LA CITA
+            // v19.13: una cita pertenece al periodo por la FECHA DE LA CITA
             // (clase), no por el día en que se hizo la reserva.
             const clasePorIdMapa = new Map(clases.map(c => [String(c.id), c]));
             const fechaCitaConsulta = (r) => clasePorIdMapa.get(String(r.clase_id))?.fecha_inicio || r.created_at;
@@ -23077,7 +23174,7 @@
                 }
             }
 
-            // KPIs Globales · v19.12: se miden sobre el PERIODO seleccionado
+            // KPIs Globales · v19.13: se miden sobre el PERIODO seleccionado
             // (antes usaban todas las clases de la historia, mezclando años).
             let totalCapGlobal = 0, totalOcupGlobal = 0, totalSoldOutGlobal = 0;
             let totalCapYogaGlobal = 0, totalOcupPagoGlobal = 0;
@@ -23095,7 +23192,7 @@
 
             const ocupacionMediaGlobal = totalCapGlobal > 0 ? Math.round((totalOcupGlobal / totalCapGlobal) * 100) : 0;
             const ocupacionMediaPago = totalCapYogaGlobal > 0 ? Math.round((totalOcupPagoGlobal / totalCapYogaGlobal) * 100) : 0;
-            // v19.12: «bienvenida» honesta: cuántos clientes la tienen todavía
+            // v19.13: «bienvenida» honesta: cuántos clientes la tienen todavía
             // disponible (antes contaba como «usada» a todo el que no la tenía,
             // incluidos los que nunca la recibieron).
             const clientesBienvenidaPendiente = clients.filter(u => toSafeNumber(u.saldo_clases_gratis) > 0).length;
@@ -23441,7 +23538,7 @@
             // ==========================================
             // SECCIÓN 3: CONSULTAS & SALUD
             // ==========================================
-            // v19.12: solo citas confirmadas (las canceladas no se atendieron).
+            // v19.13: solo citas confirmadas (las canceladas no se atendieron).
             const citasConfirmadasEnRango = (r) => (r.estado || 'confirmada') === 'confirmada';
             let totalPsicoCitas = reservasPsicoEnRango.filter(citasConfirmadasEnRango).length;
             let totalNutriCitas = 0;
@@ -23521,7 +23618,7 @@
                 });
             }
 
-            // Gráfica de Tipología de Consultas · v19.12: datos REALES.
+            // Gráfica de Tipología de Consultas · v19.13: datos REALES.
             // Antes repartía un 45/40/15 inventado; ahora cuenta el producto
             // contratado de cada cita del periodo (lo que consta en la reserva).
             const tiposConsultaMap = {};
@@ -23561,7 +23658,7 @@
             // ==========================================
             // SECCIÓN 4: ANÁLISIS POR PROFESOR
             // ==========================================
-            // v19.12: separado en dos métricas que no se pueden mezclar.
+            // v19.13: separado en dos métricas que no se pueden mezclar.
             //  · Yoga: aforo real (alumnos / capacidad de SUS clases de yoga).
             //  · Consultas: citas y agenda (un % de aforo de consulta es 100% o 0%).
             // La clasificación sale de las CLASES reales de cada profesional, no
@@ -24479,7 +24576,7 @@
         // sección (presets + fechas propias), independiente del dashboard.
         // ============================================================
         const INTERACCIONES_PRESETS = { '7d': 7, '30d': 30, '90d': 90, 'all': null };
-        // Día en que se activó el tracking completo (v19.12+). El modo 'completa'
+        // Día en que se activó el tracking completo (v19.13+). El modo 'completa'
         // nunca puede mostrar datos anteriores a esta fecha.
         const INTERACCIONES_COMPLETA_DESDE = '2026-12-12';
         let interaccionesPreset = '30d';
@@ -25078,7 +25175,7 @@
                 reprogByUser.get(r.user_id).push(r);
             }
 
-            // v19.12: Packs de clases por usuario (con su fecha de caducidad) para el desplegable de administración.
+            // v19.13: Packs de clases por usuario (con su fecha de caducidad) para el desplegable de administración.
             const packsByUser = new Map();
             for (const p of allPacks) {
                 if (!p.user_id) continue;
@@ -25170,7 +25267,7 @@
                         .maybeSingle();
 
                     if (pCheck) {
-                        // v19.12: Los bonos promocionales gratuitos se obtienen por canjeo voluntario de ofertas
+                        // v19.13: Los bonos promocionales gratuitos se obtienen por canjeo voluntario de ofertas
                         // Asignar clases iniciales compradas si bonosIniciales > 0
                         if (bonosIniciales > 0 && toSafeNumber(pCheck.bonos) < bonosIniciales) {
                             await client.rpc('ajustar_saldo_usuario', {
@@ -25807,7 +25904,7 @@
                 }
             }
 
-            // 3. Clases Sueltas (v19.12: clicable para ver la caducidad de cada bono)
+            // 3. Clases Sueltas (v19.13: clicable para ver la caducidad de cada bono)
             if (bonos > 0) {
                 const packsCliente = Array.isArray(u.class_packs) ? u.class_packs : [];
                 const resumenCliente = packsCliente.length ? resumenCaducidadPacks(packsCliente) : '';
@@ -27610,7 +27707,8 @@
             }
 
             try {
-                const pairObj = (duplicatePairsFound || []).find(p => p.pairKey === pairKey);
+                const pairObj = (duplicatePairsFound || []).find(p => p.pairKey === pairKey)
+                    || (adminAvisosRaw || []).find(a => a.pair?.pairKey === pairKey)?.pair;
                 const motivo = pairObj?.isPossibleFamily
                     ? 'Confirmado manualmente como posible familiar / personas distintas'
                     : 'Confirmado manualmente como personas distintas';
@@ -27639,7 +27737,8 @@
                 }
 
                 // Recalcular duplicados activos (ya excluye este par)
-                const { pairs, userIdSet } = detectarDuplicadosUsuarios(allUsersCache);
+                const profilesSource = (allUsersCache && allUsersCache.length > 0) ? allUsersCache : (adminAvisosProfilesCache || []);
+                const { pairs, userIdSet } = detectarDuplicadosUsuarios(profilesSource);
                 duplicatePairsFound = pairs;
                 duplicateUserIds = userIdSet;
 
@@ -27654,6 +27753,9 @@
 
                 actualizarBannerDuplicados();
                 filtrarUsuarios();
+                if (typeof refrescarAvisosAdminDesdeCache === 'function') {
+                    refrescarAvisosAdminDesdeCache();
+                }
 
                 if (fromModal) {
                     const card = document.querySelector(`[data-duplicate-pair-key="${pairKey}"]`);
@@ -27731,11 +27833,15 @@
                     r => claveParDuplicado(r.user_id_a, r.user_id_b) !== pairKey
                 );
 
-                const { pairs, userIdSet } = detectarDuplicadosUsuarios(allUsersCache);
+                const profilesSource = (allUsersCache && allUsersCache.length > 0) ? allUsersCache : (adminAvisosProfilesCache || []);
+                const { pairs, userIdSet } = detectarDuplicadosUsuarios(profilesSource);
                 duplicatePairsFound = pairs;
                 duplicateUserIds = userIdSet;
                 actualizarBannerDuplicados();
                 filtrarUsuarios();
+                if (typeof refrescarAvisosAdminDesdeCache === 'function') {
+                    refrescarAvisosAdminDesdeCache();
+                }
 
                 const rowEl = document.querySelector(`[data-dismissed-pair-key="${pairKey}"]`);
                 if (rowEl) rowEl.remove();
@@ -27764,7 +27870,8 @@
                 return Swal.fire('Sin descartados', 'No hay pares marcados como «No son duplicados».', 'info');
             }
 
-            const userById = new Map((allUsersCache || []).map(u => [String(u.id).toLowerCase(), u]));
+            const profilesSource = (allUsersCache && allUsersCache.length > 0) ? allUsersCache : (adminAvisosProfilesCache || []);
+            const userById = new Map(profilesSource.map(u => [String(u.id).toLowerCase(), u]));
             const itemsHtml = dismissedDuplicateRows.map(row => {
                 const pairKey = claveParDuplicado(row.user_id_a, row.user_id_b);
                 const uA = userById.get(String(row.user_id_a).toLowerCase());
@@ -28015,6 +28122,514 @@
         window.marcarParActualNoDuplicado = marcarParActualNoDuplicado;
         window.restaurarParDuplicado = restaurarParDuplicado;
         window.abrirModalDuplicadosDescartados = abrirModalDuplicadosDescartados;
+
+        // =====================================================================
+        // CENTRO DE AVISOS AUTOMÁTICOS PARA ADMINISTRACIÓN (CAMPANITA + PESTAÑA)
+        // =====================================================================
+        let adminAvisosProfilesCache = [];
+        let adminAvisosRaw = [];          // Todos los avisos generados por los chequeos activos
+        let adminAvisosActivos = [];      // Avisos pendientes (no silenciados)
+        let adminAvisosRevisadosRows = []; // Filas en public.admin_avisos_revisados
+        let adminAvisosRevisadosKeys = new Set();
+        let adminAvisosFiltroActual = 'pendientes';
+        let adminAvisosUltimaEjecucion = null;
+        let adminAvisosCargando = false;
+
+        async function cargarAvisosRevisadosAdmin(force = false) {
+            if (!isAdmin) return [];
+            if (!force && adminAvisosRevisadosRows.length > 0) return adminAvisosRevisadosRows;
+            try {
+                const { data, error } = await client
+                    .from('admin_avisos_revisados')
+                    .select('clave_aviso, categoria, titulo, detalle, created_at')
+                    .order('created_at', { ascending: false });
+
+                if (error) {
+                    console.warn('No se pudieron cargar admin_avisos_revisados:', error);
+                    return adminAvisosRevisadosRows;
+                }
+                adminAvisosRevisadosRows = Array.isArray(data) ? data : [];
+                adminAvisosRevisadosKeys = new Set(adminAvisosRevisadosRows.map(r => String(r.clave_aviso || '')));
+            } catch (err) {
+                console.warn('Error cargando admin_avisos_revisados:', err);
+            }
+            return adminAvisosRevisadosRows;
+        }
+
+        async function obtenerPerfilesParaChequeoAvisos(force = false) {
+            if (!force && allUsersCache && allUsersCache.length > 0) {
+                return allUsersCache;
+            }
+            if (!force && adminAvisosProfilesCache && adminAvisosProfilesCache.length > 0) {
+                return adminAvisosProfilesCache;
+            }
+            try {
+                const { data, error } = await client
+                    .from('profiles')
+                    .select('id, nombre, apellidos, email, telefono, rol, bonos, saldo_clases_gratis, saldo_yoga_compania, saldo_consultas_gratis, saldo_psicologia, saldo_nutricion, notas, activo, created_at')
+                    .order('email');
+                if (!error && Array.isArray(data)) {
+                    adminAvisosProfilesCache = data;
+                    return data;
+                }
+            } catch (err) {
+                console.warn('Error cargando perfiles para Centro de Avisos:', err);
+            }
+            return allUsersCache || adminAvisosProfilesCache || [];
+        }
+
+        // Registro extensible de chequeos automáticos del Centro de Avisos
+        const ADMIN_AVISOS_CHEQUEOS = [
+            {
+                id: 'duplicados',
+                nombre: 'Posibles perfiles duplicados',
+                descripcion: 'Analiza teléfonos, correos y nombres/apellidos compatibles excluyendo pares descartados.',
+                async ejecutar({ force = false } = {}) {
+                    const [profiles] = await Promise.all([
+                        obtenerPerfilesParaChequeoAvisos(force),
+                        cargarDuplicadosDescartados(force || !dismissedDuplicatesLoaded)
+                    ]);
+                    const { pairs, userIdSet } = detectarDuplicadosUsuarios(profiles);
+                    if (allUsersCache && allUsersCache.length > 0) {
+                        duplicatePairsFound = pairs;
+                        duplicateUserIds = userIdSet;
+                    }
+                    return pairs.map(pair => ({
+                        clave: `duplicado::${pair.pairKey}`,
+                        categoria: 'duplicados',
+                        subcategoria: pair.isPossibleFamily ? 'familiares' : 'duplicados',
+                        severidad: pair.isPossibleFamily ? 'info' : (pair.priority === 1 ? 'alta' : 'media'),
+                        priority: pair.priority,
+                        titulo: `${pair.c1.nombreCompleto || 'Perfil A'} ↔ ${pair.c2.nombreCompleto || 'Perfil B'}`,
+                        detalle: (pair.reasons || []).join(' · '),
+                        pair
+                    }));
+                }
+            }
+        ];
+
+        function actualizarBadgesCampanitaAdmin() {
+            const count = adminAvisosActivos.length;
+            const headerBtn = document.getElementById('header-btn-admin-avisos');
+            const headerIcon = document.getElementById('header-admin-avisos-icon');
+            const headerBadge = document.getElementById('header-admin-avisos-badge');
+            const tabBadge = document.getElementById('tab-admin-avisos-badge');
+
+            if (headerBtn) {
+                headerBtn.classList.toggle('has-alerts', count > 0);
+                headerBtn.title = count > 0
+                    ? `Centro de Avisos Admin (${count} ${count === 1 ? 'aviso pendiente' : 'avisos pendientes'})`
+                    : 'Centro de Avisos Admin (sin avisos pendientes)';
+            }
+            if (headerIcon) {
+                headerIcon.className = count > 0
+                    ? 'ph-bold ph-bell-ringing text-sm sm:text-base text-amber-700'
+                    : 'ph-bold ph-bell text-sm sm:text-base';
+            }
+            if (headerBadge) {
+                headerBadge.textContent = count > 99 ? '99+' : String(count);
+                headerBadge.classList.toggle('hidden', count === 0);
+            }
+            if (tabBadge) {
+                tabBadge.textContent = count > 99 ? '99+' : String(count);
+                tabBadge.classList.toggle('hidden', count === 0);
+            }
+        }
+
+        function recomputarEstadoAvisosAdmin() {
+            adminAvisosActivos = (adminAvisosRaw || []).filter(a => !adminAvisosRevisadosKeys.has(a.clave));
+            actualizarBadgesCampanitaAdmin();
+            renderCentroAvisosAdmin();
+        }
+
+        function refrescarAvisosAdminDesdeCache() {
+            if (!isAdmin) return;
+            const source = (allUsersCache && allUsersCache.length > 0) ? allUsersCache : adminAvisosProfilesCache;
+            if (!source || source.length === 0) return;
+
+            const { pairs } = detectarDuplicadosUsuarios(source);
+            const nonDupeAlerts = (adminAvisosRaw || []).filter(a => a.categoria !== 'duplicados');
+            const dupeAlerts = pairs.map(pair => ({
+                clave: `duplicado::${pair.pairKey}`,
+                categoria: 'duplicados',
+                subcategoria: pair.isPossibleFamily ? 'familiares' : 'duplicados',
+                severidad: pair.isPossibleFamily ? 'info' : (pair.priority === 1 ? 'alta' : 'media'),
+                priority: pair.priority,
+                titulo: `${pair.c1.nombreCompleto || 'Perfil A'} ↔ ${pair.c2.nombreCompleto || 'Perfil B'}`,
+                detalle: (pair.reasons || []).join(' · '),
+                pair
+            }));
+            adminAvisosRaw = [...dupeAlerts, ...nonDupeAlerts];
+            recomputarEstadoAvisosAdmin();
+        }
+
+        async function ejecutarChequeoAvisosAdmin({ force = false, silent = false } = {}) {
+            if (!isAdmin) return;
+            if (adminAvisosCargando) return;
+            adminAvisosCargando = true;
+
+            const btn = document.getElementById('btn-admin-avisos-refresh');
+            const originalHtml = btn ? btn.innerHTML : '';
+            if (btn && !silent) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="ph-bold ph-spinner animate-spin text-base"></i> Analizando...';
+            }
+
+            try {
+                await cargarAvisosRevisadosAdmin(force || adminAvisosRevisadosRows.length === 0);
+
+                const collected = [];
+                for (const chequeo of ADMIN_AVISOS_CHEQUEOS) {
+                    try {
+                        const items = await chequeo.ejecutar({ force });
+                        if (Array.isArray(items)) collected.push(...items);
+                    } catch (chkErr) {
+                        console.warn(`Error ejecutando chequeo de aviso "${chequeo.id}":`, chkErr);
+                    }
+                }
+
+                adminAvisosRaw = collected;
+                adminAvisosUltimaEjecucion = new Date();
+                recomputarEstadoAvisosAdmin();
+            } catch (err) {
+                console.error('Error en ejecutarChequeoAvisosAdmin:', err);
+                if (!silent) {
+                    Swal.fire('Error', 'No se pudo completar el análisis de avisos: ' + (err?.message || err), 'error');
+                }
+            } finally {
+                adminAvisosCargando = false;
+                if (btn && !silent) {
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                }
+            }
+        }
+
+        async function cargarCentroAvisosAdmin() {
+            if (!isAdmin) return;
+            if (!adminAvisosUltimaEjecucion) {
+                const listEl = document.getElementById('admin-avisos-lista');
+                if (listEl) {
+                    listEl.innerHTML = '<div class="p-8 text-center text-cocoa/50 text-xs font-semibold"><i class="ph-bold ph-spinner animate-spin mr-1.5"></i> Analizando posibles avisos...</div>';
+                }
+                await ejecutarChequeoAvisosAdmin({ force: true, silent: false });
+            } else {
+                renderCentroAvisosAdmin();
+            }
+        }
+
+        function abrirCentroAvisosAdmin() {
+            if (!isAdmin) return;
+            switchTab('admin-avisos');
+        }
+
+        function filtrarAvisosAdmin(filtro) {
+            adminAvisosFiltroActual = filtro || 'pendientes';
+            ['pendientes', 'duplicados', 'familiares', 'revisados'].forEach(f => {
+                const b = document.getElementById(`avisos-filter-${f}`);
+                if (!b) return;
+                if (f === adminAvisosFiltroActual) {
+                    b.className = 'px-3.5 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider border border-cocoa/10 bg-cocoa text-white transition cursor-pointer';
+                } else {
+                    b.className = 'px-3.5 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider border border-cocoa/10 bg-white/70 text-cocoa hover:bg-white transition cursor-pointer';
+                }
+            });
+            renderCentroAvisosAdmin();
+        }
+
+        async function marcarAvisoAdminRevisado(claveAviso, btnEl = null) {
+            const aviso = (adminAvisosRaw || []).find(a => a.clave === claveAviso);
+            if (!claveAviso) return;
+
+            const originalHtml = btnEl ? btnEl.innerHTML : '';
+            if (btnEl) {
+                btnEl.disabled = true;
+                btnEl.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> Guardando...';
+            }
+
+            try {
+                const payload = {
+                    clave_aviso: claveAviso,
+                    categoria: aviso?.categoria || 'duplicados',
+                    titulo: aviso?.titulo || claveAviso,
+                    detalle: aviso?.detalle || '',
+                    revisado_por: currentUser?.id || null
+                };
+
+                const { error } = await client
+                    .from('admin_avisos_revisados')
+                    .upsert(payload, { onConflict: 'clave_aviso', ignoreDuplicates: true });
+
+                if (error) throw error;
+
+                adminAvisosRevisadosKeys.add(claveAviso);
+                if (!adminAvisosRevisadosRows.some(r => r.clave_aviso === claveAviso)) {
+                    adminAvisosRevisadosRows.unshift({
+                        ...payload,
+                        created_at: new Date().toISOString()
+                    });
+                }
+
+                recomputarEstadoAvisosAdmin();
+
+                const Toast = Swal.mixin({ toast: true, position: 'bottom-end', showConfirmButton: false, timer: 2400, timerProgressBar: true });
+                Toast.fire({ icon: 'success', title: 'Aviso marcado como revisado' });
+            } catch (err) {
+                console.error('Error marcando aviso revisado:', err);
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.innerHTML = originalHtml;
+                }
+                Swal.fire('Error', 'No se pudo marcar el aviso como revisado: ' + (err?.message || err), 'error');
+            }
+        }
+
+        async function restaurarAvisoAdminRevisado(claveAviso, btnEl = null) {
+            if (!claveAviso) return;
+            const originalHtml = btnEl ? btnEl.innerHTML : '';
+            if (btnEl) {
+                btnEl.disabled = true;
+                btnEl.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> Restaurando...';
+            }
+
+            try {
+                const { error } = await client
+                    .from('admin_avisos_revisados')
+                    .delete()
+                    .eq('clave_aviso', claveAviso);
+
+                if (error) throw error;
+
+                adminAvisosRevisadosKeys.delete(claveAviso);
+                adminAvisosRevisadosRows = adminAvisosRevisadosRows.filter(r => r.clave_aviso !== claveAviso);
+                recomputarEstadoAvisosAdmin();
+
+                const Toast = Swal.mixin({ toast: true, position: 'bottom-end', showConfirmButton: false, timer: 2200, timerProgressBar: true });
+                Toast.fire({ icon: 'info', title: 'Aviso restaurado a pendientes' });
+            } catch (err) {
+                console.error('Error restaurando aviso:', err);
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.innerHTML = originalHtml;
+                }
+                Swal.fire('Error', 'No se pudo restaurar el aviso: ' + (err?.message || err), 'error');
+            }
+        }
+
+        async function abrirParDuplicadoEnBonosDesdeAvisos(u1Id, u2Id) {
+            await switchTab('usuarios');
+            const { pairs, userIdSet } = detectarDuplicadosUsuarios(allUsersCache);
+            duplicatePairsFound = pairs;
+            duplicateUserIds = userIdSet;
+            filtrarSoloParDuplicado(u1Id, u2Id);
+        }
+
+        function renderCentroAvisosAdmin() {
+            const listEl = document.getElementById('admin-avisos-lista');
+            const lastCheckEl = document.getElementById('admin-avisos-last-check');
+            const kpiPend = document.getElementById('avisos-kpi-pendientes');
+            const kpiDupes = document.getElementById('avisos-kpi-duplicados');
+            const kpiFam = document.getElementById('avisos-kpi-familiares');
+            const kpiRev = document.getElementById('avisos-kpi-revisados');
+            const btnDesc = document.getElementById('btn-avisos-ver-descartados');
+            const cntDesc = document.getElementById('avisos-descartados-count');
+
+            const dupesActivos = adminAvisosActivos.filter(a => a.subcategoria === 'duplicados');
+            const famActivos = adminAvisosActivos.filter(a => a.subcategoria === 'familiares');
+
+            if (kpiPend) kpiPend.textContent = String(adminAvisosActivos.length);
+            if (kpiDupes) kpiDupes.textContent = String(dupesActivos.length);
+            if (kpiFam) kpiFam.textContent = String(famActivos.length);
+            if (kpiRev) kpiRev.textContent = String(adminAvisosRevisadosRows.length);
+
+            if (lastCheckEl && adminAvisosUltimaEjecucion) {
+                const hhmm = adminAvisosUltimaEjecucion.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+                lastCheckEl.textContent = `Último análisis: ${hhmm}`;
+            }
+
+            if (btnDesc && cntDesc) {
+                const dCount = (dismissedDuplicateRows || []).length;
+                cntDesc.textContent = String(dCount);
+                btnDesc.classList.toggle('hidden', dCount === 0);
+            }
+
+            if (!listEl) return;
+
+            if (adminAvisosFiltroActual === 'revisados') {
+                if (!adminAvisosRevisadosRows || adminAvisosRevisadosRows.length === 0) {
+                    listEl.innerHTML = `
+                        <div class="rounded-2xl border border-cocoa/10 bg-sand/10 p-8 text-center space-y-2">
+                            <i class="ph-duotone ph-checks text-3xl text-cocoa/40"></i>
+                            <p class="text-sm font-bold text-cocoa">No hay avisos silenciados</p>
+                            <p class="text-xs text-cocoa/60">Cuando pulses «Marcar revisado» en algún aviso aparecerá aquí para poder restaurarlo si lo necesitas.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                listEl.innerHTML = adminAvisosRevisadosRows.map(row => {
+                    const fecha = row.created_at
+                        ? new Date(row.created_at).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                        : '';
+                    return `
+                        <div class="bg-white rounded-2xl border border-cocoa/15 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+                            <div class="space-y-1 min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-cocoa/10 text-cocoa/70">${escapeHtml(row.categoria || 'aviso')}</span>
+                                    <span class="font-bold text-sm text-cocoa truncate">${escapeHtml(row.titulo || row.clave_aviso)}</span>
+                                </div>
+                                ${row.detalle ? `<p class="text-xs text-cocoa/65">${escapeHtml(row.detalle)}</p>` : ''}
+                                ${fecha ? `<p class="text-[11px] text-cocoa/45">Silenciado el ${escapeHtml(fecha)}</p>` : ''}
+                            </div>
+                            <button type="button" onclick="restaurarAvisoAdminRevisado('${escapeHtml(String(row.clave_aviso))}', this)"
+                                class="shrink-0 px-3 py-2 bg-sand/30 hover:bg-sand/50 text-cocoa border border-cocoa/20 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                                <i class="ph-bold ph-arrow-counter-clockwise"></i> Restaurar aviso
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+                return;
+            }
+
+            let items = adminAvisosActivos;
+            if (adminAvisosFiltroActual === 'duplicados') items = dupesActivos;
+            else if (adminAvisosFiltroActual === 'familiares') items = famActivos;
+
+            if (!items || items.length === 0) {
+                const msg = adminAvisosFiltroActual === 'pendientes'
+                    ? '¡Todo en orden! No hay avisos pendientes ahora mismo.'
+                    : `No hay avisos pendientes en el filtro «${adminAvisosFiltroActual}».`;
+                listEl.innerHTML = `
+                    <div class="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-8 text-center space-y-2">
+                        <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 mx-auto flex items-center justify-center text-2xl">
+                            <i class="ph-bold ph-check-circle"></i>
+                        </div>
+                        <p class="text-sm font-bold text-emerald-950">${escapeHtml(msg)}</p>
+                        <p class="text-xs text-emerald-900/70 max-w-md mx-auto">Chequeos activos: <strong>Posibles perfiles duplicados</strong> (excluyendo pares descartados y avisos revisados). La campanita volverá a iluminarse automáticamente si aparece alguna novedad.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = items.map((aviso, idx) => {
+                const pair = aviso.pair;
+                if (!pair) return '';
+                const { u1, u2, c1, c2, reasons, crossOrigin, isPossibleFamily } = pair;
+                const saldo1 = formatSaldoResumenCliente(u1);
+                const saldo2 = formatSaldoResumenCliente(u2);
+
+                const origin1Badge = c1.isMostrador
+                    ? '<span class="bg-olive/15 text-olive font-bold text-[10px] px-2 py-0.5 rounded-full border border-olive/30">Mostrador (Sin login)</span>'
+                    : '<span class="bg-blue-50 text-blue-800 font-bold text-[10px] px-2 py-0.5 rounded-full border border-blue-200">Cuenta Online</span>';
+                const origin2Badge = c2.isMostrador
+                    ? '<span class="bg-olive/15 text-olive font-bold text-[10px] px-2 py-0.5 rounded-full border border-olive/30">Mostrador (Sin login)</span>'
+                    : '<span class="bg-blue-50 text-blue-800 font-bold text-[10px] px-2 py-0.5 rounded-full border border-blue-200">Cuenta Online</span>';
+
+                const cardCls = isPossibleFamily
+                    ? 'bg-sky-50/35 border border-sky-200/80'
+                    : 'bg-sand/10 border border-amber-300/70';
+                const badgeCls = isPossibleFamily
+                    ? 'bg-sky-100 text-sky-900 border border-sky-200'
+                    : 'bg-amber-100 text-amber-900 border border-amber-300';
+                const badgeLabel = isPossibleFamily
+                    ? '👨‍👩‍👧 Posible familiar'
+                    : '⚠️ Posible duplicado';
+
+                const reasonsHtml = (reasons || []).map(r => {
+                    const rCls = isPossibleFamily
+                        ? 'inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-50 text-sky-900 border border-sky-200'
+                        : 'inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-100/90 text-amber-900 border border-amber-300/80';
+                    return `<span class="${rCls}">${escapeHtml(r)}</span>`;
+                }).join(' ');
+
+                return `
+                    <div class="${cardCls} rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-2xs transition">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 border-b border-cocoa/10 pb-3">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="w-6 h-6 rounded-full ${isPossibleFamily ? 'bg-sky-100 text-sky-900' : 'bg-amber-200 text-amber-900'} font-bold text-xs flex items-center justify-center">${idx + 1}</span>
+                                <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${badgeCls}">${badgeLabel}</span>
+                                ${crossOrigin && !isPossibleFamily ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-900 border border-purple-200">⚡ Mixto: Mostrador + Online</span>' : ''}
+                            </div>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <button type="button" onclick="abrirModalFusionarPerfiles('${escapeHtml(String(u1.id))}', '${escapeHtml(String(u2.id))}')"
+                                    style="background-color: #d97706; color: #ffffff;"
+                                    class="px-3 py-1.5 hover:bg-amber-700 rounded-xl text-xs font-bold shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+                                    <i class="ph-bold ph-arrows-merge"></i> Fusionar
+                                </button>
+                                <button type="button" onclick="marcarParNoDuplicado('${escapeHtml(String(u1.id))}', '${escapeHtml(String(u2.id))}', false, this)"
+                                    title="Confirmar que son personas distintas para que no vuelva a salir como duplicado"
+                                    style="background-color: #ecfdf5; color: #065f46; border: 1px solid #6ee7b7;"
+                                    class="px-3 py-1.5 hover:bg-emerald-100 rounded-xl text-xs font-bold shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+                                    <i class="ph-bold ph-user-check"></i> No son duplicados
+                                </button>
+                                <button type="button" onclick="abrirParDuplicadoEnBonosDesdeAvisos('${escapeHtml(String(u1.id))}', '${escapeHtml(String(u2.id))}')"
+                                    class="px-3 py-1.5 bg-cocoa text-white hover:bg-black rounded-xl text-xs font-bold shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+                                    <i class="ph-bold ph-users-three"></i> Ver en Bonos
+                                </button>
+                                <button type="button" onclick="marcarAvisoAdminRevisado('${escapeHtml(String(aviso.clave))}', this)"
+                                    title="Silenciar este aviso en la campanita para revisarlo más adelante"
+                                    class="px-3 py-1.5 bg-white text-cocoa/75 hover:bg-sand/20 border border-cocoa/20 rounded-xl text-xs font-bold shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+                                    <i class="ph-bold ph-bell-slash"></i> Marcar revisado
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap gap-1.5">${reasonsHtml}</div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div class="p-3.5 bg-white rounded-xl border border-cocoa/10 space-y-1.5">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span class="text-[10px] font-bold uppercase text-cocoa/50 tracking-wider">Perfil A</span>
+                                    ${origin1Badge}
+                                </div>
+                                <div class="font-bold text-sm text-cocoa truncate">${escapeHtml(c1.nombreCompleto)}</div>
+                                <div class="text-xs text-cocoa/70 flex items-center gap-1">
+                                    <span>📱</span>
+                                    <span class="font-semibold">${c1.cleanTel ? escapeHtml(c1.cleanTel) : '<em class="text-cocoa/40">Sin teléfono</em>'}</span>
+                                </div>
+                                <div class="text-xs text-cocoa/70 flex items-center gap-1 truncate" title="${escapeHtml(u1.email || '')}">
+                                    <span>✉️</span>
+                                    <span>${c1.realEmail ? escapeHtml(c1.realEmail) : `<em class="text-cocoa/40">${escapeHtml(u1.email || 'Sin email')}</em>`}</span>
+                                </div>
+                                <div class="text-[11px] text-cocoa/80 bg-sand/20 rounded-lg px-2.5 py-1 mt-1.5 flex items-center gap-1">
+                                    <i class="ph-bold ph-wallet text-olive"></i>
+                                    <span><strong>Saldos:</strong> ${escapeHtml(saldo1)}</span>
+                                </div>
+                            </div>
+
+                            <div class="p-3.5 bg-white rounded-xl border border-cocoa/10 space-y-1.5">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span class="text-[10px] font-bold uppercase text-cocoa/50 tracking-wider">Perfil B</span>
+                                    ${origin2Badge}
+                                </div>
+                                <div class="font-bold text-sm text-cocoa truncate">${escapeHtml(c2.nombreCompleto)}</div>
+                                <div class="text-xs text-cocoa/70 flex items-center gap-1">
+                                    <span>📱</span>
+                                    <span class="font-semibold">${c2.cleanTel ? escapeHtml(c2.cleanTel) : '<em class="text-cocoa/40">Sin teléfono</em>'}</span>
+                                </div>
+                                <div class="text-xs text-cocoa/70 flex items-center gap-1 truncate" title="${escapeHtml(u2.email || '')}">
+                                    <span>✉️</span>
+                                    <span>${c2.realEmail ? escapeHtml(c2.realEmail) : `<em class="text-cocoa/40">${escapeHtml(u2.email || 'Sin email')}</em>`}</span>
+                                </div>
+                                <div class="text-[11px] text-cocoa/80 bg-sand/20 rounded-lg px-2.5 py-1 mt-1.5 flex items-center gap-1">
+                                    <i class="ph-bold ph-wallet text-olive"></i>
+                                    <span><strong>Saldos:</strong> ${escapeHtml(saldo2)}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.abrirCentroAvisosAdmin = abrirCentroAvisosAdmin;
+        window.ejecutarChequeoAvisosAdmin = ejecutarChequeoAvisosAdmin;
+        window.cargarCentroAvisosAdmin = cargarCentroAvisosAdmin;
+        window.filtrarAvisosAdmin = filtrarAvisosAdmin;
+        window.marcarAvisoAdminRevisado = marcarAvisoAdminRevisado;
+        window.restaurarAvisoAdminRevisado = restaurarAvisoAdminRevisado;
+        window.abrirParDuplicadoEnBonosDesdeAvisos = abrirParDuplicadoEnBonosDesdeAvisos;
+        window.refrescarAvisosAdminDesdeCache = refrescarAvisosAdminDesdeCache;
 
         let modalFusionState = null;
 
@@ -28429,6 +29044,11 @@
 
                 // Limpiar descartes locales asociados al perfil eliminado (en BD se borran con ON DELETE CASCADE)
                 const elimNorm = String(eliminarId).toLowerCase();
+                adminAvisosProfilesCache = (adminAvisosProfilesCache || []).filter(u => String(u.id).toLowerCase() !== elimNorm);
+                if (updatedProfile) {
+                    const aIdx = adminAvisosProfilesCache.findIndex(u => String(u.id).toLowerCase() === String(conservarId).toLowerCase());
+                    if (aIdx !== -1) adminAvisosProfilesCache[aIdx] = updatedProfile;
+                }
                 dismissedDuplicateRows = (dismissedDuplicateRows || []).filter(
                     r => String(r.user_id_a).toLowerCase() !== elimNorm && String(r.user_id_b).toLowerCase() !== elimNorm
                 );
@@ -28437,6 +29057,15 @@
                         .map(r => claveParDuplicado(r.user_id_a, r.user_id_b))
                         .filter(Boolean)
                 );
+
+                // Limpiar avisos revisados que referenciaban al perfil eliminado
+                const staleAvisos = (adminAvisosRevisadosRows || []).filter(r => String(r.clave_aviso || '').toLowerCase().includes(elimNorm));
+                if (staleAvisos.length > 0) {
+                    const staleKeys = staleAvisos.map(r => r.clave_aviso);
+                    adminAvisosRevisadosRows = adminAvisosRevisadosRows.filter(r => !staleKeys.includes(r.clave_aviso));
+                    staleKeys.forEach(k => adminAvisosRevisadosKeys.delete(k));
+                    client.from('admin_avisos_revisados').delete().in('clave_aviso', staleKeys).then(() => {}).catch(() => {});
+                }
 
                 // Re-ejecutar detección de duplicados
                 const { pairs, userIdSet } = detectarDuplicadosUsuarios(allUsersCache);
@@ -28454,6 +29083,9 @@
 
                 actualizarBannerDuplicados();
                 filtrarUsuarios();
+                if (typeof refrescarAvisosAdminDesdeCache === 'function') {
+                    refrescarAvisosAdminDesdeCache();
+                }
 
                 const yCnt = data?.reservas_yoga_trasladadas || 0;
                 const pCnt = data?.reservas_psicologia_trasladadas || 0;
@@ -31754,7 +32386,7 @@
                         } else if (activa) {
                             estadoTexto = profileTReplace('profile_subscription_active_short', 'Tienes una suscripción que se renueva automáticamente en Stripe ({date}). Puedes cancelarla cuando quieras.', { date: finLabel || '--/--/----' });
                         }
-                        // v19.12: cancelar solo si consta una suscripción; si no,
+                        // v19.13: cancelar solo si consta una suscripción; si no,
                         // el único botón es comprobarla contra Stripe.
                         const botones = cancelada
                             ? `<button type="button" onclick="Swal.close(); reactivarSuscripcionStripe(event);" class="w-full py-2.5 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/60 font-bold rounded-xl transition-all duration-200 text-xs flex items-center justify-center gap-2 active:scale-95"><i class="ph-bold ph-arrow-counter-clockwise text-sm"></i> ${escapeHtml(profileT('profile_subscription_reactivate_cta', 'Reactivar la suscripción'))}</button>`
@@ -31863,7 +32495,7 @@
             }
         }
 
-        // v19.12: Desplegable genérico de administración (packs, detalle de bonos).
+        // v19.13: Desplegable genérico de administración (packs, detalle de bonos).
         function toggleDesplegableAdmin(elementId) {
             const el = document.getElementById(elementId);
             if (!el) return;
@@ -31871,7 +32503,7 @@
         }
         window.toggleDesplegableAdmin = toggleDesplegableAdmin;
 
-        // v19.12: Modal de administración con los packs de un cliente y su caducidad.
+        // v19.13: Modal de administración con los packs de un cliente y su caducidad.
         async function abrirDetalleBonosAdmin(userId) {
             if (!isAdmin && !esTrabajador()) return;
             const uid = String(userId || '');
@@ -31882,7 +32514,7 @@
 
             let packs = [];
             try {
-                // v19.12: Solo se piden bonos activos (restantes y sin caducar); el histórico queda en la BD para reclamaciones.
+                // v19.13: Solo se piden bonos activos (restantes y sin caducar); el histórico queda en la BD para reclamaciones.
                 const { data: pkData } = await client.from('class_credit_packs')
                     .select('id, pack_type, credits_total, credits_remaining, purchased_at, expires_at')
                     .eq('user_id', uid)
@@ -31939,7 +32571,7 @@
                 : new Date().toISOString().slice(0, 7);
             const currentMonthStart = currentMonthKey + '-01';
 
-            // v19.12: Purga preventiva inmediata de periodos caducados para este usuario (solo si ends_at ya venció)
+            // v19.13: Purga preventiva inmediata de periodos caducados para este usuario (solo si ends_at ya venció)
             const nowIso = new Date().toISOString();
             try {
                 await Promise.allSettled([
@@ -32102,7 +32734,7 @@
                 }
             }
 
-            // v19.12: Consultar solo los packs de clases ACTIVOS del usuario con su fecha de caducidad
+            // v19.13: Consultar solo los packs de clases ACTIVOS del usuario con su fecha de caducidad
             let userClassPacks = [];
             try {
                 const { data: pkData } = await client.from('class_credit_packs')
@@ -32188,7 +32820,7 @@
                 htmlSpecialPassesList = '<p class="text-xs text-slate-400 italic py-1">Sin clases especiales asignadas</p>';
             }
 
-            // v19.12: Unificación de bonos mensuales (Inicial, Mensual, Ilimitado)
+            // v19.13: Unificación de bonos mensuales (Inicial, Mensual, Ilimitado)
             const todosPeriodosMensuales = [];
 
             // 1. Bono Ilimitado (unlimited_membership_periods)
@@ -32269,7 +32901,7 @@
                     const startsAtMs = p.starts_at ? new Date(p.starts_at).getTime() : 0;
                     const ahora = Date.now();
                     const esVigente = (endsAtMs > ahora && (startsAtMs === 0 || startsAtMs <= ahora)) || p.mKey === currentMonthKey;
-                    // v19.12: cupo REAL restante (no solo la etiqueta nominal del plan).
+                    // v19.13: cupo REAL restante (no solo la etiqueta nominal del plan).
                     // Se descuentan las reservas confirmadas del tipo dentro del periodo,
                     // así un bono con clases ya consumidas muestra lo que queda.
                     const cupoInfo = (p.tipo === 'inicial' || p.tipo === 'mensual')
@@ -33972,7 +34604,7 @@
                         saldoEl.textContent = res.newBalance;
                         saldoEl.style.opacity = '1';
                     }
-                    // v19.12: Avisar de la caducidad de los bonos otorgados por administración (60 días).
+                    // v19.13: Avisar de la caducidad de los bonos otorgados por administración (60 días).
                     if (tipo === 'yoga' && delta > 0) {
                         const caduca = new Date(Date.now() + 60 * 86400000);
                         const fechaCad = caduca.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Madrid' });
@@ -43555,7 +44187,7 @@
             if (!packType) return;
             const normalizedPendingClassId = safePositiveInteger(pendingClassId);
             if (normalizedPendingClassId) safeSetItem('pending_booking_clase_id', normalizedPendingClassId);
-            // v19.12: La clase suelta usa su flujo dedicado (1 clase, 15 €, propia caducidad de 60 días).
+            // v19.13: La clase suelta usa su flujo dedicado (1 clase, 15 €, propia caducidad de 60 días).
             if (packType === 'clase_suelta') {
                 await comprarClaseSuelta();
                 return;
@@ -44194,7 +44826,7 @@
         }
         window.cambiarTarjetaStripe = cambiarTarjetaStripe;
 
-        // v19.12: cancelar/reactivar la renovación automática en Stripe desde
+        // v19.13: cancelar/reactivar la renovación automática en Stripe desde
         // el perfil. La cancelación es al final del periodo ya pagado (nunca
         // inmediata): el acceso se conserva hasta current_period_end. Si el
         // usuario solo tiene bonos de pago único, Stripe no tiene ninguna
@@ -44219,7 +44851,7 @@
 
             const esCancelacion = action !== 'reactivate';
 
-            // v19.12: antes de cancelar se pregunta a Stripe. Si no hay ninguna
+            // v19.13: antes de cancelar se pregunta a Stripe. Si no hay ninguna
             // suscripción recurrente, no se muestra la confirmación de cancelar.
             if (esCancelacion) {
                 stripeCancelInProgress = true;
@@ -44557,7 +45189,7 @@
             }
         }
 
-        // v19.12: descubre en Stripe (solo lectura) si el usuario tiene una
+        // v19.13: descubre en Stripe (solo lectura) si el usuario tiene una
         // suscripción recurrente real aunque su perfil no la tenga sincronizada.
         async function comprobarSuscripcionStripe(event) {
             if (event) { event.stopPropagation(); event.preventDefault(); }
@@ -46252,8 +46884,8 @@
         </div>
     </div>
 
-    <script src="live-broadcast.js?v=19.12"></script>
-    <script src="version-badge.js?v=19.12" defer></script>
+    <script src="live-broadcast.js?v=19.13"></script>
+    <script src="version-badge.js?v=19.13" defer></script>
 </body>
 
 </html>

@@ -3254,7 +3254,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <div id="gy-cert-banner" role="note">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.14.0</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.14.1</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </div>
     <a href="#auth-container" style="position:absolute;left:-9999px;top:auto;width:44px;height:44px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -4211,7 +4211,7 @@
                                 <div class="relative flex items-center gap-1.5 w-full max-w-full">
                                     <button type="button" id="btn-scroll-dias-prev" onclick="scrollDiasRapidos(-1, 'sticky-days-list')"
                                         class="shrink-0 w-8 h-11 sm:w-9 sm:h-12 flex items-center justify-center rounded-xl bg-white hover:bg-sand/30 text-cocoa/70 hover:text-cocoa border border-cocoa/15 shadow-2xs transition active:scale-95 cursor-pointer"
-                                        title="Días anteriores" aria-label="Días anteriores">
+                                        title="Días anteriores / Mes anterior" aria-label="Días anteriores o mes anterior">
                                         <i class="ph-bold ph-caret-left text-base"></i>
                                     </button>
                                     <div
@@ -4224,7 +4224,7 @@
                                     </div>
                                     <button type="button" id="btn-scroll-dias-next" onclick="scrollDiasRapidos(1, 'sticky-days-list')"
                                         class="shrink-0 w-8 h-11 sm:w-9 sm:h-12 flex items-center justify-center rounded-xl bg-white hover:bg-sand/30 text-cocoa/70 hover:text-cocoa border border-cocoa/15 shadow-2xs transition active:scale-95 cursor-pointer"
-                                        title="Días siguientes" aria-label="Días siguientes">
+                                        title="Días siguientes / Mes siguiente" aria-label="Días siguientes o mes siguiente">
                                         <i class="ph-bold ph-caret-right text-base"></i>
                                     </button>
                                 </div>
@@ -4636,7 +4636,7 @@
                                 <div class="relative flex items-center gap-1.5 w-full max-w-full">
                                     <button type="button" id="btn-scroll-asistencias-prev" onclick="scrollDiasRapidos(-1, 'asistencias-days-list')"
                                         class="shrink-0 w-8 h-11 sm:w-9 sm:h-12 flex items-center justify-center rounded-xl bg-white hover:bg-sand/30 text-cocoa/70 hover:text-cocoa border border-cocoa/15 shadow-2xs transition active:scale-95 cursor-pointer"
-                                        title="Días anteriores" aria-label="Días anteriores">
+                                        title="Días anteriores / Mes anterior" aria-label="Días anteriores o mes anterior">
                                         <i class="ph-bold ph-caret-left text-base"></i>
                                     </button>
                                     <div
@@ -4649,7 +4649,7 @@
                                     </div>
                                     <button type="button" id="btn-scroll-asistencias-next" onclick="scrollDiasRapidos(1, 'asistencias-days-list')"
                                         class="shrink-0 w-8 h-11 sm:w-9 sm:h-12 flex items-center justify-center rounded-xl bg-white hover:bg-sand/30 text-cocoa/70 hover:text-cocoa border border-cocoa/15 shadow-2xs transition active:scale-95 cursor-pointer"
-                                        title="Días siguientes" aria-label="Días siguientes">
+                                        title="Días siguientes / Mes siguiente" aria-label="Días siguientes o mes siguiente">
                                         <i class="ph-bold ph-caret-right text-base"></i>
                                     </button>
                                 </div>
@@ -7237,7 +7237,7 @@
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_legal">Aviso Legal</a> • <a
                                 href="politica-privacidad.html"
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_privacy">Política de Privacidad</a></span>
-                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.14.0 | &copy; 2026 Gen Yoga</span>
+                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.14.1 | &copy; 2026 Gen Yoga</span>
                     </div>
                 </div>
             </footer>
@@ -15735,9 +15735,34 @@
             }, true);
         }
 
-        function scrollDiasRapidos(direction, listId = 'sticky-days-list') {
+        async function scrollDiasRapidos(direction, listId = 'sticky-days-list') {
             const list = document.getElementById(listId);
             if (!list) return;
+
+            const noHorizontalOverflow = list.scrollWidth <= list.clientWidth + 8;
+            const atRightEdge = noHorizontalOverflow || (list.scrollLeft + list.clientWidth >= list.scrollWidth - 8);
+            const atLeftEdge = noHorizontalOverflow || (list.scrollLeft <= 8);
+
+            // Si ya estamos en el borde de la barra (p. ej. 31 Dic → Ene), cruzar automáticamente al mes siguiente/anterior
+            if ((direction > 0 && atRightEdge) || (direction < 0 && atLeftEdge)) {
+                if (listId === 'asistencias-days-list' && typeof cambiarMesAsistencias === 'function') {
+                    await cambiarMesAsistencias(direction, direction > 0 ? 'first' : 'last');
+                    const updatedList = document.getElementById(listId);
+                    if (updatedList) {
+                        updatedList.scrollLeft = direction > 0 ? 0 : updatedList.scrollWidth;
+                    }
+                    return;
+                }
+                if (listId === 'sticky-days-list' && typeof cambiarMes === 'function') {
+                    await cambiarMes(direction);
+                    const updatedList = document.getElementById(listId);
+                    if (updatedList) {
+                        updatedList.scrollLeft = direction > 0 ? 0 : updatedList.scrollWidth;
+                    }
+                    return;
+                }
+            }
+
             const scrollDistance = Math.max(200, Math.round(list.clientWidth * 0.75)) * direction;
             list.scrollBy({ left: scrollDistance, behavior: 'smooth' });
         }
@@ -19659,12 +19684,16 @@
             renderizarAsistenciasPorClase();
         }
 
-        async function cambiarMesAsistencias(delta) {
+        let asistenciaMonthNavPreferredEdge = null;
+
+        async function cambiarMesAsistencias(delta, preferredEdge = null) {
+            asistenciaMonthNavPreferredEdge = preferredEdge;
             currentAsistenciasMonth = new Date(currentAsistenciasMonth.getFullYear(), currentAsistenciasMonth.getMonth() + delta, 1);
             selectedAsistenciaFecha = null;
             selectedAsistenciaClaseId = 'todas';
             renderizarCalendarioAsistencias();
             await cargarAsistenciasPorClase();
+            asistenciaMonthNavPreferredEdge = null;
         }
 
         function renderizarCalendarioAsistencias() {
@@ -19853,9 +19882,15 @@
                 return;
             }
 
-            // Seleccionar por defecto hoy si está presente y no hay fecha seleccionada, o el próximo día disponible
+            // Seleccionar por defecto hoy si está presente y no hay fecha seleccionada, o el extremo correspondiente al cruzar de mes
             if (!selectedAsistenciaFecha || selectedAsistenciaFecha === 'todas' || !fechasConSesiones.has(selectedAsistenciaFecha)) {
-                selectedAsistenciaFecha = fechasConSesiones.has(hoyKey) ? hoyKey : (dKeys.find(k => k >= hoyKey) || dKeys[0] || hoyKey);
+                if (asistenciaMonthNavPreferredEdge === 'first') {
+                    selectedAsistenciaFecha = dKeys[0] || hoyKey;
+                } else if (asistenciaMonthNavPreferredEdge === 'last') {
+                    selectedAsistenciaFecha = dKeys[dKeys.length - 1] || hoyKey;
+                } else {
+                    selectedAsistenciaFecha = fechasConSesiones.has(hoyKey) ? hoyKey : (dKeys.find(k => k >= hoyKey) || dKeys[0] || hoyKey);
+                }
             }
 
             const diasSemanaCorta = getShortWeekdays();
@@ -41124,12 +41159,13 @@
 
 
                 await cargarTodasLasClasesConProfesionales({ force: true });
-                if (tipo === 'psicologia') {
-                    await cargarPsicologia();
+                if (tipoClaseInsert === 'psicologia') {
+                    if (typeof cargarPsicologia === 'function') await cargarPsicologia();
                 } else {
-                    await cargarNutricion();
+                    if (typeof cargarNutricion === 'function') await cargarNutricion();
                 }
-                await cargarConsultasAdmin();
+                if (typeof cargarAsistenciasPorClase === 'function') await cargarAsistenciasPorClase();
+                if (typeof cargarConsultasAdmin === 'function') await cargarConsultasAdmin();
                 if (typeof cargarTodasLasSesionesAdmin === 'function') await cargarTodasLasSesionesAdmin({ force: true });
             }
         }

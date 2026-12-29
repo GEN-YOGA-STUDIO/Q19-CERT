@@ -2079,6 +2079,8 @@
         body.tab-crear-active #filtro-asistencias-tipo-sesion-item {
             display: none !important;
         }
+        /* Asegurar que los diálogos SweetAlert2 queden siempre sobre la sala fullscreen de videoconsulta (z=200000) */
+        .swal2-container { z-index: 200020 !important; }
     </style>
   <script id="gy-cert-payment-simulator">
 (function () {
@@ -21531,6 +21533,8 @@
                 targetBox.classList.remove('hidden');
                 if (currentUserRole === 'profesor' && typeof renderizarAgendaProfesor === 'function' && Array.isArray(allProfesorAgendaCache) && allProfesorAgendaCache.length > 0) {
                     renderizarAgendaProfesor();
+                } else if (currentUserRole !== 'profesor' && typeof renderizarConsolidadoDia === 'function') {
+                    renderizarConsolidadoDia();
                 }
             } catch (e) {
                 console.warn('No se pudieron cargar las salas de consulta online:', e?.message || e);
@@ -37516,6 +37520,7 @@
                     const pAvatar = renderTeacherAvatarHtml(profesionalFoto, b.profesional, null);
                     const fechaLarga = formatDisplayLongDate(b.fecha);
 
+                    const onlineRoom = window.__onlineRoomsByClaseId?.get(Number(b.id)) || null;
                     const row = document.createElement('div');
                     row.className = `inicio-booking-card inicio-booking-${b.tipo}`;
 
@@ -37538,6 +37543,7 @@
                                 <span>${escapeHtml(b.profesional)}</span>
                             </div>
                             <span class="inicio-booking-status"><i class="ph-fill ph-check-circle"></i> ${escapeHtml(profileT('profile_confirmed', 'Confirmada'))}</span>
+                            ${onlineRoom ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-800 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md"><i class="ph-bold ph-video-camera"></i> Online</span>` : ''}
                             ${(() => {
                                 const m = obtenerDatosSesionMultiple(b);
                                 if (!m.esMultiple) return '';
@@ -37549,9 +37555,12 @@
                     </div>
                 </div>
 
-                <button ${cancelAction} class="inicio-booking-cancel">
-                    <i class="ph-bold ph-x"></i> ${escapeHtml(profileT('profile_cancel_booking', 'Cancelar reserva'))}
-                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                    ${onlineRoom ? `<button type="button" onclick="abrirSalaConsultaOnline('${escapeHtml(onlineRoom.room_id)}')" ${onlineRoom.can_join_now ? '' : 'disabled'} class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 disabled:opacity-50 text-white text-xs font-bold shadow-xs transition cursor-pointer"><i class="ph-bold ph-video-camera"></i> Entrar a videoconsulta</button>` : ''}
+                    <button ${cancelAction} class="inicio-booking-cancel">
+                        <i class="ph-bold ph-x"></i> ${escapeHtml(profileT('profile_cancel_booking', 'Cancelar reserva'))}
+                    </button>
+                </div>
             `;
                     list.appendChild(row);
                 });
@@ -37691,6 +37700,7 @@
                     const pAvatar = renderTeacherAvatarHtml(profesionalFoto, b.profesional, null);
                     const fechaLarga = formatDisplayLongDate(b.fecha);
 
+                    const onlineRoom = window.__onlineRoomsByClaseId?.get(Number(b.id)) || null;
                     const row = document.createElement('div');
                     row.className = `inicio-booking-card inicio-booking-${b.tipo}`;
 
@@ -37713,6 +37723,7 @@
                                 <span>${escapeHtml(b.profesional)}</span>
                             </div>
                             <span class="inicio-booking-status"><i class="ph-fill ph-check-circle"></i> ${escapeHtml(profileT('profile_confirmed', 'Confirmada'))}</span>
+                            ${onlineRoom ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-800 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md"><i class="ph-bold ph-video-camera"></i> Online</span>` : ''}
                             ${(() => {
                                 const m = obtenerDatosSesionMultiple(b);
                                 if (!m.esMultiple) return '';
@@ -37724,9 +37735,12 @@
                     </div>
                 </div>
 
-                <button ${cancelAction} class="inicio-booking-cancel">
-                    <i class="ph-bold ph-x"></i> ${escapeHtml(profileT('profile_cancel_booking', 'Cancelar reserva'))}
-                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                    ${onlineRoom ? `<button type="button" onclick="abrirSalaConsultaOnline('${escapeHtml(onlineRoom.room_id)}')" ${onlineRoom.can_join_now ? '' : 'disabled'} class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 disabled:opacity-50 text-white text-xs font-bold shadow-xs transition cursor-pointer"><i class="ph-bold ph-video-camera"></i> Entrar a videoconsulta</button>` : ''}
+                    <button ${cancelAction} class="inicio-booking-cancel">
+                        <i class="ph-bold ph-x"></i> ${escapeHtml(profileT('profile_cancel_booking', 'Cancelar reserva'))}
+                    </button>
+                </div>
             `;
                     grid.appendChild(row);
                 });
@@ -44341,7 +44355,7 @@
     </div>
 
     <!-- Modal Fullscreen: Sala Privada de Consulta Online (WebRTC Nativo GEN Yoga + Adaptadores) -->
-    <div id="modal-consulta-online-room" class="hidden fixed inset-0 z-[9999] bg-cocoa flex flex-col">
+    <div id="modal-consulta-online-room" style="z-index: 200000;" class="hidden fixed inset-0 bg-cocoa flex flex-col">
         <div class="px-4 py-3 bg-cocoa text-white border-b border-white/15 flex items-center justify-between gap-3 shrink-0">
             <div class="flex items-center gap-2.5 min-w-0">
                 <span id="co-room-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>

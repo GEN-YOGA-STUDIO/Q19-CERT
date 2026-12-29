@@ -3254,7 +3254,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <div id="gy-cert-banner" role="note">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.14.2</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#D27D60;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.14.3</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </div>
     <a href="#auth-container" style="position:absolute;left:-9999px;top:auto;width:44px;height:44px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -7237,7 +7237,7 @@
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_legal">Aviso Legal</a> • <a
                                 href="politica-privacidad.html"
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_privacy">Política de Privacidad</a></span>
-                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.14.2 | &copy; 2026 Gen Yoga</span>
+                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.14.3 | &copy; 2026 Gen Yoga</span>
                     </div>
                 </div>
             </footer>
@@ -9361,6 +9361,10 @@
         }
 
         window.CATALOGO_STRIPE_PRODUCTOS_ESTATICO = {
+            'prod_Vts9KMrFDWhFgD': { name: 'Consulta Online', precio: '45,00 €', unit_amount: 4500 },
+            'prod_VtmTUQ2HggJtTf': { name: 'Bono Consulta Online (1 sesión)', precio: '60,00 €', unit_amount: 6000 },
+            'prod_VtmTpEnOWv6RAw': { name: 'Bono 3 Consultas Online', precio: '165,00 €', unit_amount: 16500 },
+            'prod_VtmTitP2x9AUb6': { name: 'Bono 5 Consultas Online', precio: '260,00 €', unit_amount: 26000 },
             'prod_VDmmlmsGGhMebt': { name: 'Sesión Grupal Miriam (Grupo Terapéutico / Autoayuda)', precio: '30,00 €', unit_amount: 3000 },
             'prod_VDY8mI9bZ3SQeb': { name: 'Taller con descuento', precio: '25,00 €', unit_amount: 2500 },
             'prod_V9eGZTzwCNJ55q': { name: 'Clase suelta PROMOCIÓN 50%', precio: '7,50 €', unit_amount: 750 },
@@ -9394,6 +9398,10 @@
             'silvia_ayurveda_sig': { name: 'Consulta de Ayurveda sucesiva (Silvia)', precio: '60,00 €' },
             'silvia_ayurveda_bono3': { name: 'Bono Salud Integrativa (3 consultas)', precio: '170,00 €' },
             'silvia_ayurveda_bono6': { name: 'Bono Salud Integrativa (6 consultas)', precio: '280,00 €' },
+            'consulta_online': { name: 'Consulta Online', precio: '45,00 €', unit_amount: 4500 },
+            'bono_consulta_online_1': { name: 'Bono Consulta Online (1 sesión)', precio: '60,00 €', unit_amount: 6000 },
+            'bono_consulta_online_3': { name: 'Bono 3 Consultas Online', precio: '165,00 €', unit_amount: 16500 },
+            'bono_consulta_online_5': { name: 'Bono 5 Consultas Online', precio: '260,00 €', unit_amount: 26000 },
             'taller_35': { name: 'Taller GEN Yoga', precio: '35,00 €' },
             'taller_25': { name: 'Taller con descuento', precio: '25,00 €' },
             'taller_intro_power_vinyasa': { name: 'Taller: Introducción a Power Vinyasa', precio: '25,00 €' },
@@ -9486,6 +9494,10 @@
                     'silvia_ayurveda_sig': 'Consulta de Ayurveda (seguimiento) · 60 €',
                     'silvia_ayurveda_bono3': 'Bono Salud Integrativa (3 sesiones) · 170 €',
                     'silvia_ayurveda_bono6': 'Bono Salud Integrativa (6 sesiones) · 280 €',
+                    'consulta_online': 'Consulta Online · 45 €',
+                    'bono_consulta_online_1': 'Bono Consulta Online (1 sesión) · 60 €',
+                    'bono_consulta_online_3': 'Bono 3 Consultas Online · 165 €',
+                    'bono_consulta_online_5': 'Bono 5 Consultas Online · 260 €',
                     'consulta_gratis': 'Sesión Introductoria Gratuita (0 €)',
                     'gratuita': 'Sesión Introductoria Gratuita (0 €)'
                 };
@@ -21657,13 +21669,13 @@
         }
         window.mostrarConsultaOnlineProximamente = mostrarConsultaOnlineProximamente;
 
-        async function comprarBonoConsultaOnline(lookupKey = 'bono_consulta_online_1', ev = null) {
+        async function comprarBonoConsultaOnline(lookupKey = 'consulta_online', ev = null) {
             if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
             if (!window.__consultasOnlineEnabled) {
                 return mostrarConsultaOnlineProximamente();
             }
-            const allowedKeys = new Set(['bono_consulta_online_1', 'bono_consulta_online_3', 'bono_consulta_online_5']);
-            const safeKey = allowedKeys.has(String(lookupKey || '')) ? String(lookupKey) : 'bono_consulta_online_1';
+            const allowedKeys = new Set(['consulta_online', 'bono_consulta_online_1', 'bono_consulta_online_3', 'bono_consulta_online_5']);
+            const safeKey = allowedKeys.has(String(lookupKey || '')) ? String(lookupKey) : 'consulta_online';
             return iniciarCheckoutConsultaStripe(safeKey);
         }
         window.comprarBonoConsultaOnline = comprarBonoConsultaOnline;
@@ -21674,16 +21686,14 @@
                 return mostrarConsultaOnlineProximamente();
             }
             if (!currentUser?.id) {
-                return Swal.fire(profileT('profile_sign_in', 'Inicia sesión'), 'Debes iniciar sesión para adquirir bonos de consulta online.', 'warning');
+                return Swal.fire(profileT('profile_sign_in', 'Inicia sesión'), 'Debes iniciar sesión para adquirir tu consulta online.', 'warning');
             }
             const packs = [
-                { key: 'bono_consulta_online_1', title: 'Bono 1 Consulta Online', price: '60 €', desc: '1 sesión individual por videollamada privada cifrada (60 min)' },
-                { key: 'bono_consulta_online_3', title: 'Bono 3 Consultas Online', price: '165 €', desc: '3 sesiones individuales online (55 €/sesión · ahorra 15 €)' },
-                { key: 'bono_consulta_online_5', title: 'Bono 5 Consultas Online', price: '260 €', desc: '5 sesiones individuales online (52 €/sesión · ahorra 40 €)' }
+                { key: 'consulta_online', title: 'Consulta Online', price: '45 €', desc: '1 sesión individual por videollamada privada cifrada dentro de GEN Yoga (60 min)' }
             ];
             const html = `
                 <div class="text-left space-y-2.5 mt-2">
-                    <p class="text-xs text-gray-600 mb-3">Elige tu bono de consulta online. Una vez adquirido, podrás reservar cualquier hueco online disponible desde tu perfil.</p>
+                    <p class="text-xs text-gray-600 mb-3">Adquiere tu Consulta Online. Una vez completado el pago, podrás reservar cualquier hueco online disponible desde tu perfil.</p>
                     ${packs.map(p => `
                         <button type="button" onclick="Swal.close(); comprarBonoConsultaOnline('${p.key}')"
                             class="w-full p-3.5 rounded-2xl border border-indigo-200 bg-indigo-50/50 hover:bg-indigo-100/70 transition flex items-center justify-between gap-3 text-left cursor-pointer">
@@ -21696,7 +21706,7 @@
                     `).join('')}
                 </div>`;
             return Swal.fire({
-                title: 'Bonos de Consulta Online',
+                title: 'Consulta Online',
                 html,
                 showConfirmButton: false,
                 showCancelButton: true,
@@ -31142,6 +31152,7 @@
                                                 <option value="nutricion">Nutrición / PNI</option>
                                                 <option value="ayurveda">Ayurveda</option>
                                                 <option value="reiki">Reiki</option>
+                                                <option value="consulta_online">Consulta Online</option>
                                             </select>
                                         </div>
                                         <div>
@@ -31503,7 +31514,9 @@
 
                     listContainer.innerHTML = filtered.map(t => {
                         const tipoId = safePositiveInteger(t.id) || 0;
-                        const esp = (t.especialidad && t.especialidad !== 'yoga') ? t.especialidad.toUpperCase() : '';
+                        const esp = (t.especialidad && t.especialidad !== 'yoga')
+                            ? (t.especialidad === 'consulta_online' ? 'CONSULTA ONLINE' : t.especialidad.toUpperCase())
+                            : '';
                         
                         // Icono y distintivo según categoría
                         let catBadge = '';
@@ -31522,6 +31535,10 @@
                             catBadge = `<span class="text-[9px] font-black tracking-wide text-purple-800 bg-purple-50 px-2 py-0.5 rounded border border-purple-200 uppercase inline-flex items-center gap-1"><i class="ph-bold ph-users text-purple-600"></i> CONSULTA EN GRUPO</span>`;
                             iconClass = 'ph-users text-purple-600';
                             iconBg = 'bg-purple-50 text-purple-600 border border-purple-200';
+                        } else if (t.categoria === 'consulta' && t.especialidad === 'consulta_online') {
+                            catBadge = `<span class="text-[9px] font-black tracking-wide text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200 uppercase inline-flex items-center gap-1"><i class="ph-bold ph-video-camera text-indigo-600"></i> CONSULTA ONLINE</span>`;
+                            iconClass = 'ph-video-camera text-indigo-600';
+                            iconBg = 'bg-indigo-50 text-indigo-600 border border-indigo-200';
                         } else if (t.categoria === 'consulta') {
                             catBadge = `<span class="text-[9px] font-black tracking-wide text-teal-800 bg-teal-50 px-2 py-0.5 rounded border border-teal-200 uppercase inline-flex items-center gap-1"><i class="ph-bold ph-user text-teal-600"></i> CONSULTA INDIVIDUAL</span>`;
                             iconClass = 'ph-user text-teal-600';
@@ -40543,8 +40560,12 @@
                 console.warn('Error consultando tabla stripe_productos:', dbEx);
             }
 
-            // Nivel 3: Catálogo verificado con los 20 productos reales existentes en Stripe
+            // Nivel 3: Catálogo verificado con los productos reales existentes en Stripe
             window.stripeProductsCache = [
+                { id: 'prod_Vts9KMrFDWhFgD', name: 'Consulta Online', formatted_price: '45,00 €', unit_amount: 4500, active: true, price_id: 'price_1Us4PJC3eulgiYPcZozvGZ3y', price: { id: 'price_1Us4PJC3eulgiYPcZozvGZ3y', unit_amount: 4500, formatted: '45,00 €' } },
+                { id: 'prod_VtmTUQ2HggJtTf', name: 'Bono Consulta Online (1 sesión)', formatted_price: '60,00 €', unit_amount: 6000, active: true, price_id: 'price_1UryubC3eulgiYPckcDKlQhk', price: { id: 'price_1UryubC3eulgiYPckcDKlQhk', unit_amount: 6000, formatted: '60,00 €' } },
+                { id: 'prod_VtmTpEnOWv6RAw', name: 'Bono 3 Consultas Online', formatted_price: '165,00 €', unit_amount: 16500, active: true, price_id: 'price_1UryucC3eulgiYPcnW6oYW1R', price: { id: 'price_1UryucC3eulgiYPcnW6oYW1R', unit_amount: 16500, formatted: '165,00 €' } },
+                { id: 'prod_VtmTitP2x9AUb6', name: 'Bono 5 Consultas Online', formatted_price: '260,00 €', unit_amount: 26000, active: true, price_id: 'price_1UryudC3eulgiYPc8dFVy61S', price: { id: 'price_1UryudC3eulgiYPc8dFVy61S', unit_amount: 26000, formatted: '260,00 €' } },
                 { id: 'prod_VDmmlmsGGhMebt', name: 'Sesión Grupal Miriam (Grupo Terapéutico / Autoayuda)', formatted_price: '30,00 €', unit_amount: 3000, active: true, price: { unit_amount: 3000, formatted: '30,00 €' } },
                 { id: 'prod_VDY8mI9bZ3SQeb', name: 'Taller con descuento', formatted_price: '25,00 €', unit_amount: 2500, active: true, price: { unit_amount: 2500, formatted: '25,00 €' } },
                 { id: 'prod_V9eGZTzwCNJ55q', name: 'Clase suelta PROMOCION 50%', formatted_price: '7,50 €', unit_amount: 750, active: true, price: { unit_amount: 750, formatted: '7,50 €' } },
@@ -40578,10 +40599,16 @@
             if (!select) return;
             const prevVal = select.value;
             select.innerHTML = '';
-            const tipoNormalizado = (tipo === 'reiki') ? 'reiki' : ((tipo === 'ayurveda') ? 'ayurveda' : (tipo === 'nutricion' ? 'nutricion' : 'psicologia'));
+            const tipoNormalizado = (tipo === 'consulta_online') ? 'consulta_online' : ((tipo === 'reiki') ? 'reiki' : ((tipo === 'ayurveda') ? 'ayurveda' : (tipo === 'nutricion' ? 'nutricion' : 'psicologia')));
 
             let baseOptions = '';
-            if (tipoNormalizado === 'reiki') {
+            if (tipoNormalizado === 'consulta_online') {
+                baseOptions = `
+                    <optgroup label="Consulta Online (Stripe)">
+                        <option value="prod_Vts9KMrFDWhFgD" selected>Consulta Online — 45,00 € (prod_Vts9KMrFDWhFgD)</option>
+                    </optgroup>
+                `;
+            } else if (tipoNormalizado === 'reiki') {
                 baseOptions = `
                     <optgroup label="Consultas Reiki">
                         <option value="" selected>Sin producto Stripe ni precio (pendiente)</option>
@@ -40724,10 +40751,17 @@
             // Actualizar título modal según especialidad
             const title = document.getElementById('modal-consulta-title');
             if (title) {
-                if (especialidad === 'reiki') title.textContent = 'Nueva Consulta de Reiki';
+                if (especialidad === 'consulta_online') title.textContent = 'Nueva Consulta Online';
+                else if (especialidad === 'reiki') title.textContent = 'Nueva Consulta de Reiki';
                 else if (especialidad === 'ayurveda') title.textContent = 'Nueva Consulta de Ayurveda';
                 else if (especialidad === 'nutricion') title.textContent = 'Nueva Consulta de Nutrición / PNI';
                 else title.textContent = 'Nueva Consulta de Psicología';
+            }
+
+            // Sincronizar modalidad al cambiar el tipo de consulta
+            const modSel = document.getElementById('consulta-modalidad-consulta');
+            if (modSel) {
+                modSel.value = (especialidad === 'consulta_online') ? 'online' : 'presencial';
             }
 
             // Filtrar profesores asignables según especialidad
@@ -40741,7 +40775,7 @@
                 return;
             }
 
-            const tipoNormalizado = (tipo === 'reiki') ? 'reiki' : ((tipo === 'ayurveda') ? 'ayurveda' : (tipo === 'nutricion' ? 'nutricion' : 'psicologia'));
+            const tipoNormalizado = (tipo === 'consulta_online') ? 'consulta_online' : ((tipo === 'reiki') ? 'reiki' : ((tipo === 'ayurveda') ? 'ayurveda' : (tipo === 'nutricion' ? 'nutricion' : 'psicologia')));
             if (!isAdmin && esTrabajador()) {
                 const emailActual = (currentUser?.email || '').toLowerCase();
                 const tieneProfesionalVinculado = allProfesionalesCache.some(
@@ -40998,11 +41032,21 @@
                 didOpen: () => Swal.showLoading()
             });
 
-            const tipoClaseInsert = tipoEspecialidad === 'reiki'
-                ? 'reiki'
-                : (tipoEspecialidad === 'nutricion' ? 'nutricion' : (tipoEspecialidad === 'ayurveda' ? 'ayurveda' : 'psicologia'));
-            const modalidadConsultaSel = isAdmin ? (document.getElementById('consulta-modalidad-consulta')?.value || 'presencial') : 'presencial';
-            const modalidadConsultaInsert = ['presencial', 'online', 'ambas'].includes(modalidadConsultaSel) ? modalidadConsultaSel : 'presencial';
+            let tipoClaseInsert;
+            if (tipoEspecialidad === 'consulta_online') {
+                const profSel = (allProfesionalesCache || []).find(p => String(p.id) === String(profesorId));
+                const profEsp = `${profSel?.especialidad || ''} ${profSel?.nombre || ''}`.toLowerCase();
+                const esNutriProf = (profEsp.includes('nutri') || profEsp.includes('ayurved') || profEsp.includes('silvia') || profEsp.includes('isabel') || profEsp.includes('pni')) && !profEsp.includes('miriam');
+                tipoClaseInsert = esNutriProf ? 'nutricion' : 'psicologia';
+            } else {
+                tipoClaseInsert = tipoEspecialidad === 'reiki'
+                    ? 'reiki'
+                    : (tipoEspecialidad === 'nutricion' ? 'nutricion' : (tipoEspecialidad === 'ayurveda' ? 'ayurveda' : 'psicologia'));
+            }
+            const modalidadConsultaSel = isAdmin ? (document.getElementById('consulta-modalidad-consulta')?.value || (tipoEspecialidad === 'consulta_online' ? 'online' : 'presencial')) : (tipoEspecialidad === 'consulta_online' ? 'online' : 'presencial');
+            const modalidadConsultaInsert = tipoEspecialidad === 'consulta_online'
+                ? (modalidadConsultaSel === 'ambas' ? 'ambas' : 'online')
+                : (['presencial', 'online', 'ambas'].includes(modalidadConsultaSel) ? modalidadConsultaSel : 'presencial');
 
             const inserts = [];
             if (multipleEnabled) {

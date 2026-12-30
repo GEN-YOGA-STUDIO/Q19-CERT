@@ -2756,7 +2756,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.9</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.10</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </aside>
     <a href="#web-marketing-view" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[99999] focus:bg-white focus:text-cocoa focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg focus:outline-2 focus:outline-cocoa" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -2951,7 +2951,7 @@
                             Política de privacidad
                         </a>
                     </div>
-                    <span id="app-version-label-mobile" class="opacity-90 text-[12px]">v19.15.9 | &copy; 2026 Gen Yoga</span>
+                    <span id="app-version-label-mobile" class="opacity-90 text-[12px]">v19.15.10 | &copy; 2026 Gen Yoga</span>
                 </div>
             </div>
         </div>
@@ -3051,7 +3051,7 @@
                             class="hover:text-sand transition underline decoration-transparent hover:decoration-sand inline-flex items-center py-2 min-h-[44px]"
                             data-i18n="footer_privacy">Política de privacidad</a>
                     </div>
-                    <span id="app-version-label" class="opacity-90 text-[12px]">v19.15.9 | &copy; 2026 Gen Yoga</span>
+                    <span id="app-version-label" class="opacity-90 text-[12px]">v19.15.10 | &copy; 2026 Gen Yoga</span>
                 </div>
             </div>
         </footer>
@@ -7324,25 +7324,32 @@
             try { const m = localStorage.getItem('gy-consulta-modo'); if (m === 'online' || m === 'presencial') gyConsultaModo = m; } catch (_) {}
 
             function gyOnlineTexto(c) {
-                return String((c && c.titulo) || '') + ' ' + String((c && c.descripcion) || '');
+                const tags = Array.isArray(c && c.etiquetas) ? c.etiquetas.join(' ') : '';
+                return String((c && c.titulo) || '') + ' ' + String((c && c.descripcion) || '') + ' ' + tags;
             }
             function gyOnlineEstilo(c) {
+                const cat = String((c && c.categoria) || '').trim().toLowerCase();
+                if (cat && cat !== 'yoga') return cat;
                 const t = gyOnlineTexto(c).toLowerCase();
                 if (/pilates|core/.test(t)) return 'pilates';
+                if (/medita|pranayama|respirac/.test(t)) return 'meditacion';
                 if (/yin|restaur|nidra|calma|relaj/.test(t)) return 'calma';
                 if (/vinyasa|power|flow|ashtanga|dinámic|dinamic/.test(t)) return 'vinyasa';
                 if (/hatha|suave|alinea|adaptado/.test(t)) return 'hatha';
                 return 'yoga';
             }
             function gyOnlineColeccionesDe(c) {
+                const explicitas = Array.isArray(c && c.etiquetas)
+                    ? c.etiquetas.map((x) => String(x || '').trim().toLowerCase()).filter(Boolean)
+                    : [];
                 const t = gyOnlineTexto(c).toLowerCase();
-                const tags = [];
+                const tags = [...explicitas];
                 if (/principiant|empezar|iniciación|iniciacion|suave|adaptado/.test(t)) tags.push('empezar');
                 if (/espalda|columna|postura|cuello/.test(t)) tags.push('espalda');
                 if (/energía|energia|power|vinyasa|dinámic|dinamic|mañana|manana|activ/.test(t)) tags.push('energia');
                 if (/relaj|yin|restaur|nidra|sueño|sueno|calma|medita/.test(t)) tags.push('relax');
                 if (/fuerza|pilates|core|abdomen|tono|piernas/.test(t)) tags.push('fuerza');
-                return tags;
+                return [...new Set(tags)];
             }
             function gyOnlineFavs() {
                 try { const v = JSON.parse(localStorage.getItem('gyonline-favoritas-v1') || '[]'); return Array.isArray(v) ? v.map(String) : []; }
@@ -7511,11 +7518,11 @@
                 try {
                     const { data, error } = await nativeSupa
                         .from('clases_online')
-                        .select('id, titulo, descripcion, origen, youtube_id, storage_path, imagen_url, profesor_nombre, fecha_clase, duracion_minutos, orientacion, orden, created_at')
+                        .select('id, titulo, descripcion, origen, youtube_id, storage_path, imagen_url, profesor_nombre, fecha_clase, duracion_minutos, orientacion, categoria, nivel, etiquetas, orden, created_at')
                         .eq('activo', true)
-                        .order('fecha_clase', { ascending: false })
                         .order('orden', { ascending: false })
-                        .limit(60);
+                        .order('fecha_clase', { ascending: false, nullsFirst: false })
+                        .limit(80);
                     if (error) throw error;
                     clasesOnlineCache = data || [];
                 } catch (e) {
@@ -7618,8 +7625,12 @@
                         ? new Date(c.fecha_clase).toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: '2-digit', month: 'short', timeZone: 'Europe/Madrid' })
                         : '';
                     const dur = c.duracion_minutos ? `${c.duracion_minutos} ${nTr('onlineMinSuffix')}` : '';
-                    const meta = [fecha, dur, c.profesor_nombre].filter(Boolean).join(' · ');
-                    const estiloKey = { vinyasa: 'onlineStyleVinyasa', hatha: 'onlineStyleHatha', pilates: 'onlineStylePilates', calma: 'onlineStyleCalma' }[gyOnlineEstilo(c)];
+                    const nivelMap = { iniciacion: 'Iniciación', intermedio: 'Intermedio', avanzado: 'Avanzado' };
+                    const nivelTxt = nivelMap[String(c.nivel || '').toLowerCase()] || '';
+                    const meta = [fecha, dur, c.profesor_nombre, nivelTxt].filter(Boolean).join(' · ');
+                    const estiloActual = gyOnlineEstilo(c);
+                    const estiloKey = { vinyasa: 'onlineStyleVinyasa', hatha: 'onlineStyleHatha', pilates: 'onlineStylePilates', calma: 'onlineStyleCalma' }[estiloActual];
+                    const estiloExtraLabel = { meditacion: 'Meditación', taller: 'Taller' }[estiloActual] || '';
                     const esFav = favs.includes(claseId);
                     const progClase = progreso[claseId];
                     const pct = (progClase && progClase.dur) ? Math.min(100, Math.round((progClase.seg / progClase.dur) * 100)) : 0;
@@ -7636,7 +7647,7 @@
                             ${c.descripcion ? `<p>${escapeHtmlNat(c.descripcion)}</p>` : ''}
                             ${pct > 2 ? `<div style="height:6px;border-radius:99px;background:rgba(31,58,95,.15);margin:8px 0 2px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#1f3a5f"></div></div>` : ''}
                             <div class="foot">
-                                <span>${vertical ? nTr('onlineVerticalTag') : (estiloKey ? nTr(estiloKey) : '&nbsp;')}</span>
+                                <span>${vertical ? nTr('onlineVerticalTag') : (estiloKey ? nTr(estiloKey) : (estiloExtraLabel || '&nbsp;'))}</span>
                                 <button type="button" class="ami-bookbtn" style="background:#1f3a5f" onclick="abrirReproductorOnline('${escapeHtmlNat(claseId)}','${sufijo}')">▶ ${nTr('onlineWatchBtn')}</button>
                             </div>
                             <div id="online-player-${escapeHtmlNat(claseId)}${sufijo}" class="gy-player-slot hidden"
@@ -7677,6 +7688,8 @@
                     ['hatha', nTr('onlineStyleHatha')],
                     ['pilates', nTr('onlineStylePilates')],
                     ['calma', nTr('onlineStyleCalma')],
+                    ['meditacion', 'Meditación'],
+                    ['taller', 'Taller'],
                 ].filter(([k]) => k === 'all' || estilosPresentes.includes(k))
                  .map(([k, label]) => `<button type="button" style="${chipStyle(gyOnlineFiltro.estilo === k)}" onclick="gyOnlineSetFiltro('estilo','${k}')">${label}</button>`).join('');
                 const durChips = [

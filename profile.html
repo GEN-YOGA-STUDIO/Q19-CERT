@@ -3254,7 +3254,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.1</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.2</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </aside>
     <a href="#auth-container" style="position:absolute;left:-9999px;top:auto;width:44px;height:44px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -7502,7 +7502,7 @@
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_legal">Aviso Legal</a> • <a
                                 href="politica-privacidad.html"
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_privacy">Política de Privacidad</a></span>
-                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.1 | &copy; 2026 Gen Yoga</span>
+                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.2 | &copy; 2026 Gen Yoga</span>
                     </div>
                 </div>
             </footer>
@@ -37641,11 +37641,14 @@
                 return Swal.fire(profileT('profile_sign_in', 'Inicia sesión'), profileT('profile_consult_signin_buy_book', 'Debes iniciar sesión para comprar y reservar.'), 'warning');
             }
 
+            // Consultas Online: nunca permitir compra en producción mientras no estén activadas públicamente
             const cache = tipo === 'psicologia' ? allPsicologiaCache : allNutricionCache;
-            const clase = (typeof claseOrId === 'object' && claseOrId) ? claseOrId : cache.find(c => String(c.id) === String(claseOrId));
+            let clase = (typeof claseOrId === 'object' && claseOrId) ? claseOrId : (cache || []).find(c => String(c.id) === String(claseOrId));
+            if (!clase && typeof claseOrId !== 'object' && Array.isArray(allPsicologiaCache)) {
+                clase = allPsicologiaCache.find(c => String(c.id) === String(claseOrId));
+            }
             if (!clase) return;
 
-            // Consultas Online: nunca permitir compra en producción mientras no estén activadas públicamente
             if (clase.modalidad_consulta === 'online') {
                 if (!window.__consultasOnlineEnabled) {
                     return mostrarConsultaOnlineProximamente();
@@ -37906,27 +37909,38 @@
             const { data: rawClases, error: errClases } =
                 await client.from('clases')
                     .select('*, profesionales(*)')
-                    .or('tipo_clase.eq.psicologia,tipo_clase.eq.consulta_grupal')
+                    .or('tipo_clase.eq.psicologia,tipo_clase.eq.consulta_grupal,modalidad_consulta.eq.online,modalidad_consulta.eq.ambas')
                     .gte('fecha_inicio', startQuery.toISOString())
                     .lte('fecha_inicio', endOfMonth.toISOString())
                     .order('fecha_inicio');
 
             if (miToken !== cargasPsicologiaToken) return; // carga superada por otra más reciente
 
-            const dbClases = (rawClases || []).filter(esHorarioValidoConsulta);
+            const dbClases = (rawClases || []).filter(c => c.activa !== false && esHorarioValidoConsulta(c));
 
             if (dbClases.length > 0) {
-                const dbClaseIds = dbClases.map(c => c.id);
-                let resQuery = client.from('reservas_psicologia')
-                    .select('*')
-                    .eq('estado', 'confirmada')
-                    .in('clase_id', dbClaseIds);
-                if (!isAdmin && currentUser?.id) {
-                    resQuery = resQuery.eq('user_id', currentUser.id);
+                const dbClaseIdsPsico = dbClases.filter(c => normalizarTipoClase(c.tipo_clase) !== 'nutricion').map(c => c.id);
+                const dbClaseIdsNutri = dbClases.filter(c => normalizarTipoClase(c.tipo_clase) === 'nutricion').map(c => c.id);
+                const resQueries = [];
+                if (dbClaseIdsPsico.length > 0) {
+                    let qPsico = client.from('reservas_psicologia')
+                        .select('*')
+                        .eq('estado', 'confirmada')
+                        .in('clase_id', dbClaseIdsPsico);
+                    if (!isAdmin && currentUser?.id) qPsico = qPsico.eq('user_id', currentUser.id);
+                    resQueries.push(qPsico);
                 }
-                const { data: reservasRaw } = await resQuery;
+                if (dbClaseIdsNutri.length > 0) {
+                    let qNutri = client.from('reservas_nutricion')
+                        .select('*')
+                        .eq('estado', 'confirmada')
+                        .in('clase_id', dbClaseIdsNutri);
+                    if (!isAdmin && currentUser?.id) qNutri = qNutri.eq('user_id', currentUser.id);
+                    resQueries.push(qNutri);
+                }
+                const resResults = await Promise.all(resQueries);
                 if (miToken !== cargasPsicologiaToken) return; // carga superada por otra más reciente
-                const reservasConfirmadas = reservasRaw || [];
+                const reservasConfirmadas = resResults.flatMap(r => r?.data || []);
 
                 const perfilesMap = {};
                 if (window.allUsersCache && window.allUsersCache.length > 0) {
@@ -37959,7 +37973,7 @@
                         : confirmadas.length;
                     c.miReserva = (currentUser && confirmadas.find(r => r.user_id === currentUser.id)) || null;
                     if (!c.miReserva && userBookingsCache && userBookingsCache.length > 0) {
-                        const found = userBookingsCache.find(b => b.tipo === 'psicologia' && String(b.id) === String(c.id));
+                        const found = userBookingsCache.find(b => (b.tipo === 'psicologia' || b.tipo === 'nutricion') && String(b.id) === String(c.id));
                         if (found) {
                             c.miReserva = { id: found.reservaId, user_id: currentUser?.id, clase_id: c.id, estado: 'confirmada' };
                             c.ocupadas = Math.max(c.ocupadas, 1);
@@ -37974,9 +37988,12 @@
                 });
             }
 
-            // Asegurar que cualquier reserva de psicología confirmada del usuario esté en dbClases
+            // Asegurar que cualquier reserva de psicología (o consulta online de nutrición) confirmada del usuario esté en dbClases
             if (userBookingsCache && userBookingsCache.length > 0) {
-                userBookingsCache.filter(b => b.tipo === 'psicologia').forEach(b => {
+                userBookingsCache.filter(b =>
+                    b.tipo === 'psicologia' ||
+                    (b.tipo === 'nutricion' && (b.modalidad === 'online' || window.__onlineRoomsByClaseId?.has(Number(b.id))))
+                ).forEach(b => {
                     const exists = dbClases.some(c => String(c.id) === String(b.id));
                     if (!exists) {
                         const bDate = b.fecha instanceof Date ? b.fecha : new Date(b.fecha);
@@ -37985,7 +38002,8 @@
                                 id: b.id,
                                 nombre: b.nombre,
                                 fecha_inicio: b.fecha instanceof Date ? b.fecha.toISOString() : b.fecha,
-                                tipo_clase: 'psicologia',
+                                tipo_clase: b.tipo || 'psicologia',
+                                modalidad_consulta: b.modalidad === 'online' || window.__onlineRoomsByClaseId?.has(Number(b.id)) ? 'online' : 'presencial',
                                 duracion_minutos: 60,
                                 capacidad_max: 1,
                                 ocupadas: 1,
@@ -38056,8 +38074,9 @@
                 clasesAMostrar = clasesAMostrar.filter(esClaseDelProfesionalActual);
             } else if (!isAdmin) {
                 clasesAMostrar = clasesAMostrar.filter(c => {
-                    const esMia = !!c.miReserva || (userBookingsCache || []).some(b => b.tipo === 'psicologia' && String(b.id) === String(c.id));
-                    return esMia || c.profesionales?.visible_publico !== false;
+                    const esMia = !!c.miReserva || (userBookingsCache || []).some(b => (b.tipo === 'psicologia' || b.tipo === 'nutricion') && String(b.id) === String(c.id));
+                    const esOnline = c.modalidad_consulta === 'online' || c.modalidad_consulta === 'ambas';
+                    return esMia || esOnline || c.profesionales?.visible_publico !== false;
                 });
             }
 
@@ -38258,6 +38277,7 @@
                 grupos[dateKey].forEach(c => {
                     const hora = formatDisplayTime(c.fecha_inicio);
                     const rawId = c.id;
+                    const tipoClaseReal = (normalizarTipoClase(c.tipo_clase) === 'nutricion') ? 'nutricion' : 'psicologia';
                     const reservaId = safePositiveInteger(c.miReserva?.id) || 0;
                     const llena = c.ocupadas >= c.capacidad_max;
                     const reservada = !!c.miReserva;
@@ -38279,7 +38299,7 @@
                                     <i class="ph-bold ph-users"></i> ${ocupadasCount} / ${c.capacidad_max} plazas
                                 </span>
                                 ${!llena ? `
-                                <button onclick="abrirModalAsignarPlazaAdmin('psicologia', ${inlineJsString(rawId)})" class="bg-[#3B82F6] hover:bg-blue-600 text-white text-[11px] font-bold px-3.5 py-1.5 rounded-full shadow-md hover:shadow-lg transition active:scale-95 flex items-center gap-1">
+                                <button onclick="abrirModalAsignarPlazaAdmin('${tipoClaseReal}', ${inlineJsString(rawId)})" class="bg-[#3B82F6] hover:bg-blue-600 text-white text-[11px] font-bold px-3.5 py-1.5 rounded-full shadow-md hover:shadow-lg transition active:scale-95 flex items-center gap-1">
                                     <i class="ph-bold ph-user-plus"></i> ${escapeHtml(profileT('profile_assign', 'ASIGNAR'))}
                                 </button>` : ''}
                             </div>
@@ -38295,7 +38315,7 @@
                                 <span class="text-xs font-bold text-gray-700 bg-sand/20 border border-cocoa/10 px-3 py-1.5 rounded-xl flex items-center gap-1.5" title="${escapeHtml(pac.email || '')}">
                                     <i class="ph-bold ph-user text-blue-600"></i> ${escapeHtml(pacNombre)}
                                 </span>
-                                <button onclick="cancelarConsulta('psicologia', ${resId})" class="text-xs font-bold text-red-600 hover:text-red-700 border border-red-200 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-xl transition">
+                                <button onclick="cancelarConsulta('${tipoClaseReal}', ${resId})" class="text-xs font-bold text-red-600 hover:text-red-700 border border-red-200 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-xl transition">
                                     Cancelar Cita
                                 </button>
                             </div>
@@ -38303,7 +38323,7 @@
                         </div>`;
                         } else {
                             btnAction = `
-                        <button onclick="abrirModalAsignarPlazaAdmin('psicologia', ${inlineJsString(rawId)})" class="bg-[#3B82F6] hover:bg-blue-600 text-white text-[11px] font-bold px-5 py-2 rounded-full shadow-md hover:shadow-lg transition active:scale-95 flex items-center gap-1">
+                        <button onclick="abrirModalAsignarPlazaAdmin('${tipoClaseReal}', ${inlineJsString(rawId)})" class="bg-[#3B82F6] hover:bg-blue-600 text-white text-[11px] font-bold px-5 py-2 rounded-full shadow-md hover:shadow-lg transition active:scale-95 flex items-center gap-1">
                             <i class="ph-bold ph-user-plus"></i> ${escapeHtml(profileT('profile_assign', 'ASIGNAR'))}
                         </button>`;
                         }
@@ -38318,7 +38338,7 @@
                             <i class="ph-bold ph-video-camera text-base"></i> Entrar a consulta online
                         </button>` : ''}
                         <div class="flex flex-wrap items-center justify-end gap-2">
-                            <button onclick="cancelarConsulta('psicologia', ${reservaId})" class="group flex items-center gap-2 text-[11px] font-bold text-cocoa/40 hover:text-red-500 border border-cocoa/10 hover:border-red-200 bg-ivory px-4 py-2 rounded-full transition shadow-sm cursor-pointer">
+                            <button onclick="cancelarConsulta('${tipoClaseReal}', ${reservaId})" class="group flex items-center gap-2 text-[11px] font-bold text-cocoa/40 hover:text-red-500 border border-cocoa/10 hover:border-red-200 bg-ivory px-4 py-2 rounded-full transition shadow-sm cursor-pointer">
                                 <i class="ph-bold ph-x group-hover:scale-110 transition"></i> ${escapeHtml(profileT('profile_cancel', 'CANCELAR'))}
                             </button>
                         </div>
@@ -38338,7 +38358,7 @@
                         } else if (c.modalidad_consulta === 'online') {
                             if (userSaldoConsultasOnline >= 1) {
                                 btnAction = `
-                            <button onclick="reservarConsulta('psicologia', ${inlineJsString(rawId)})" class="bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-bold px-5 py-2 rounded-full shadow-md transition transform hover:shadow-lg active:scale-95 flex items-center gap-1.5 cursor-pointer">
+                            <button onclick="reservarConsulta('${tipoClaseReal}', ${inlineJsString(rawId)})" class="bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-bold px-5 py-2 rounded-full shadow-md transition transform hover:shadow-lg active:scale-95 flex items-center gap-1.5 cursor-pointer">
                                 <i class="ph-bold ph-video-camera text-xs"></i> RESERVAR ONLINE (BONO 0 €)
                             </button>`;
                             } else if (!window.__consultasOnlineEnabled) {
@@ -38354,20 +38374,20 @@
                             }
                         } else if (isFree) {
                             btnAction = `
-                        <button onclick="reservarConsulta('psicologia', ${inlineJsString(rawId)})" class="bg-gradient-to-r from-pink-500 to-rose-500 hover:shadow-lg hover:brightness-110 active:scale-95 text-white text-[11px] font-bold px-6 py-2 rounded-full shadow-md transition transform cursor-pointer">
+                        <button onclick="reservarConsulta('${tipoClaseReal}', ${inlineJsString(rawId)})" class="bg-gradient-to-r from-pink-500 to-rose-500 hover:shadow-lg hover:brightness-110 active:scale-95 text-white text-[11px] font-bold px-6 py-2 rounded-full shadow-md transition transform cursor-pointer">
                             <i class="ph-bold ph-gift"></i> ${escapeHtml(profileT('profile_book_free', 'RESERVAR GRATIS (0 €)'))}
                         </button>`;
                         } else {
                             const esGrupal = esClaseGrupalConsulta(c);
-                            const saldo = getSaldoConsultaActual('psicologia', esGrupal);
+                            const saldo = getSaldoConsultaActual(tipoClaseReal, esGrupal);
                             if (saldo >= 1) {
                                 btnAction = `
-                            <button onclick="reservarConsulta('psicologia', ${inlineJsString(rawId)})" class="${esGrupal ? 'bg-purple-600 hover:bg-purple-700' : 'bg-[#3B82F6] hover:bg-blue-600'} text-white text-[11px] font-bold px-5 py-2 rounded-full shadow-md transition transform hover:shadow-lg hover:brightness-110 active:scale-95 flex items-center gap-1.5 cursor-pointer">
+                            <button onclick="reservarConsulta('${tipoClaseReal}', ${inlineJsString(rawId)})" class="${esGrupal ? 'bg-purple-600 hover:bg-purple-700' : 'bg-[#3B82F6] hover:bg-blue-600'} text-white text-[11px] font-bold px-5 py-2 rounded-full shadow-md transition transform hover:shadow-lg hover:brightness-110 active:scale-95 flex items-center gap-1.5 cursor-pointer">
                                 <i class="ph-bold ph-calendar-check text-xs"></i> ${escapeHtml(profileT(esGrupal ? 'profile_book_group_balance' : 'profile_book_session_balance', esGrupal ? 'RESERVAR GRUPO (SALDO 0 €)' : 'RESERVAR CITA (SALDO 0 €)'))}
                             </button>`;
                             } else {
                                 btnAction = `
-                            <button onclick="abrirCompraYReservaConsulta('psicologia', ${inlineJsString(rawId)})" class="${esGrupal ? 'bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700' : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700'} text-white text-[11px] font-bold px-5 py-2 rounded-full shadow-md transition transform hover:shadow-lg hover:scale-105 active:scale-95 flex items-center gap-1.5 whitespace-nowrap">
+                            <button onclick="abrirCompraYReservaConsulta('${tipoClaseReal}', ${inlineJsString(rawId)})" class="${esGrupal ? 'bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700' : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700'} text-white text-[11px] font-bold px-5 py-2 rounded-full shadow-md transition transform hover:shadow-lg hover:scale-105 active:scale-95 flex items-center gap-1.5 whitespace-nowrap">
                                 <i class="ph-bold ph-calendar-plus"></i> ${escapeHtml(profileT('profile_buy_and_book', 'COMPRAR Y RESERVAR'))}
                             </button>`;
                             }
@@ -38375,7 +38395,7 @@
                     }
 
                     const esGrupal = esClaseGrupalConsulta(c);
-                    const adminTrash = (!isAdmin || c.isVirtual) ? '' : `<button onclick="borrarConsultaAdmin('psicologia', ${inlineJsString(rawId)})" class="admin-only text-cocoa/20 hover:text-red-500 transition ml-2 p-1" title="Eliminar Consulta"><i class="ph-bold ph-trash"></i></button>`;
+                    const adminTrash = (!isAdmin || c.isVirtual) ? '' : `<button onclick="borrarConsultaAdmin('${tipoClaseReal}', ${inlineJsString(rawId)})" class="admin-only text-cocoa/20 hover:text-red-500 transition ml-2 p-1" title="Eliminar Consulta"><i class="ph-bold ph-trash"></i></button>`;
 
                     const profesionalName = claseTeacherLabel(c, 'Staff GEN');
                     const profesionalColor = c.profesionales?.color || (esGrupal ? '#8B5CF6' : '#3B82F6');
@@ -38425,7 +38445,7 @@
                             <div class="flex flex-wrap items-center gap-2 mt-1">
                                 ${(!esOcupadaAjena && c.descripcion) ? `<span class="text-xs text-cocoa/50"><i class="ph-bold ph-info"></i> ${escapeHtml(c.descripcion)}</span>` : ''}
                                 ${reservada ? `<span class="text-[10px] font-bold text-[#3B82F6] bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-md uppercase tracking-wide inline-flex items-center gap-1"><i class="ph-fill ph-check-circle"></i> ${escapeHtml(profileT('profile_your_consultation', 'Tu Consulta'))}</span>` : ''}
-                                ${onlineRoomPsico ? `<span class="text-[10px] font-bold text-indigo-800 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md uppercase tracking-wide inline-flex items-center gap-1"><i class="ph-bold ph-video-camera"></i> Online · Videollamada</span>` : ''}
+                                ${(onlineRoomPsico || c.modalidad_consulta === 'online') ? `<span class="text-[10px] font-bold text-indigo-800 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md uppercase tracking-wide inline-flex items-center gap-1"><i class="ph-bold ph-video-camera"></i> Online · Videollamada</span>` : (c.modalidad_consulta === 'ambas' ? `<span class="text-[10px] font-bold text-indigo-700 bg-indigo-50/70 border border-indigo-200/80 px-2 py-0.5 rounded-md uppercase tracking-wide inline-flex items-center gap-1"><i class="ph-bold ph-video-camera"></i> Presencial u Online</span>` : '')}
                             </div>
                         </div>
                     </div>
@@ -38842,7 +38862,10 @@
             try {
                 const config = getConsultaConfig(tipo);
                 const cache = tipo === 'psicologia' ? allPsicologiaCache : allNutricionCache;
-                const clase = (cache || []).find(c => String(c.id) === String(claseId));
+                let clase = (cache || []).find(c => String(c.id) === String(claseId));
+                if (!clase && Array.isArray(allPsicologiaCache)) {
+                    clase = allPsicologiaCache.find(c => String(c.id) === String(claseId));
+                }
                 if (!clase) {
                     return Swal.fire('Error', profileT('profile_consult_not_found', 'No se encontró la consulta seleccionada.'), 'error');
                 }
@@ -39414,7 +39437,10 @@
                 const dateKey = formatDateLocal(dateObj);
                 const isPast = dateObj < today;
                 const hasSessions = allPsicologiaCache.some(c => formatDateLocal(new Date(c.fecha_inicio)) === dateKey);
-                const hasUserBooking = (userBookingsCache || []).some(b => b.tipo === 'psicologia' && formatDateLocal(b.fecha) === dateKey);
+                const hasUserBooking = (userBookingsCache || []).some(b =>
+                    (b.tipo === 'psicologia' || (b.tipo === 'nutricion' && allPsicologiaCache.some(c => String(c.id) === String(b.id)))) &&
+                    formatDateLocal(b.fecha) === dateKey
+                );
 
                 const div = document.createElement('div');
                 div.className = 'calendar-day rounded-lg text-sm font-medium text-cocoa bg-white/60 backdrop-blur-sm border border-white/20';
@@ -42047,7 +42073,7 @@
             if (tipoEspecialidad === 'consulta_online') {
                 const profSel = (allProfesionalesCache || []).find(p => String(p.id) === String(profesorId));
                 const profEsp = `${profSel?.especialidad || ''} ${profSel?.nombre || ''}`.toLowerCase();
-                const esNutriProf = (profEsp.includes('nutri') || profEsp.includes('ayurved') || profEsp.includes('silvia') || profEsp.includes('isabel') || profEsp.includes('pni')) && !profEsp.includes('miriam');
+                const esNutriProf = (profEsp.includes('nutri') || profEsp.includes('ayurved') || profEsp.includes('silvia') || profEsp.includes('isabel') || profEsp.includes('pni')) && !profEsp.includes('miriam') && !profEsp.includes('psico');
                 tipoClaseInsert = esNutriProf ? 'nutricion' : 'psicologia';
             } else {
                 tipoClaseInsert = tipoEspecialidad === 'reiki'

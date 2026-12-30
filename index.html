@@ -2756,7 +2756,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.13</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.14</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </aside>
     <a href="#web-marketing-view" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[99999] focus:bg-white focus:text-cocoa focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg focus:outline-2 focus:outline-cocoa" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -2951,7 +2951,7 @@
                             Política de privacidad
                         </a>
                     </div>
-                    <span id="app-version-label-mobile" class="opacity-90 text-[12px]">v19.15.13 | &copy; 2026 Gen Yoga</span>
+                    <span id="app-version-label-mobile" class="opacity-90 text-[12px]">v19.15.14 | &copy; 2026 Gen Yoga</span>
                 </div>
             </div>
         </div>
@@ -3051,7 +3051,7 @@
                             class="hover:text-sand transition underline decoration-transparent hover:decoration-sand inline-flex items-center py-2 min-h-[44px]"
                             data-i18n="footer_privacy">Política de privacidad</a>
                     </div>
-                    <span id="app-version-label" class="opacity-90 text-[12px]">v19.15.13 | &copy; 2026 Gen Yoga</span>
+                    <span id="app-version-label" class="opacity-90 text-[12px]">v19.15.14 | &copy; 2026 Gen Yoga</span>
                 </div>
             </div>
         </footer>
@@ -5156,6 +5156,10 @@
             }
 
             window.nativeGo = function(tab) {
+                if (typeof isNativeRgpdPending === 'function' && isNativeRgpdPending()) {
+                    if (typeof openNativeRgpdModal === 'function') openNativeRgpdModal();
+                    return;
+                }
                 try { window.gyHaptic && window.gyHaptic('selection'); } catch (_) {}
                 try { window.__cerrarReproductoresOnline && window.__cerrarReproductoresOnline(); } catch (_) {}
                 currentTab = tab;
@@ -5177,6 +5181,9 @@
             };
 
             window.__handleNativeBack = function() {
+                if (typeof isNativeRgpdPending === 'function' && isNativeRgpdPending()) {
+                    return true;
+                }
                 // v19.15: el botón atrás primero cierra el reproductor de Clases
                 // Online (y su pantalla completa), sin perder el minuto visto.
                 if (typeof window.__cerrarReproductorOnlineVisible === 'function' && window.__cerrarReproductorOnlineVisible()) {
@@ -7208,6 +7215,10 @@
             // MODALES: FICHA DE CLASE Y TARIFAS CON COMPRA DIRECTA EN STRIPE
             // ═══════════════════════════════════════════════════════════════════
             window.openNativeDetail = function(claseId) {
+                if (typeof isNativeRgpdPending === 'function' && isNativeRgpdPending()) {
+                    if (typeof openNativeRgpdModal === 'function') openNativeRgpdModal();
+                    return;
+                }
                 const lang = getNativeLang();
                 const cl = allWeeklyClasses.find(c => String(c.id) === String(claseId))
                     || userReservations.find(r => String(r.clases?.id) === String(claseId))?.clases;
@@ -8958,6 +8969,12 @@
                     showNativeToast(getNativeLang() === 'en' ? 'Log in to book a class' : 'Inicia sesión para reservar tu clase', 'info');
                     return;
                 }
+                if (typeof isNativeRgpdPending === 'function' && isNativeRgpdPending()) {
+                    closeNativeDetail();
+                    if (typeof openNativeRgpdModal === 'function') openNativeRgpdModal();
+                    showNativeToast('Debes firmar el documento obligatorio de Protección de Datos (DOC 10-G) antes de reservar.', 'error', 4000);
+                    return;
+                }
                 if (nativeBookingBusy) return;
                 nativeBookingBusy = true;
 
@@ -9474,10 +9491,293 @@
                             }
                         }
                     }
+
+                    await checkNativeRgpdConsent();
                 } catch (e) {
                     console.warn('Error cargando datos de usuario en native app:', e);
                 }
             }
+
+            // ═══════════════════════════════════════════════════════════════════
+            // RGPD OBLIGATORIO EN APP MÓVIL (DOC 10-G · Gen Yoga S.L.)
+            // Ningún usuario cliente puede interactuar ni reservar sin firmarlo;
+            // si rechaza, se cierra su sesión automáticamente.
+            // ═══════════════════════════════════════════════════════════════════
+            let nativeRgpdState = null;
+            let nativeRgpdSigDrawing = false;
+            let nativeRgpdSigHasStroke = false;
+            let nativeRgpdSigInitialized = false;
+
+            function isNativeRgpdPending() {
+                return Boolean(currentUser?.id && nativeRgpdState && nativeRgpdState.requiere_firma === true && !nativeRgpdState.firmado);
+            }
+
+            function setNativeRgpdLock(locked) {
+                const lock = Boolean(locked);
+                window.__gyRgpdMandatoryOpen = lock;
+                const appRoot = document.getElementById('native-app-view');
+                if (appRoot) {
+                    if (lock) appRoot.setAttribute('inert', '');
+                    else appRoot.removeAttribute('inert');
+                }
+            }
+
+            function renderNativeRgpdText(rawText) {
+                const txt = String(rawText || '').trim();
+                if (!txt) return '<p style="font-size:12px;color:#5a3b30;opacity:.7">Documento de protección de datos no disponible.</p>';
+                const headings = new Set([
+                    'Finalidades y legitimación jurídica para proceder al tratamiento de sus datos:',
+                    'Cesiones de datos, destinatarios, plazos de conservación y derechos:',
+                    'Otras consideraciones:'
+                ]);
+                return txt
+                    .split(/\n{2,}/)
+                    .map(p => p.trim())
+                    .filter(Boolean)
+                    .map(p => {
+                        const safe = escapeHtmlNat(p).replace(/\n/g, '<br>');
+                        if (headings.has(p)) {
+                            return `<p style="font-size:12px;font-weight:800;color:#3c2a21;margin:10px 0 4px;padding-top:8px;border-top:1px solid rgba(78,52,46,0.12)">${safe}</p>`;
+                        }
+                        if (p.startsWith('Responsable del tratamiento:')) {
+                            return `<div style="background:#fff;border:1px solid rgba(78,52,46,0.15);border-radius:10px;padding:10px;font-size:11.5px;font-weight:600;color:#3c2a21;line-height:1.45;margin-bottom:8px">${safe}</div>`;
+                        }
+                        return `<p style="font-size:11.5px;line-height:1.48;color:#4a352b;margin:0 0 8px;text-align:justify">${safe}</p>`;
+                    })
+                    .join('');
+            }
+
+            function initNativeRgpdCanvas() {
+                const canvas = document.getElementById('native-rgpd-canvas');
+                if (!canvas || nativeRgpdSigInitialized) return;
+                nativeRgpdSigInitialized = true;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+                const setupCtx = () => {
+                    ctx.strokeStyle = '#2d231e';
+                    ctx.lineWidth = 2.2;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                };
+                setupCtx();
+                const getPos = (ev) => {
+                    const rect = canvas.getBoundingClientRect();
+                    return {
+                        x: (ev.clientX - rect.left) * (canvas.width / (rect.width || 1)),
+                        y: (ev.clientY - rect.top) * (canvas.height / (rect.height || 1))
+                    };
+                };
+                canvas.addEventListener('pointerdown', (ev) => {
+                    ev.preventDefault();
+                    canvas.setPointerCapture?.(ev.pointerId);
+                    nativeRgpdSigDrawing = true;
+                    setupCtx();
+                    const p = getPos(ev);
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y);
+                });
+                canvas.addEventListener('pointermove', (ev) => {
+                    if (!nativeRgpdSigDrawing) return;
+                    ev.preventDefault();
+                    const p = getPos(ev);
+                    ctx.lineTo(p.x, p.y);
+                    ctx.stroke();
+                    nativeRgpdSigHasStroke = true;
+                });
+                const endDraw = () => { nativeRgpdSigDrawing = false; };
+                canvas.addEventListener('pointerup', endDraw);
+                canvas.addEventListener('pointercancel', endDraw);
+                canvas.addEventListener('pointerleave', endDraw);
+            }
+
+            window.clearNativeRgpdCanvas = function() {
+                const canvas = document.getElementById('native-rgpd-canvas');
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+                nativeRgpdSigHasStroke = false;
+            };
+
+            window.updateNativeRgpdSignBtn = function() {
+                const chk = document.getElementById('native-rgpd-check');
+                const nombre = String(document.getElementById('native-rgpd-nombre')?.value || '').trim();
+                const dni = String(document.getElementById('native-rgpd-dni')?.value || '').replace(/\s+/g, '');
+                const btn = document.getElementById('native-rgpd-btn-sign');
+                if (btn) {
+                    const ready = Boolean(chk && chk.checked && nombre.length >= 2 && dni.length >= 5);
+                    btn.disabled = !ready;
+                    btn.style.opacity = ready ? '1' : '0.42';
+                    btn.style.cursor = ready ? 'pointer' : 'not-allowed';
+                }
+            };
+
+            function openNativeRgpdModal() {
+                const modal = document.getElementById('native-rgpd-modal');
+                if (!modal || !nativeRgpdState) return;
+                const titleEl = document.getElementById('native-rgpd-title');
+                const codeEl = document.getElementById('native-rgpd-code');
+                const textEl = document.getElementById('native-rgpd-texto');
+                const nombreEl = document.getElementById('native-rgpd-nombre');
+                const dniEl = document.getElementById('native-rgpd-dni');
+                const chkEl = document.getElementById('native-rgpd-check');
+                const noComEl = document.getElementById('native-rgpd-no-com');
+                if (titleEl) titleEl.textContent = nativeRgpdState.titulo || 'CONSENTIMIENTO / PROTECCIÓN DE DATOS';
+                if (codeEl) codeEl.textContent = nativeRgpdState.codigo_documento || 'DOC 10-G';
+                if (textEl) textEl.innerHTML = renderNativeRgpdText(nativeRgpdState.contenido_html);
+                if (nombreEl) {
+                    const fallbackName = `${userProfile?.nombre || ''} ${userProfile?.apellidos || ''}`.trim();
+                    nombreEl.value = nativeRgpdState.nombre_firmante || fallbackName || '';
+                }
+                if (dniEl) dniEl.value = nativeRgpdState.dni_nif || '';
+                if (chkEl) chkEl.checked = false;
+                if (noComEl) noComEl.checked = false;
+                window.clearNativeRgpdCanvas();
+                initNativeRgpdCanvas();
+                window.updateNativeRgpdSignBtn();
+                setNativeRgpdLock(true);
+                modal.style.display = 'flex';
+            }
+
+            function closeNativeRgpdModal() {
+                const modal = document.getElementById('native-rgpd-modal');
+                if (modal) modal.style.display = 'none';
+                setNativeRgpdLock(false);
+            }
+
+            async function checkNativeRgpdConsent() {
+                if (!nativeSupa || !currentUser?.id) {
+                    nativeRgpdState = null;
+                    closeNativeRgpdModal();
+                    return;
+                }
+                try {
+                    let { data, error } = await nativeSupa.rpc('obtener_estado_consentimiento_rgpd');
+                    if (error || !data) {
+                        await new Promise(r => setTimeout(r, 600));
+                        const retry = await nativeSupa.rpc('obtener_estado_consentimiento_rgpd');
+                        data = retry.data;
+                        error = retry.error;
+                    }
+                    if (error || !data) return;
+                    nativeRgpdState = data;
+                    if (data.requiere_firma === true && !data.firmado) {
+                        openNativeRgpdModal();
+                    } else {
+                        closeNativeRgpdModal();
+                    }
+                } catch (e) {
+                    console.warn('Error verificando RGPD en app:', e);
+                }
+            }
+
+            window.submitNativeRgpdConsent = async function(ev) {
+                if (ev) ev.preventDefault();
+                if (!nativeSupa || !currentUser?.id) return;
+                const chk = document.getElementById('native-rgpd-check');
+                const noCom = document.getElementById('native-rgpd-no-com');
+                const nombre = String(document.getElementById('native-rgpd-nombre')?.value || '').trim();
+                const dni = String(document.getElementById('native-rgpd-dni')?.value || '').replace(/\s+/g, '').toUpperCase();
+                const btn = document.getElementById('native-rgpd-btn-sign');
+
+                if (!chk || !chk.checked || nombre.length < 2 || dni.length < 5 || dni.length > 32) {
+                    showNativeToast('Completa tu nombre, DNI/NIF y marca la casilla de aceptación.', 'error', 3500);
+                    return;
+                }
+
+                let firmaImagen = null;
+                if (nativeRgpdSigHasStroke) {
+                    const canvas = document.getElementById('native-rgpd-canvas');
+                    if (canvas) {
+                        try {
+                            const dataUrl = canvas.toDataURL('image/png');
+                            if (dataUrl && dataUrl.startsWith('data:image/png;base64,') && dataUrl.length <= 155000) {
+                                firmaImagen = dataUrl;
+                            }
+                        } catch (_) {}
+                    }
+                }
+
+                if (btn) {
+                    btn.disabled = true;
+                    btn.textContent = 'Guardando firma...';
+                }
+
+                try {
+                    let canal = 'web';
+                    try {
+                        const cap = window.Capacitor;
+                        if (cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()) {
+                            const plat = typeof cap.getPlatform === 'function' ? String(cap.getPlatform()).toLowerCase() : '';
+                            if (plat === 'ios') canal = 'app_ios';
+                            else if (plat === 'android') canal = 'app_android';
+                        }
+                    } catch (_) {}
+
+                    const aceptaComunicaciones = !(noCom && noCom.checked);
+                    const { data, error } = await nativeSupa.rpc('registrar_consentimiento_rgpd', {
+                        p_version: nativeRgpdState?.version_activa || null,
+                        p_canal: canal,
+                        p_nombre_firmante: nombre,
+                        p_acepta_comunicaciones: aceptaComunicaciones,
+                        p_user_agent: String(navigator.userAgent || '').slice(0, 500),
+                        p_dni_nif: dni,
+                        p_firma_imagen: firmaImagen
+                    });
+                    if (error) throw error;
+
+                    nativeRgpdState = {
+                        ...(nativeRgpdState || {}),
+                        firmado: true,
+                        requiere_firma: false,
+                        consentimiento_id: data?.id || null,
+                        canal: data?.canal || canal,
+                        firmado_at: data?.firmado_at || new Date().toISOString(),
+                        acepta_comunicaciones: aceptaComunicaciones,
+                        nombre_firmante: nombre,
+                        dni_nif: dni
+                    };
+                    closeNativeRgpdModal();
+                    showNativeToast('Documento oficial DOC 10-G firmado correctamente.', 'success', 3500);
+                    renderCurrentScreen();
+                } catch (err) {
+                    console.error('Error guardando RGPD en app:', err);
+                    showNativeToast(err?.message || 'No se pudo guardar la firma. Inténtalo de nuevo.', 'error', 4000);
+                } finally {
+                    if (btn) {
+                        btn.textContent = 'Aceptar y firmar documento';
+                        window.updateNativeRgpdSignBtn();
+                    }
+                }
+            };
+
+            window.declineNativeRgpdAndLogout = async function() {
+                const btn = document.getElementById('native-rgpd-btn-decline');
+                if (btn) {
+                    btn.disabled = true;
+                    btn.textContent = 'Saliendo...';
+                }
+                try {
+                    await window.gyNotifications?.unbindUserSession?.(nativeSupa).catch(() => {});
+                    if (nativeSupa) await nativeSupa.auth.signOut({ scope: 'local' }).catch(() => {});
+                } catch (_) {}
+                ['gen_cached_role', 'gen_cached_user_id'].forEach(k => {
+                    try { localStorage.removeItem(k); } catch (_) {}
+                });
+                currentUser = null;
+                userProfile = null;
+                userReservations = [];
+                nativeRgpdState = null;
+                closeNativeRgpdModal();
+                updateNativeAvatar();
+                currentTab = 'perfil';
+                window.currentTab = 'perfil';
+                renderCurrentScreen();
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = 'No acepto · Salir del perfil';
+                }
+                showNativeToast('Debes aceptar y firmar la protección de datos (DOC 10-G) para acceder a tu perfil.', 'info', 4500);
+            };
 
             let nativePendingVerifyBusy = false;
             let nativePendingPollTimer = null;
@@ -9907,6 +10207,65 @@
         })();
 
     </script>
+    <!-- Modal Obligatorio de Protección de Datos (DOC 10-G) en App Móvil -->
+    <div id="native-rgpd-modal" class="gy-native-overlay" role="dialog" aria-modal="true" aria-labelledby="native-rgpd-title"
+        style="display:none;position:fixed;inset:0;z-index:150000;background:rgba(28,18,12,0.86);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:max(calc(var(--gy-notch-shield-height, 0px) + 12px), 16px) 12px max(env(safe-area-inset-bottom, 0px), 16px);">
+        <div style="background:#fffdf8;border-radius:24px;max-width:560px;width:100%;max-height:90dvh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,0.45);border:1.5px solid rgba(78,52,46,0.18)">
+            <div style="padding:14px 16px;background:linear-gradient(135deg,#f4f1ea,#ebe3d6);border-bottom:1px solid rgba(78,52,46,0.12);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0">
+                <div style="min-width:0">
+                    <div id="native-rgpd-title" style="font-size:14px;font-weight:900;color:#3c2a21;line-height:1.25">CONSENTIMIENTO / PROTECCIÓN DE DATOS</div>
+                    <div style="font-size:11px;color:#5a3b30;opacity:.85;margin-top:2px">Firma obligatoria para acceder a tu perfil y realizar reservas</div>
+                </div>
+                <span id="native-rgpd-code" style="font-size:10px;font-weight:900;padding:4px 8px;border-radius:8px;background:#fff;color:#3c2a21;border:1px solid rgba(78,52,46,0.25);flex-shrink:0">DOC 10-G</span>
+            </div>
+
+            <div style="padding:14px 16px;overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch">
+                <div id="native-rgpd-texto" style="max-height:185px;overflow-y:auto;background:#f7f2ea;border:1px solid rgba(78,52,46,0.12);border-radius:14px;padding:12px;margin-bottom:12px"></div>
+
+                <form id="native-rgpd-form" onsubmit="submitNativeRgpdConsent(event)" style="display:flex;flex-direction:column;gap:10px">
+                    <div>
+                        <label for="native-rgpd-nombre" style="display:block;font-size:11px;font-weight:800;color:#3c2a21;margin-bottom:4px">D./D.ª (Nombre y apellidos) <span style="color:#be123c">*</span></label>
+                        <input id="native-rgpd-nombre" type="text" required oninput="updateNativeRgpdSignBtn()"
+                            placeholder="Tu nombre y apellidos completos"
+                            style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1.5px solid rgba(78,52,46,0.22);font-size:14px;color:#3c2a21;background:#fff">
+                    </div>
+                    <div>
+                        <label for="native-rgpd-dni" style="display:block;font-size:11px;font-weight:800;color:#3c2a21;margin-bottom:4px">Con DNI / NIF / NIE <span style="color:#be123c">*</span></label>
+                        <input id="native-rgpd-dni" type="text" required maxlength="32" oninput="updateNativeRgpdSignBtn()"
+                            placeholder="Ej: 12345678A"
+                            style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1.5px solid rgba(78,52,46,0.22);font-size:14px;color:#3c2a21;text-transform:uppercase;background:#fff">
+                    </div>
+                    <div style="border:1px solid rgba(78,52,46,0.15);border-radius:12px;background:#faf6f0;padding:10px">
+                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                            <span style="font-size:11px;font-weight:700;color:#5a3b30">Firma manuscrita (opcional)</span>
+                            <button type="button" onclick="clearNativeRgpdCanvas()" style="background:none;border:none;font-size:11px;font-weight:700;color:#8a3b30;text-decoration:underline;cursor:pointer;padding:2px 4px">Borrar trazo</button>
+                        </div>
+                        <canvas id="native-rgpd-canvas" width="520" height="100" style="width:100%;height:84px;border-radius:10px;background:#fff;border:1px dashed rgba(78,52,46,0.28);touch-action:none;display:block"></canvas>
+                    </div>
+                    <label style="display:flex;align-items:flex-start;gap:8px;padding:10px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a;cursor:pointer">
+                        <input id="native-rgpd-no-com" type="checkbox" style="margin-top:2px;width:16px;height:16px;flex-shrink:0">
+                        <span style="font-size:11px;color:#5a3b30;line-height:1.35"><strong>Marque esta casilla si NO desea recibir comunicaciones comerciales</strong>, promociones o avisos sobre actividades de Gen Yoga S.L.</span>
+                    </label>
+                    <label style="display:flex;align-items:flex-start;gap:8px;padding:10px;border-radius:12px;background:#f2f5eb;border:1.5px solid #8c8658;cursor:pointer">
+                        <input id="native-rgpd-check" type="checkbox" onchange="updateNativeRgpdSignBtn()" style="margin-top:2px;width:18px;height:18px;flex-shrink:0">
+                        <span style="font-size:12px;color:#3c2a21;line-height:1.35"><strong>Declaro haber leído y sido informado/a</strong> del documento oficial (DOC 10-G) y acepto el tratamiento de mis datos por <strong>Gen Yoga S.L.</strong> <span style="color:#be123c;font-weight:900">*</span></span>
+                    </label>
+                </form>
+            </div>
+
+            <div style="padding:12px 16px;background:#fff;border-top:1px solid rgba(78,52,46,0.12);display:flex;flex-direction:column;gap:8px;flex-shrink:0">
+                <button id="native-rgpd-btn-sign" type="submit" form="native-rgpd-form" disabled
+                    style="width:100%;min-height:46px;border:none;border-radius:14px;background:#5f6448;color:#fff;font-size:14px;font-weight:800;cursor:pointer;transition:opacity .15s">
+                    Aceptar y firmar documento
+                </button>
+                <button id="native-rgpd-btn-decline" type="button" onclick="declineNativeRgpdAndLogout()"
+                    style="width:100%;min-height:44px;border:1.5px solid #fecdd3;border-radius:14px;background:#fff1f2;color:#be123c;font-size:12.5px;font-weight:800;cursor:pointer">
+                    No acepto · Salir del perfil
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script src="version-badge.js?v=19.15" defer></script>
 </body>
 

@@ -225,6 +225,10 @@
         }
         return true;
       }
+      // Si el consentimiento obligatorio RGPD (DOC 10-G) está abierto, el botón atrás no puede cerrarlo
+      if (window.__gyRgpdMandatoryOpen === true) {
+        return true;
+      }
       // Sheet modales de la app nativa (index.html) en orden de apilado (z-index superior primero):
       if (typeof window.closeNativeDeleteSheet === 'function') {
         var deleteSheet = document.getElementById('native-delete-sheet');

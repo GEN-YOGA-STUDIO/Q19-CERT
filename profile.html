@@ -3254,7 +3254,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.13</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.14</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </aside>
     <a href="#auth-container" style="position:absolute;left:-9999px;top:auto;width:44px;height:44px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -7597,7 +7597,7 @@
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_legal">Aviso Legal</a> • <a
                                 href="politica-privacidad.html"
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_privacy">Política de Privacidad</a></span>
-                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.13 | &copy; 2026 Gen Yoga</span>
+                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.14 | &copy; 2026 Gen Yoga</span>
                     </div>
                 </div>
             </footer>
@@ -10811,7 +10811,7 @@
                     } catch (e) {
                         console.warn('Error no crítico al cargar profile card:', e);
                     }
-                    void verificarConsentimientoRgpdUsuario();
+                    await verificarConsentimientoRgpdUsuario();
                     void sincronizarRecordatoriosInteligentesApp(false);
                 }
             })().catch((error) => {
@@ -11201,8 +11201,9 @@
             safeRemoveItem('activeAdminCrearSubTab');
             safeRemoveItem('activePublicView');
             safeRemoveItem('activeConsultasSubTab');
-            if (typeof cerrarModalConsentimientoRgpd === 'function') cerrarModalConsentimientoRgpd();
-            rgpdModalDismissedInPage = false;
+            if (typeof aplicarBloqueoRgpdUI === 'function') aplicarBloqueoRgpdUI(false);
+            if (typeof cerrarModalConsentimientoRgpd === 'function') cerrarModalConsentimientoRgpd(true);
+            currentRgpdState = null;
             try {
                 await window.gyNotifications?.unbindUserSession?.(client);
             } catch (e) {
@@ -18068,6 +18069,10 @@
         }
 
         async function reservarInner(claseId, options = {}) {
+            if (typeof esClienteConRgpdPendiente === 'function' && esClienteConRgpdPendiente()) {
+                if (typeof abrirModalConsentimientoRgpd === 'function') void abrirModalConsentimientoRgpd(false);
+                return false;
+            }
             const automaticPostPayment = options.automaticPostPayment === true;
             const skipPrompt = automaticPostPayment || options.skipConfirmation === true || options.automatic === true || (new URLSearchParams(window.location.search).get('auto_book') === 'true');
             const normalizedClassId = safePositiveInteger(claseId);
@@ -39457,6 +39462,10 @@
             if (!currentUser?.id) {
                 return Swal.fire(profileT('profile_consult_session_expired', 'Sesión caducada'), profileT('profile_consult_signin_again', 'Vuelve a iniciar sesión para reservar.'), 'warning');
             }
+            if (typeof esClienteConRgpdPendiente === 'function' && esClienteConRgpdPendiente()) {
+                if (typeof abrirModalConsentimientoRgpd === 'function') void abrirModalConsentimientoRgpd(false);
+                return false;
+            }
 
             // Validación de rol: sólo los alumnos pueden reservar consultas
             const rol = (currentUserRole || '').toLowerCase().trim();
@@ -47317,13 +47326,51 @@
         // CONSENTIMIENTO Y PROTECCIÓN DE DATOS OFICIAL (DOC 10-G · RGPD)
         // ============================================================
         let currentRgpdState = null;
-        let rgpdModalDismissedInPage = false;
         let rgpdSigDrawing = false;
         let rgpdSigHasStroke = false;
         let rgpdSigInitialized = false;
         let adminRgpdArchiveCache = [];
         let adminRgpdFilterState = 'todos';
         let jsPdfLoadPromise = null;
+
+        function esClienteConRgpdPendiente() {
+            if (!currentUser?.id) return false;
+            if (isAdmin || STAFF_ROLES.includes(String(currentUserRole || '').toLowerCase().trim())) return false;
+            if (!currentRgpdState) return true;
+            return currentRgpdState.requiere_firma === true && !currentRgpdState.firmado;
+        }
+
+        function aplicarBloqueoRgpdUI(bloquear) {
+            const lock = Boolean(bloquear);
+            window.__gyRgpdMandatoryOpen = lock;
+            const appView = document.getElementById('app-view');
+            if (appView) {
+                if (lock) appView.setAttribute('inert', '');
+                else appView.removeAttribute('inert');
+            }
+            if (document.body) {
+                document.body.style.overflow = lock ? 'hidden' : '';
+            }
+        }
+
+        // Mostrar aviso informativo en la pantalla de acceso si el usuario fue expulsado al rechazar el RGPD
+        try {
+            if (sessionStorage.getItem('gy_rgpd_declined_notice') === '1') {
+                sessionStorage.removeItem('gy_rgpd_declined_notice');
+                document.addEventListener('DOMContentLoaded', () => {
+                    setTimeout(() => {
+                        if (!currentUser && typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                icon: 'info',
+                                title: 'Firma RGPD obligatoria',
+                                text: 'Para acceder a tu perfil y poder reservar es obligatorio leer y firmar el documento de Protección de Datos (DOC 10-G) con tu nombre y DNI.',
+                                confirmButtonColor: '#5f6448'
+                            });
+                        }
+                    }, 350);
+                });
+            }
+        } catch (_) {}
 
         function ensureJsPdfLoaded() {
             if (window.jspdf && typeof window.jspdf.jsPDF === 'function') {
@@ -47495,19 +47542,34 @@
         async function verificarConsentimientoRgpdUsuario() {
             try {
                 if (!client || !currentUser?.id) return;
-                if (isAdmin || STAFF_ROLES.includes(String(currentUserRole || '').toLowerCase().trim())) return;
-                const { data, error } = await client.rpc('obtener_estado_consentimiento_rgpd');
-                if (error || !data) return;
+                if (isAdmin || STAFF_ROLES.includes(String(currentUserRole || '').toLowerCase().trim())) {
+                    aplicarBloqueoRgpdUI(false);
+                    return;
+                }
+                let { data, error } = await client.rpc('obtener_estado_consentimiento_rgpd');
+                if (error || !data) {
+                    await new Promise(r => setTimeout(r, 600));
+                    const retry = await client.rpc('obtener_estado_consentimiento_rgpd');
+                    data = retry.data;
+                    error = retry.error;
+                }
+                if (error || !data) {
+                    console.error('No se pudo verificar el estado RGPD obligatorio:', error);
+                    return;
+                }
                 currentRgpdState = data;
                 actualizarBotonHeaderRgpd(data);
 
-                // Si no lo tiene firmado ni en persona ni desde la app, se muestra al entrar al perfil
-                // (una sola vez por carga de página; no se persiste en localStorage para recordarlo al volver).
-                if (data.requiere_firma === true && !data.firmado && !rgpdModalDismissedInPage) {
-                    abrirModalConsentimientoRgpd(false);
+                // RGPD (DOC 10-G) estrictamente obligatorio para todo cliente normal:
+                // bloquea toda interacción hasta que firme o salga del perfil.
+                if (data.requiere_firma === true && !data.firmado) {
+                    aplicarBloqueoRgpdUI(true);
+                    await abrirModalConsentimientoRgpd(false);
+                } else {
+                    aplicarBloqueoRgpdUI(false);
                 }
             } catch (e) {
-                console.warn('Error no crítico comprobando consentimiento RGPD:', e);
+                console.warn('Error comprobando consentimiento RGPD:', e);
             }
         }
 
@@ -47535,8 +47597,8 @@
             const dniInput = document.getElementById('rgpd-input-dni');
             const chkOblig = document.getElementById('rgpd-check-obligatorio');
             const chkNoCom = document.getElementById('rgpd-check-no-comerciales');
-            const btnFirmar = document.getElementById('rgpd-btn-firmar');
             const btnCerrar = document.getElementById('rgpd-btn-cerrar');
+            const btnXCerrar = document.getElementById('rgpd-btn-x-cerrar');
             const actionsUnsigned = document.getElementById('rgpd-modal-actions-unsigned');
 
             if (titleEl) titleEl.textContent = currentRgpdState.titulo || 'CONSENTIMIENTO / INFORMACIÓN DE PROTECCIÓN DE DATOS';
@@ -47551,11 +47613,13 @@
             }
 
             if (yaFirmado) {
+                aplicarBloqueoRgpdUI(false);
                 if (subEl) subEl.textContent = 'Documento oficial firmado y registrado en tu perfil de GEN Yoga S.L.';
                 if (formEl) formEl.classList.add('hidden');
                 if (signedBoxEl) signedBoxEl.classList.remove('hidden');
                 if (actionsUnsigned) actionsUnsigned.classList.add('hidden');
                 if (btnCerrar) btnCerrar.classList.remove('hidden');
+                if (btnXCerrar) btnXCerrar.classList.remove('hidden');
                 const fechaFmt = formatearFechaMadridRgpd(currentRgpdState.firmado_at);
                 const comTxt = currentRgpdState.acepta_comunicaciones === false
                     ? 'NO desea comunicaciones comerciales'
@@ -47568,11 +47632,13 @@
                     `;
                 }
             } else {
-                if (subEl) subEl.textContent = 'Puedes aceptarlo aquí o firmarlo en persona en el gimnasio. Si lo pospones, te lo recordaremos al volver.';
+                aplicarBloqueoRgpdUI(true);
+                if (subEl) subEl.textContent = 'Firma obligatoria (DOC 10-G · Gen Yoga S.L.). Debes dar tu consentimiento, nombre y DNI para acceder a tu perfil y reservar.';
                 if (formEl) formEl.classList.remove('hidden');
                 if (signedBoxEl) signedBoxEl.classList.add('hidden');
                 if (actionsUnsigned) actionsUnsigned.classList.remove('hidden');
                 if (btnCerrar) btnCerrar.classList.add('hidden');
+                if (btnXCerrar) btnXCerrar.classList.add('hidden');
                 if (nombreInput) {
                     const fallbackName = `${currentProfileFields?.nombre || currentUserProfile?.nombre || ''} ${currentProfileFields?.apellidos || currentUserProfile?.apellidos || ''}`.trim();
                     nombreInput.value = currentRgpdState.nombre_firmante || fallbackName || '';
@@ -47591,15 +47657,26 @@
             modal.classList.add('flex');
         }
 
-        // Permitimos cerrar siempre para dejar navegar al alumno si no desea aceptar todavía;
-        // al no persistir ningún flag local, volverá a aparecer cada vez que entre a su perfil.
-        function cerrarModalConsentimientoRgpd() {
-            rgpdModalDismissedInPage = true;
+        // Solo permite cerrar si el documento ya está firmado o con cierre forzado (ej. logout).
+        function cerrarModalConsentimientoRgpd(force = false) {
+            if (!force && esClienteConRgpdPendiente()) {
+                return;
+            }
             const modal = document.getElementById('modal-consentimiento-rgpd');
             if (modal) {
                 modal.classList.add('hidden');
                 modal.classList.remove('flex');
             }
+        }
+
+        async function rechazarConsentimientoRgpdYSalir() {
+            const btn = document.getElementById('rgpd-btn-rechazar');
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Saliendo del perfil...';
+            }
+            try { sessionStorage.setItem('gy_rgpd_declined_notice', '1'); } catch (_) {}
+            await logout();
         }
 
         function actualizarBotonFirmaRgpd() {
@@ -47685,7 +47762,8 @@
                 };
 
                 actualizarBotonHeaderRgpd(currentRgpdState);
-                cerrarModalConsentimientoRgpd();
+                aplicarBloqueoRgpdUI(false);
+                cerrarModalConsentimientoRgpd(true);
 
                 const res = await Swal.fire({
                     icon: 'success',
@@ -48267,10 +48345,11 @@
 
         window.abrirModalConsentimientoRgpd = abrirModalConsentimientoRgpd;
         window.cerrarModalConsentimientoRgpd = cerrarModalConsentimientoRgpd;
+        window.rechazarConsentimientoRgpdYSalir = rechazarConsentimientoRgpdYSalir;
         document.addEventListener('keydown', (ev) => {
             if (ev.key === 'Escape') {
                 const m = document.getElementById('modal-consentimiento-rgpd');
-                if (m && !m.classList.contains('hidden')) {
+                if (m && !m.classList.contains('hidden') && !esClienteConRgpdPendiente()) {
                     cerrarModalConsentimientoRgpd();
                 }
             }
@@ -48311,8 +48390,8 @@
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                     <span id="rgpd-modal-version" class="text-[10px] font-black px-2.5 py-1 rounded-lg bg-white text-cocoa border border-cocoa/25">DOC 10-G</span>
-                    <button type="button" onclick="cerrarModalConsentimientoRgpd()" aria-label="Cerrar ventana"
-                        class="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-white/80 hover:bg-white text-cocoa/70 hover:text-cocoa border border-cocoa/10 flex items-center justify-center cursor-pointer transition">
+                    <button id="rgpd-btn-x-cerrar" type="button" onclick="cerrarModalConsentimientoRgpd()" aria-label="Cerrar ventana"
+                        class="hidden w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-white/80 hover:bg-white text-cocoa/70 hover:text-cocoa border border-cocoa/10 flex items-center justify-center cursor-pointer transition">
                         <i class="ph-bold ph-x text-base"></i>
                     </button>
                 </div>
@@ -48393,9 +48472,9 @@
                         class="flex-1 min-h-[44px] py-3 px-4 rounded-xl bg-olive text-white font-bold text-sm shadow-sm hover:bg-olive/90 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer">
                         Aceptar y firmar documento
                     </button>
-                    <button id="rgpd-btn-mas-tarde" type="button" onclick="cerrarModalConsentimientoRgpd()"
-                        class="min-h-[44px] py-3 px-4 rounded-xl bg-cocoa/10 hover:bg-cocoa/15 text-cocoa font-bold text-xs transition cursor-pointer">
-                        Ahora no, continuar al perfil
+                    <button id="rgpd-btn-rechazar" type="button" onclick="rechazarConsentimientoRgpdYSalir()"
+                        class="min-h-[44px] py-3 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs transition cursor-pointer">
+                        No acepto · Salir del perfil
                     </button>
                 </div>
 

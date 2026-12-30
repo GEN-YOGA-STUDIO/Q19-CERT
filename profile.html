@@ -3254,7 +3254,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.8</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.9</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </aside>
     <a href="#auth-container" style="position:absolute;left:-9999px;top:auto;width:44px;height:44px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -7523,7 +7523,7 @@
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_legal">Aviso Legal</a> • <a
                                 href="politica-privacidad.html"
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_privacy">Política de Privacidad</a></span>
-                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.8 | &copy; 2026 Gen Yoga</span>
+                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.9 | &copy; 2026 Gen Yoga</span>
                     </div>
                 </div>
             </footer>
@@ -9091,7 +9091,8 @@
             psicologia: { table: 'reservas_psicologia', saldoField: 'saldo_psicologia', label: 'Psicología', color: '#3B82F6' },
             nutricion: { table: 'reservas_nutricion', saldoField: 'saldo_nutricion', label: 'Nutrición', color: '#8B5CF6' },
             ayurveda: { table: 'reservas_nutricion', saldoField: 'saldo_nutricion', label: 'Ayurveda', color: '#B45309' },
-            reiki: { table: 'reservas_nutricion', saldoField: 'saldo_nutricion', label: 'Reiki', color: '#14B8A6', sinStripe: true }
+            reiki: { table: 'reservas_nutricion', saldoField: 'saldo_nutricion', label: 'Reiki', color: '#14B8A6', sinStripe: true },
+            consulta_online: { table: 'reservas_nutricion', saldoField: 'saldo_consultas_online', label: 'Consulta Online', color: '#4F46E5' }
         };
 
         function getSaldoConfig(tipo) {
@@ -9137,6 +9138,7 @@
 
         function getConsultaConfig(tipo) {
             const t = String(tipo || '').toLowerCase().trim();
+            if (t === 'consulta_online') return CONSULTA_CONFIG.consulta_online;
             if (t === 'reiki') return CONSULTA_CONFIG.reiki;
             if (t === 'ayurveda') return CONSULTA_CONFIG.ayurveda;
             if (t === 'nutricion') return CONSULTA_CONFIG.nutricion;
@@ -9144,6 +9146,9 @@
         }
 
         function getSaldoConsultaActual(tipo, esGrupal = false) {
+            if (String(tipo || '').toLowerCase().trim() === 'consulta_online') {
+                return toSafeNumber(userSaldoConsultasOnline);
+            }
             if (esGrupal) {
                 const reprogGrupal = (userCreditosReprogramacion || []).filter(c =>
                     c.tipo === 'consulta' &&
@@ -19300,6 +19305,9 @@
             if (tipoNormalizado === 'ayurveda' || (nombre && String(nombre).toLowerCase().includes('ayurveda'))) {
                 return { label: 'Ayurveda', colorClass: 'bg-amber-50 text-amber-800 border-amber-200', dotClass: 'ayurveda', icon: 'ph-sparkle' };
             }
+            if (tipoNormalizado === 'consulta_online') {
+                return { label: 'Consulta Online', colorClass: 'bg-indigo-50 text-indigo-800 border-indigo-200', dotClass: 'psicologia', icon: 'ph-video-camera' };
+            }
             const meta = {
                 yoga: { label: 'Clases', colorClass: 'bg-emerald-50 text-emerald-700 border-emerald-100', dotClass: 'yoga', icon: 'ph-person-simple-tai-chi' },
                 clase_especial: { label: 'Clase Especial', colorClass: 'bg-slate-100 text-slate-700 border-slate-300', dotClass: 'especial', icon: 'ph-sparkle' },
@@ -19308,6 +19316,7 @@
                 nutricion: { label: 'Nutrición', colorClass: 'bg-purple-50 text-[#8B5CF6] border-purple-100', dotClass: 'nutricion', icon: 'ph-apple' },
                 ayurveda: { label: 'Ayurveda', colorClass: 'bg-amber-50 text-amber-800 border-amber-200', dotClass: 'ayurveda', icon: 'ph-sparkle' },
                 reiki: { label: 'Reiki', colorClass: 'bg-teal-50 text-teal-800 border-teal-200', dotClass: 'reiki', icon: 'ph-hand-heart' },
+                consulta_online: { label: 'Consulta Online', colorClass: 'bg-indigo-50 text-indigo-800 border-indigo-200', dotClass: 'psicologia', icon: 'ph-video-camera' },
                 taller: { label: 'Taller', colorClass: 'bg-orange-50 text-[#F97316] border-orange-100', dotClass: 'taller', icon: 'ph-chalkboard-teacher' },
                 consulta_grupal: { label: 'Grupo (Psicología)', colorClass: 'bg-purple-50 text-[#8B5CF6] border-purple-200', dotClass: 'psicologia', icon: 'ph-users-three' }
             };
@@ -19818,7 +19827,7 @@
             if (filtroAsistenciaTipo !== 'todos') {
                 const tipoNorm = normalizarTipoClase(c.tipo_clase);
                 if (filtroAsistenciaTipo === 'clases' && (tipoNorm !== 'yoga' && c.tipo_clase !== 'clase')) return false;
-                if (filtroAsistenciaTipo === 'consultas' && tipoNorm !== 'psicologia' && tipoNorm !== 'nutricion' && tipoNorm !== 'ayurveda' && tipoNorm !== 'reiki' && tipoNorm !== 'consulta' && tipoNorm !== 'consulta_grupal') return false;
+                if (filtroAsistenciaTipo === 'consultas' && tipoNorm !== 'psicologia' && tipoNorm !== 'nutricion' && tipoNorm !== 'ayurveda' && tipoNorm !== 'reiki' && tipoNorm !== 'consulta_online' && tipoNorm !== 'consulta' && tipoNorm !== 'consulta_grupal') return false;
                 if (filtroAsistenciaTipo === 'talleres' && tipoNorm !== 'taller' && tipoNorm !== 'especial' && !c.es_especial && String(c.tipo_clase || '').toLowerCase() !== 'taller') return false;
             }
 
@@ -19940,7 +19949,7 @@
             // 2. Filtrar clases válidas
             let clasesValidas = (clases || []).filter(c => {
                 const tipo = normalizarTipoClase(c.tipo_clase);
-                if (tipo === 'psicologia' || tipo === 'nutricion' || tipo === 'ayurveda' || tipo === 'reiki') return esHorarioValidoConsulta(c);
+                if (tipo === 'psicologia' || tipo === 'nutricion' || tipo === 'ayurveda' || tipo === 'reiki' || tipo === 'consulta_online') return esHorarioValidoConsulta(c);
                 return esClaseValidaYoga(c);
             });
 
@@ -21168,7 +21177,7 @@
                     const tipoMeta = getTipoClaseMeta(c.tipo_clase);
                     const listadoReservas = (allAsistenciasReservasMap && allAsistenciasReservasMap[c.id]) || [];
                     const ocupadas = listadoReservas.length;
-                    const esConsulta = c.tipo_clase === 'psicologia' || c.tipo_clase === 'nutricion' || c.tipo_clase === 'ayurveda' || c.tipo_clase === 'reiki';
+                    const esConsulta = c.tipo_clase === 'psicologia' || c.tipo_clase === 'nutricion' || c.tipo_clase === 'ayurveda' || c.tipo_clase === 'reiki' || c.tipo_clase === 'consulta_online';
                     const capacidad = Math.max(1, toSafeNumber(c.capacidad_max) || (esConsulta ? 1 : 10));
                     const estaVacia = ocupadas === 0;
 
@@ -23529,8 +23538,8 @@
             } catch (_) { /* fallback al valor de caché */ }
 
             // Separación de Clases de Yoga vs Consultas
-            const yogaClases = clases.filter(c => c.tipo_clase !== 'psicologia' && c.tipo_clase !== 'nutricion');
-            const consultaClases = clases.filter(c => c.tipo_clase === 'psicologia' || c.tipo_clase === 'nutricion');
+            const yogaClases = clases.filter(c => c.tipo_clase !== 'psicologia' && c.tipo_clase !== 'nutricion' && c.tipo_clase !== 'consulta_online');
+            const consultaClases = clases.filter(c => c.tipo_clase === 'psicologia' || c.tipo_clase === 'nutricion' || c.tipo_clase === 'consulta_online');
 
             // Fechas y Rango (inicio + fin). 'custom' usa los selectores Desde/Hasta.
             const ahora = new Date();
@@ -24184,7 +24193,7 @@
             //  · Consultas: citas y agenda (un % de aforo de consulta es 100% o 0%).
             // La clasificación sale de las CLASES reales de cada profesional, no
             // de su especialidad declarada: Miriam e Isabel dan yoga y consultas.
-            const esClaseConsulta = (c) => !!c && (c.tipo_clase === 'psicologia' || c.tipo_clase === 'nutricion');
+            const esClaseConsulta = (c) => !!c && (c.tipo_clase === 'psicologia' || c.tipo_clase === 'nutricion' || c.tipo_clase === 'consulta_online');
             const reservasConsultaEnRango = [
                 ...reservasPsicoEnRango.map(r => ({ r, area: 'Psicología' })),
                 ...reservasNutriEnRango.map(r => ({ r, area: 'Nutrición/Ayurveda' }))
@@ -38096,7 +38105,7 @@
             const { data: rawClases, error: errClases } =
                 await client.from('clases')
                     .select('*, profesionales(*)')
-                    .or('tipo_clase.eq.psicologia,tipo_clase.eq.consulta_grupal,modalidad_consulta.eq.online,modalidad_consulta.eq.ambas')
+                    .or('tipo_clase.eq.psicologia,tipo_clase.eq.consulta_grupal,tipo_clase.eq.consulta_online,modalidad_consulta.eq.online,modalidad_consulta.eq.ambas')
                     .gte('fecha_inicio', startQuery.toISOString())
                     .lte('fecha_inicio', endOfMonth.toISOString())
                     .order('fecha_inicio');
@@ -38106,8 +38115,8 @@
             const dbClases = (rawClases || []).filter(c => c.activa !== false && esHorarioValidoConsulta(c));
 
             if (dbClases.length > 0) {
-                const dbClaseIdsPsico = dbClases.filter(c => normalizarTipoClase(c.tipo_clase) !== 'nutricion').map(c => c.id);
-                const dbClaseIdsNutri = dbClases.filter(c => normalizarTipoClase(c.tipo_clase) === 'nutricion').map(c => c.id);
+                const dbClaseIdsPsico = dbClases.filter(c => !['nutricion', 'consulta_online'].includes(normalizarTipoClase(c.tipo_clase))).map(c => c.id);
+                const dbClaseIdsNutri = dbClases.filter(c => ['nutricion', 'consulta_online'].includes(normalizarTipoClase(c.tipo_clase))).map(c => c.id);
                 const resQueries = [];
                 if (dbClaseIdsPsico.length > 0) {
                     let qPsico = client.from('reservas_psicologia')
@@ -38464,7 +38473,10 @@
                 grupos[dateKey].forEach(c => {
                     const hora = formatDisplayTime(c.fecha_inicio);
                     const rawId = c.id;
-                    const tipoClaseReal = (normalizarTipoClase(c.tipo_clase) === 'nutricion') ? 'nutricion' : 'psicologia';
+                    const tipoClaseNorm = normalizarTipoClase(c.tipo_clase);
+                    const tipoClaseReal = (tipoClaseNorm === 'consulta_online' || c.modalidad_consulta === 'online')
+                        ? 'consulta_online'
+                        : (tipoClaseNorm === 'nutricion' ? 'nutricion' : 'psicologia');
                     const reservaId = safePositiveInteger(c.miReserva?.id) || 0;
                     const llena = c.ocupadas >= c.capacidad_max;
                     const reservada = !!c.miReserva;
@@ -39143,7 +39155,7 @@
                     }
                 }
 
-                const esSlotSoloOnline = clase?.modalidad_consulta === 'online';
+                const esSlotSoloOnline = clase?.tipo_clase === 'consulta_online' || clase?.modalidad_consulta === 'online';
                 const esGratuita = !esSlotSoloOnline && (esClaseElegibleBonoGratis(clase) || clase?.es_gratuita === true || clase?.es_gratis === true || clase?.metodo_pago === 'gratuita' || /introductor/i.test(clase?.nombre || ''));
                 if (esSlotSoloOnline && !isAdmin && !esTrabajador()) {
                     if (userSaldoConsultasOnline < 1) {
@@ -39335,9 +39347,13 @@
                         resError = error;
                     } else {
                         const numericClaseId = safePositiveInteger(claseId);
-                        const reservarOnline = window.__modalidadReservaConsultaElegida === 'online'
+                        const reservarOnline = (
+                            window.__modalidadReservaConsultaElegida === 'online'
+                            || clase?.tipo_clase === 'consulta_online'
+                            || clase?.modalidad_consulta === 'online'
+                        )
                             && (Boolean(window.__canUseConsultasOnline) || userSaldoConsultasOnline >= 1 || isAdmin)
-                            && (clase?.modalidad_consulta === 'online' || clase?.modalidad_consulta === 'ambas');
+                            && (clase?.tipo_clase === 'consulta_online' || clase?.modalidad_consulta === 'online' || clase?.modalidad_consulta === 'ambas');
                         window.__modalidadReservaConsultaElegida = 'presencial';
                         if (reservarOnline) {
                             const { error } = await client.rpc('reservar_consulta_online_piloto', {
@@ -39407,7 +39423,9 @@
             window.__gyCancelConsultaLock = true;
 
             let normalizedTipo = (tipo || '').toLowerCase().trim();
-            if (normalizedTipo === 'ayurveda') {
+            if (normalizedTipo === 'consulta_online') {
+                normalizedTipo = 'consulta_online';
+            } else if (normalizedTipo === 'ayurveda' || normalizedTipo === 'reiki') {
                 normalizedTipo = 'nutricion';
             } else if (normalizedTipo !== 'nutricion' && normalizedTipo !== 'psicologia') {
                 normalizedTipo = 'psicologia';
@@ -42258,10 +42276,7 @@
 
             let tipoClaseInsert;
             if (tipoEspecialidad === 'consulta_online') {
-                const profSel = (allProfesionalesCache || []).find(p => String(p.id) === String(profesorId));
-                const profEsp = `${profSel?.especialidad || ''} ${profSel?.nombre || ''}`.toLowerCase();
-                const esNutriProf = (profEsp.includes('nutri') || profEsp.includes('ayurved') || profEsp.includes('silvia') || profEsp.includes('isabel') || profEsp.includes('pni')) && !profEsp.includes('miriam') && !profEsp.includes('psico');
-                tipoClaseInsert = esNutriProf ? 'nutricion' : 'psicologia';
+                tipoClaseInsert = 'consulta_online';
             } else {
                 tipoClaseInsert = tipoEspecialidad === 'reiki'
                     ? 'reiki'
@@ -42731,7 +42746,9 @@
                 return;
             }
 
-            const tipoNormalizado = (tipo === 'ayurveda' || tipo === 'nutricion' || tipo === 'reiki') ? 'nutricion' : ((tipo === 'psicologia' || tipo === 'consulta_grupal' || tipo === 'grupos') ? 'psicologia' : 'psicologia');
+            const tipoNormalizado = tipo === 'consulta_online'
+                ? 'consulta_online'
+                : ((tipo === 'ayurveda' || tipo === 'nutricion' || tipo === 'reiki') ? 'nutricion' : ((tipo === 'psicologia' || tipo === 'consulta_grupal' || tipo === 'grupos') ? 'psicologia' : 'psicologia'));
             const idNormalizado = Number(claseId);
             if (!tipoNormalizado || !Number.isSafeInteger(idNormalizado) || idNormalizado <= 0) {
                 Swal.fire('Error', 'El turno seleccionado no es válido.', 'error');
@@ -42743,7 +42760,7 @@
                 .from('clases')
                 .select('id, profesor_id, tipo_clase, profesionales(email)')
                 .eq('id', idNormalizado)
-                .in('tipo_clase', ['nutricion', 'psicologia', 'ayurveda', 'consulta', 'consulta_grupal'])
+                .in('tipo_clase', ['nutricion', 'psicologia', 'ayurveda', 'reiki', 'consulta_online', 'consulta', 'consulta_grupal'])
                 .maybeSingle();
 
             if (turnoError || !turno) {
@@ -42916,7 +42933,7 @@
                 const tipo = normalizarTipoClase(c.tipo_clase);
                 const nombre = String(c.nombre || '').toLowerCase();
                 const isGrupoMiriam = tipo === 'consulta_grupal' || c.tipo_clase_id === 65 || c.tipo_clase_id === 66 || nombre.includes('autoayuda') || (nombre.includes('grupo') && nombre.includes('terap'));
-                return tipo === 'psicologia' || tipo === 'nutricion' || tipo === 'ayurveda' || tipo === 'reiki' || tipo === 'consulta' || isGrupoMiriam;
+                return tipo === 'psicologia' || tipo === 'nutricion' || tipo === 'ayurveda' || tipo === 'reiki' || tipo === 'consulta_online' || tipo === 'consulta' || isGrupoMiriam;
             });
 
             // Si es trabajador/profesor, aplicar filtro unificado de autorización

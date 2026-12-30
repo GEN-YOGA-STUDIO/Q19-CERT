@@ -1111,15 +1111,1231 @@
   }
 
   // =========================================================================
+  // FASE 2: HUB COMUNIDAD (Notificaciones · Corcho 3D · Foro)
+  // =========================================================================
+  const PAPER_STYLES = {
+    crema: { label: 'Crema', bg: '#FFFBF0', border: '#E8D9B8', text: '#3C2A21' },
+    amarillo: { label: 'Amarillo', bg: '#FEF3C7', border: '#F2D272', text: '#422B0D' },
+    salvia: { label: 'Salvia', bg: '#ECFDF5', border: '#A7DFC2', text: '#163D2D' },
+    rosa: { label: 'Rosa', bg: '#FCE7F3', border: '#F2B8D8', text: '#4D1936' },
+    terracota: { label: 'Terracota', bg: '#FFEDD5', border: '#F5BA84', text: '#4D230B' },
+    lavanda: { label: 'Lavanda', bg: '#EEF2FF', border: '#C7D2FE', text: '#242959' },
+  };
+
+  const PIN_STYLES = {
+    terracota: { label: 'Terracota', top: '#E07A5F', base: '#9B3E26' },
+    oliva: { label: 'Oliva', top: '#999463', base: '#4E4B2B' },
+    dorado: { label: 'Dorado', top: '#E8C15A', base: '#9A6F15' },
+    rojo: { label: 'Rojo', top: '#EF5350', base: '#991B1B' },
+    azul: { label: 'Azul', top: '#60A5FA', base: '#1E40AF' },
+  };
+
+  const AVATAR_PALETTE = [
+    '#6F6A44', '#AB593D', '#4E342E', '#2F6F5E', '#6B4C7A', '#3B5978', '#8C6D3F',
+  ];
+
+  const FORO_CATEGORIES = [
+    'Todos',
+    'General',
+    'Yoga y Práctica',
+    'Sugerencias',
+    'Eventos y Quedadas',
+    'Salud y Bienestar',
+  ];
+
+  const hubState = {
+    subTab: 'notificaciones', // 'notificaciones' | 'corcho' | 'foro'
+    supa: null,
+    userId: null,
+    isAdmin: false,
+    hostPrefix: 'public', // 'public' (profile.html) | 'native' (index.html) | 'admin'
+    corchoNotas: [],
+    corchoZoom: 1,
+    corchoPanX: 0,
+    corchoPanY: 0,
+    corchoContainerId: null,
+    foroTemas: [],
+    foroCategoria: 'Todos',
+    foroSearch: '',
+    foroActiveTemaId: null,
+    foroComentarios: [],
+    foroContainerId: null,
+  };
+
+  function avatarColorFor(nameOrInitial) {
+    const str = String(nameOrInitial || 'G');
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0;
+    return AVATAR_PALETTE[Math.abs(hash) % AVATAR_PALETTE.length];
+  }
+
+  function renderAvatarCircle(initial, name, sizePx = 32) {
+    const letter = esc(String(initial || String(name || 'G').charAt(0) || 'G').toUpperCase());
+    const bg = avatarColorFor(name || letter);
+    const fs = Math.max(11, Math.round(sizePx * 0.44));
+    return `<span style="display:inline-flex;align-items:center;justify-content:center;width:${sizePx}px;height:${sizePx}px;min-width:${sizePx}px;border-radius:999px;background:${bg};color:#FFFFFF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-weight:800;font-size:${fs}px;letter-spacing:0;box-shadow:0 2px 6px rgba(38,22,12,0.18);user-select:none;">${letter}</span>`;
+  }
+
+  function relativeTimeEs(iso) {
+    if (!iso) return '';
+    const diffMs = Date.now() - Date.parse(iso);
+    if (!Number.isFinite(diffMs)) return formatDateEs(iso);
+    const mins = Math.floor(diffMs / 60000);
+    if (mins < 1) return 'ahora mismo';
+    if (mins < 60) return `hace ${mins} min`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `hace ${hrs} h`;
+    const days = Math.floor(hrs / 24);
+    if (days < 7) return `hace ${days} ${days === 1 ? 'día' : 'días'}`;
+    return formatDateEs(iso);
+  }
+
+  function ensureCorchoStyles() {
+    if (document.getElementById('gy-corcho-3d-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'gy-corcho-3d-styles';
+    style.textContent = `
+      .gy-cork-frame {
+        position: relative;
+        border-radius: 26px;
+        padding: 14px;
+        background: linear-gradient(145deg, #6E472B 0%, #4E2F1B 48%, #3B2212 100%);
+        box-shadow:
+          0 24px 55px rgba(38, 22, 12, 0.34),
+          0 6px 16px rgba(38, 22, 12, 0.22),
+          inset 0 2px 3px rgba(255, 228, 196, 0.25),
+          inset 0 -3px 6px rgba(0, 0, 0, 0.45);
+      }
+      @media (max-width: 640px) {
+        .gy-cork-frame { padding: 9px; border-radius: 20px; }
+      }
+      .gy-cork-viewport {
+        position: relative;
+        width: 100%;
+        height: min(68vh, 620px);
+        min-height: 410px;
+        border-radius: 16px;
+        overflow: hidden;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        background-color: #BC8A57;
+        background-image:
+          radial-gradient(ellipse at 50% 25%, rgba(255, 237, 208, 0.22) 0%, rgba(72, 42, 18, 0.34) 100%),
+          repeating-radial-gradient(circle at 17% 28%, rgba(92, 54, 24, 0.14) 0 1.4px, transparent 1.4px 9px),
+          repeating-radial-gradient(circle at 73% 64%, rgba(255, 232, 195, 0.16) 0 1.2px, transparent 1.2px 11px),
+          repeating-radial-gradient(circle at 41% 82%, rgba(74, 42, 16, 0.12) 0 1.8px, transparent 1.8px 13px),
+          linear-gradient(125deg, #C79460 0%, #B7824E 50%, #A97442 100%);
+        box-shadow:
+          inset 0 10px 26px rgba(32, 16, 6, 0.48),
+          inset 0 -6px 18px rgba(32, 16, 6, 0.28);
+      }
+      .gy-cork-viewport:active { cursor: grabbing; }
+      .gy-cork-stage {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1560px;
+        height: 980px;
+        transform-origin: 0 0;
+        will-change: transform;
+      }
+      .gy-cork-note {
+        position: absolute;
+        width: 215px;
+        border-radius: 6px 6px 12px 6px;
+        padding: 24px 14px 13px 14px;
+        transform-origin: 50% 14px;
+        transition: transform 0.22s cubic-bezier(.22,.9,.32,1), box-shadow 0.22s ease;
+        box-shadow:
+          0 14px 26px rgba(34, 18, 8, 0.32),
+          0 4px 8px rgba(34, 18, 8, 0.20),
+          inset 0 -10px 18px rgba(38, 22, 12, 0.04);
+        cursor: pointer;
+        box-sizing: border-box;
+      }
+      .gy-cork-note:hover {
+        z-index: 60 !important;
+        box-shadow:
+          0 22px 38px rgba(34, 18, 8, 0.40),
+          0 8px 14px rgba(34, 18, 8, 0.24);
+      }
+      .gy-cork-note.is-polaroid {
+        width: 235px;
+        background: #FFFFFF !important;
+        padding: 22px 11px 14px 11px;
+        border-radius: 4px;
+      }
+      .gy-cork-note-corner {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 20px;
+        height: 20px;
+        background: linear-gradient(315deg, rgba(0,0,0,0.09) 0%, rgba(255,255,255,0.45) 48%, transparent 52%);
+        border-bottom-right-radius: 12px;
+        pointer-events: none;
+      }
+      .gy-cork-pin {
+        position: absolute;
+        top: 6px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 18px;
+        height: 18px;
+        border-radius: 999px;
+        box-shadow:
+          0 4px 7px rgba(24, 12, 4, 0.55),
+          inset -3px -3px 5px rgba(0, 0, 0, 0.30),
+          inset 3px 3px 4px rgba(255, 255, 255, 0.55);
+        z-index: 4;
+        pointer-events: none;
+      }
+      .gy-cork-pin::after {
+        content: '';
+        position: absolute;
+        top: 13px;
+        left: 10px;
+        width: 12px;
+        height: 5px;
+        background: radial-gradient(ellipse at center, rgba(24,12,4,0.38) 0%, transparent 72%);
+        transform: rotate(22deg);
+        pointer-events: none;
+      }
+      .gy-cork-hud {
+        position: absolute;
+        z-index: 80;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(38, 22, 12, 0.78);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        padding: 6px 8px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #fff;
+      }
+      .gy-cork-hud button {
+        min-width: 32px;
+        height: 32px;
+        padding: 0 9px;
+        border-radius: 10px;
+        border: none;
+        background: rgba(255, 255, 255, 0.14);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+      .gy-cork-hud button:hover { background: rgba(255, 255, 255, 0.28); }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function getHubClient() {
+    return hubState.supa || state.clientRef || window.client || window.nativeSupa || null;
+  }
+
+  function getHubUserId() {
+    return hubState.userId || getActiveUser()?.id || null;
+  }
+
+  // Compresión de imagen en cliente (móvil/web) para subida rápida a Supabase Storage
+  function compressImageToBlob(file, maxSide = 1200, quality = 0.82) {
+    return new Promise((resolve, reject) => {
+      if (!file || !file.type || !file.type.startsWith('image/')) {
+        reject(new Error('Selecciona una imagen válida (JPG, PNG o WebP).'));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('No se pudo leer la imagen seleccionada.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => {
+          // Si el navegador no decodifica (ej. HEIC), subir original si pesa <= 4.5MB
+          if (file.size <= 4.5 * 1024 * 1024) {
+            resolve({ blob: file, ext: (file.name.split('.').pop() || 'jpg').toLowerCase(), contentType: file.type });
+          } else {
+            reject(new Error('La imagen supera el límite de 5 MB.'));
+          }
+        };
+        img.onload = () => {
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > maxSide || h > maxSide) {
+            const ratio = Math.min(maxSide / w, maxSide / h);
+            w = Math.max(1, Math.round(w * ratio));
+            h = Math.max(1, Math.round(h * ratio));
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          canvas.toBlob(
+            (blob) => {
+              if (blob) {
+                resolve({ blob, ext: 'webp', contentType: 'image/webp' });
+              } else {
+                canvas.toBlob(
+                  (jpgBlob) => {
+                    if (jpgBlob) resolve({ blob: jpgBlob, ext: 'jpg', contentType: 'image/jpeg' });
+                    else reject(new Error('No se pudo procesar la imagen.'));
+                  },
+                  'image/jpeg',
+                  quality,
+                );
+              }
+            },
+            'image/webp',
+            quality,
+          );
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function pickFreeCorkSpot(existingNotes) {
+    // Rejilla orgánica de 5 x 3 zonas dentro del corcho grande (1560x980)
+    const slots = [];
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 5; col++) {
+        slots.push({
+          x: 13 + col * 18.5 + (Math.random() * 4 - 2),
+          y: 16 + row * 31 + (Math.random() * 5 - 2.5),
+        });
+      }
+    }
+    let best = slots[0];
+    let bestMinDist = -1;
+    for (const s of slots) {
+      let minD = 9999;
+      for (const n of existingNotes) {
+        const dx = Number(n.pos_x) - s.x;
+        const dy = Number(n.pos_y) - s.y;
+        const d = Math.hypot(dx, dy);
+        if (d < minD) minD = d;
+      }
+      if (minD > bestMinDist) {
+        bestMinDist = minD;
+        best = s;
+      }
+    }
+    const rot = Number(((Math.random() * 7) - 3.5).toFixed(2));
+    return {
+      pos_x: Number(Math.min(86, Math.max(10, best.x)).toFixed(2)),
+      pos_y: Number(Math.min(80, Math.max(12, best.y)).toFixed(2)),
+      rotacion: rot,
+    };
+  }
+
+  function applyCorkTransform(viewportId) {
+    const vp = document.getElementById(viewportId);
+    if (!vp) return;
+    const stage = vp.querySelector('.gy-cork-stage');
+    if (!stage) return;
+    stage.style.transform = `translate3d(${hubState.corchoPanX}px, ${hubState.corchoPanY}px, 0) scale(${hubState.corchoZoom})`;
+    const zoomLbl = document.getElementById(`${viewportId}-zoom-lbl`);
+    if (zoomLbl) zoomLbl.textContent = `${Math.round(hubState.corchoZoom * 100)}%`;
+  }
+
+  function centerCorkViewport(viewportId) {
+    const vp = document.getElementById(viewportId);
+    if (!vp) return;
+    const vw = vp.clientWidth || 360;
+    const vh = vp.clientHeight || 460;
+    // Escala inicial cómoda (en móvil ~0.62 para abarcar varias notas; en desktop ~0.85)
+    const idealZoom = vw < 640 ? 0.65 : Math.min(0.95, Math.max(0.72, vw / 1280));
+    hubState.corchoZoom = Number(idealZoom.toFixed(2));
+    hubState.corchoPanX = Math.round((vw - 1560 * hubState.corchoZoom) / 2);
+    hubState.corchoPanY = Math.round((vh - 980 * hubState.corchoZoom) / 2);
+    applyCorkTransform(viewportId);
+  }
+
+  function bindCorkPanAndDrag(viewportId) {
+    const vp = document.getElementById(viewportId);
+    if (!vp || vp.dataset.bound === '1') return;
+    vp.dataset.bound = '1';
+
+    let mode = null; // 'pan' | 'drag-note'
+    let startClientX = 0;
+    let startClientY = 0;
+    let startPanX = 0;
+    let startPanY = 0;
+    let moved = false;
+    let dragNoteEl = null;
+    let dragNoteId = null;
+    let dragStartLeft = 0;
+    let dragStartTop = 0;
+
+    vp.addEventListener('pointerdown', (ev) => {
+      if (ev.target.closest('.gy-cork-hud')) return;
+      const noteEl = ev.target.closest('.gy-cork-note');
+      startClientX = ev.clientX;
+      startClientY = ev.clientY;
+      moved = false;
+
+      if (noteEl && noteEl.dataset.canMove === '1') {
+        mode = 'drag-note';
+        dragNoteEl = noteEl;
+        dragNoteId = noteEl.dataset.noteId;
+        dragStartLeft = parseFloat(noteEl.style.left) || 0;
+        dragStartTop = parseFloat(noteEl.style.top) || 0;
+      } else {
+        mode = 'pan';
+        startPanX = hubState.corchoPanX;
+        startPanY = hubState.corchoPanY;
+      }
+      vp.setPointerCapture?.(ev.pointerId);
+    });
+
+    vp.addEventListener('pointermove', (ev) => {
+      if (!mode) return;
+      const dx = ev.clientX - startClientX;
+      const dy = ev.clientY - startClientY;
+      if (Math.hypot(dx, dy) > 6) moved = true;
+      if (!moved) return;
+
+      if (mode === 'pan') {
+        const vw = vp.clientWidth || 360;
+        const vh = vp.clientHeight || 460;
+        const sw = 1560 * hubState.corchoZoom;
+        const sh = 980 * hubState.corchoZoom;
+        const minX = Math.min(80, vw - sw - 80);
+        const maxX = Math.max(80, (vw - sw) / 2 + 120);
+        const minY = Math.min(80, vh - sh - 80);
+        const maxY = Math.max(80, (vh - sh) / 2 + 120);
+        hubState.corchoPanX = Math.max(minX, Math.min(maxX, startPanX + dx));
+        hubState.corchoPanY = Math.max(minY, Math.min(maxY, startPanY + dy));
+        applyCorkTransform(viewportId);
+      } else if (mode === 'drag-note' && dragNoteEl) {
+        const newLeft = Math.max(40, Math.min(1320, dragStartLeft + dx / hubState.corchoZoom));
+        const newTop = Math.max(40, Math.min(780, dragStartTop + dy / hubState.corchoZoom));
+        dragNoteEl.style.left = `${Math.round(newLeft)}px`;
+        dragNoteEl.style.top = `${Math.round(newTop)}px`;
+        dragNoteEl.style.zIndex = '75';
+      }
+    });
+
+    const finishPointer = async () => {
+      if (!mode) return;
+      const prevMode = mode;
+      const noteEl = dragNoteEl;
+      const noteId = dragNoteId;
+      mode = null;
+      dragNoteEl = null;
+      dragNoteId = null;
+
+      if (prevMode === 'drag-note' && noteEl && noteId) {
+        if (moved) {
+          noteEl.dataset.justDragged = '1';
+          setTimeout(() => { delete noteEl.dataset.justDragged; }, 220);
+          const posX = Number(((parseFloat(noteEl.style.left) / 1560) * 100).toFixed(2));
+          const posY = Number(((parseFloat(noteEl.style.top) / 980) * 100).toFixed(2));
+          const clampedX = Math.max(4, Math.min(92, posX));
+          const clampedY = Math.max(6, Math.min(88, posY));
+          const supa = getHubClient();
+          const localNote = hubState.corchoNotas.find((n) => n.id === noteId);
+          if (localNote) { localNote.pos_x = clampedX; localNote.pos_y = clampedY; }
+          if (supa) {
+            void supa
+              .from('comunidad_corcho_notas')
+              .update({ pos_x: clampedX, pos_y: clampedY })
+              .eq('id', noteId);
+          }
+        }
+      }
+    };
+
+    vp.addEventListener('pointerup', finishPointer);
+    vp.addEventListener('pointercancel', finishPointer);
+  }
+
+  function renderCorchoBoard(containerId) {
+    ensureCorchoStyles();
+    const host = document.getElementById(containerId);
+    if (!host) return;
+    hubState.corchoContainerId = containerId;
+    const vpId = `${containerId}-vp`;
+    const uid = getHubUserId();
+
+    const notesHtml = hubState.corchoNotas.length > 0
+      ? hubState.corchoNotas
+          .map((n, idx) => {
+            const paper = PAPER_STYLES[n.color_papel] || PAPER_STYLES.crema;
+            const pin = PIN_STYLES[n.color_chincheta] || PIN_STYLES.terracota;
+            const isPolaroid = Boolean(n.imagen_url);
+            const leftPx = Math.round((Number(n.pos_x || 50) / 100) * 1560);
+            const topPx = Math.round((Number(n.pos_y || 50) / 100) * 980);
+            const rot = Number(n.rotacion || 0);
+            const canMove = (uid && n.user_id === uid) || hubState.isAdmin;
+            const pinGrad = `radial-gradient(circle at 35% 30%, ${pin.top}, ${pin.base})`;
+
+            return `
+              <div class="gy-cork-note ${isPolaroid ? 'is-polaroid' : ''}"
+                   data-note-id="${esc(n.id)}"
+                   data-can-move="${canMove ? '1' : '0'}"
+                   onclick="if(this.dataset.justDragged==='1') return; GENComunidad.abrirDetalleNotaCorcho('${esc(n.id)}')"
+                   style="left:${leftPx}px;top:${topPx}px;background:${isPolaroid ? '#FFFFFF' : paper.bg};border:1px solid ${isPolaroid ? 'rgba(60,42,33,0.16)' : paper.border};color:${paper.text};transform:rotate(${rot}deg);z-index:${10 + idx};">
+                <div class="gy-cork-pin" style="background:${pinGrad};"></div>
+                ${isPolaroid ? `
+                  <div style="width:100%;aspect-ratio:4/3;border-radius:3px;overflow:hidden;background:#f3ede3;margin-bottom:9px;box-shadow:inset 0 0 0 1px rgba(0,0,0,0.06);">
+                    <img src="${esc(n.imagen_url)}" alt="Foto en el corcho" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;">
+                  </div>` : ''}
+                ${n.texto ? `
+                  <p style="margin:0 0 10px 0;font-size:${isPolaroid ? '12.5px' : '13.5px'};line-height:1.45;font-family:Georgia,'Times New Roman',serif;color:${paper.text};word-break:break-word;display:-webkit-box;-webkit-line-clamp:${isPolaroid ? '4' : '6'};-webkit-box-orient:vertical;overflow:hidden;">
+                    ${esc(n.texto)}
+                  </p>` : ''}
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:7px;border-top:1px dashed ${isPolaroid ? 'rgba(60,42,33,0.14)' : paper.border};">
+                  <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+                    ${renderAvatarCircle(n.autor_inicial, n.autor_publico, 22)}
+                    <span style="font-size:10.5px;font-weight:800;color:${paper.text};opacity:0.86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">${esc(n.autor_publico)}</span>
+                  </div>
+                  <span style="font-size:9.5px;color:${paper.text};opacity:0.55;white-space:nowrap;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">${esc(relativeTimeEs(n.created_at))}</span>
+                </div>
+                ${!isPolaroid ? '<div class="gy-cork-note-corner"></div>' : ''}
+              </div>
+            `;
+          })
+          .join('')
+      : `
+        <div class="gy-cork-note" onclick="GENComunidad.abrirModalNuevaNotaCorcho()"
+             style="left:650px;top:350px;width:260px;background:#FFFBF0;border:1px solid #E8D9B8;color:#3C2A21;transform:rotate(-2deg);z-index:20;">
+          <div class="gy-cork-pin" style="background:radial-gradient(circle at 35% 30%, #999463, #4E4B2B);"></div>
+          <div style="text-align:center;margin-bottom:8px;">
+            <img src="img/logo1.webp" alt="GEN Yoga" style="height:30px;width:auto;margin:0 auto;filter:brightness(0);opacity:0.8;">
+          </div>
+          <p style="margin:0 0 8px 0;font-size:14px;line-height:1.5;font-family:Georgia,serif;text-align:center;font-weight:700;">
+            ¡Estrena el Corcho de la Comunidad!
+          </p>
+          <p style="margin:0;font-size:12px;line-height:1.45;text-align:center;opacity:0.8;">
+            Pulsa <strong>"+ Pegar nota"</strong> para colgar un mensaje, recomendación o foto de tu práctica con una chincheta.
+          </p>
+          <div class="gy-cork-note-corner"></div>
+        </div>
+      `;
+
+    host.innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+        <div>
+          <div style="font-size:13px;font-weight:800;color:#3C2A21;">Corcho de la Comunidad · ${hubState.corchoNotas.length} ${hubState.corchoNotas.length === 1 ? 'nota' : 'notas'}</div>
+          <div style="font-size:11px;color:#5a3b30;opacity:0.72;">Arrastra el corcho para explorarlo, toca cualquier nota para leerla o mueve las tuyas donde quieras.</div>
+        </div>
+        <button type="button" onclick="GENComunidad.abrirModalNuevaNotaCorcho()"
+          style="display:inline-flex;align-items:center;gap:7px;padding:10px 18px;border-radius:14px;border:none;background:linear-gradient(135deg,#6F6A44,#4E342E);color:#fff;font-size:12.5px;font-weight:800;letter-spacing:0.03em;box-shadow:0 6px 16px rgba(78,52,46,0.25);cursor:pointer;">
+          📌 + Pegar nota o foto
+        </button>
+      </div>
+
+      <div class="gy-cork-frame">
+        <div id="${vpId}" class="gy-cork-viewport">
+          <!-- Placa decorativa grabada en la parte superior del corcho -->
+          <div class="gy-cork-hud" style="top:12px;left:12px;pointer-events:none;background:rgba(250,247,242,0.9);color:#3C2A21;border-color:rgba(60,42,33,0.16);padding:5px 12px;">
+            <span style="font-size:10px;font-weight:900;letter-spacing:0.14em;text-transform:uppercase;">CORCHO GEN YOGA</span>
+          </div>
+
+          <!-- Controles de Zoom y Centrado -->
+          <div class="gy-cork-hud" style="bottom:12px;right:12px;">
+            <button type="button" onclick="GENComunidad.zoomCorcho('${vpId}', -0.15)" aria-label="Alejar">−</button>
+            <span id="${vpId}-zoom-lbl" style="font-size:11px;font-weight:800;min-width:40px;text-align:center;">100%</span>
+            <button type="button" onclick="GENComunidad.zoomCorcho('${vpId}', 0.15)" aria-label="Acercar">+</button>
+            <button type="button" onclick="GENComunidad.centrarCorcho('${vpId}')">Centrar</button>
+          </div>
+
+          <div class="gy-cork-stage">
+            ${notesHtml}
+          </div>
+        </div>
+      </div>
+    `;
+
+    bindCorkPanAndDrag(vpId);
+    centerCorkViewport(vpId);
+  }
+
+  async function cargarCorcho(containerId) {
+    const supa = getHubClient();
+    const targetId = containerId || hubState.corchoContainerId;
+    const host = document.getElementById(targetId);
+    if (!supa || !host) return;
+    hubState.corchoContainerId = targetId;
+
+    host.innerHTML = `<div style="padding:36px;text-align:center;font-size:12px;color:#5a3b30;opacity:.65;">Preparando el corcho de la comunidad…</div>`;
+    try {
+      const { data, error } = await supa
+        .from('comunidad_corcho_notas')
+        .select('id, user_id, autor_publico, autor_inicial, texto, imagen_url, imagen_path, color_papel, color_chincheta, pos_x, pos_y, rotacion, created_at')
+        .order('created_at', { ascending: true })
+        .limit(80);
+      if (error) throw error;
+      hubState.corchoNotas = Array.isArray(data) ? data : [];
+      renderCorchoBoard(targetId);
+    } catch (err) {
+      console.error('Error cargando corcho:', err);
+      host.innerHTML = `<div style="padding:28px;text-align:center;font-size:12px;color:#b91c1c;">No se pudo cargar el corcho (${esc(err?.message || 'error')}).</div>`;
+    }
+  }
+
+  function ensureComunidadModalOverlay() {
+    let el = document.getElementById('gy-comunidad-modal-overlay');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'gy-comunidad-modal-overlay';
+    el.className = 'gy-native-overlay';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.style.cssText = 'display:none;position:fixed;inset:0;z-index:145000;background:rgba(28,18,12,0.75);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:max(calc(var(--gy-notch-shield-height, 0px) + 14px), 16px) 14px max(env(safe-area-inset-bottom, 0px), 16px);overflow-y:auto;';
+    el.addEventListener('click', (ev) => {
+      if (ev.target === el) el.style.display = 'none';
+    });
+    document.body.appendChild(el);
+    return el;
+  }
+
+  function abrirDetalleNotaCorcho(noteId) {
+    const n = hubState.corchoNotas.find((x) => x.id === noteId);
+    if (!n) return;
+    const paper = PAPER_STYLES[n.color_papel] || PAPER_STYLES.crema;
+    const pin = PIN_STYLES[n.color_chincheta] || PIN_STYLES.terracota;
+    const uid = getHubUserId();
+    const canDelete = (uid && n.user_id === uid) || hubState.isAdmin;
+    const overlay = ensureComunidadModalOverlay();
+    overlay.innerHTML = `
+      <div style="background:${n.imagen_url ? '#FFFFFF' : paper.bg};border:1.5px solid ${paper.border};border-radius:24px;max-width:460px;width:100%;max-height:88dvh;overflow-y:auto;padding:24px 20px 20px;position:relative;box-shadow:0 24px 60px rgba(0,0,0,0.4);color:${paper.text};">
+        <div style="width:20px;height:20px;border-radius:999px;margin:0 auto 14px;background:radial-gradient(circle at 35% 30%, ${pin.top}, ${pin.base});box-shadow:0 4px 8px rgba(0,0,0,0.35);"></div>
+        <button type="button" onclick="document.getElementById('gy-comunidad-modal-overlay').style.display='none'" aria-label="Cerrar"
+          style="position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:999px;border:1px solid rgba(60,42,33,0.16);background:rgba(255,255,255,0.85);color:#3C2A21;font-weight:800;cursor:pointer;">✕</button>
+        ${n.imagen_url ? `
+          <div style="margin-bottom:14px;border-radius:14px;overflow:hidden;background:#f5f0e6;border:1px solid rgba(60,42,33,0.1);">
+            <img src="${esc(n.imagen_url)}" alt="Foto en el corcho" style="width:100%;max-height:360px;object-fit:contain;display:block;margin:0 auto;">
+          </div>` : ''}
+        ${n.texto ? `
+          <div style="font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.62;color:${paper.text};white-space:pre-wrap;word-break:break-word;margin-bottom:16px;">${esc(n.texto)}</div>` : ''}
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid rgba(60,42,33,0.12);">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            ${renderAvatarCircle(n.autor_inicial, n.autor_publico, 32)}
+            <div style="min-width:0;">
+              <div style="font-size:12.5px;font-weight:800;color:#3C2A21;">${esc(n.autor_publico)}</div>
+              <div style="font-size:10.5px;color:#5a3b30;opacity:0.65;">${esc(formatDateTimeEs(n.created_at))}</div>
+            </div>
+          </div>
+          ${canDelete ? `
+            <button type="button" onclick="GENComunidad.eliminarNotaCorcho('${esc(n.id)}')"
+              style="padding:8px 12px;border-radius:10px;border:1px solid #fecdd3;background:#fff1f2;color:#be123c;font-size:11.5px;font-weight:800;cursor:pointer;">
+              Quitar nota
+            </button>` : ''}
+        </div>
+      </div>
+    `;
+    overlay.style.display = 'flex';
+  }
+
+  function abrirModalNuevaNotaCorcho() {
+    const overlay = ensureComunidadModalOverlay();
+    let selectedPaper = 'crema';
+    let selectedPin = 'terracota';
+    let selectedFile = null;
+
+    const paperBtns = Object.entries(PAPER_STYLES)
+      .map(([k, v]) => `
+        <button type="button" data-pick-paper="${k}" style="flex:1;min-width:42px;height:36px;border-radius:10px;background:${v.bg};border:2px solid ${k === selectedPaper ? '#3C2A21' : v.border};cursor:pointer;font-size:10px;font-weight:800;color:${v.text};" title="${v.label}">${v.label.slice(0, 3)}</button>
+      `)
+      .join('');
+
+    const pinBtns = Object.entries(PIN_STYLES)
+      .map(([k, v]) => `
+        <button type="button" data-pick-pin="${k}" style="width:28px;height:28px;border-radius:999px;background:radial-gradient(circle at 35% 30%, ${v.top}, ${v.base});border:${k === selectedPin ? '2.5px solid #26160C' : '2px solid transparent'};cursor:pointer;box-shadow:0 2px 5px rgba(0,0,0,0.25);" title="${v.label}" aria-label="Chincheta ${v.label}"></button>
+      `)
+      .join('');
+
+    overlay.innerHTML = `
+      <div style="background:#FFFDF8;border-radius:24px;max-width:460px;width:100%;max-height:90dvh;overflow-y:auto;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,0.42);border:1.5px solid rgba(78,52,46,0.16);color:#3C2A21;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;">
+          <div>
+            <div style="font-size:16px;font-weight:900;color:#3C2A21;">📌 Pegar nota en el corcho</div>
+            <div style="font-size:11px;color:#5a3b30;opacity:.75;">Solo aparecerá tu nombre y primer apellido.</div>
+          </div>
+          <button type="button" onclick="document.getElementById('gy-comunidad-modal-overlay').style.display='none'" aria-label="Cerrar"
+            style="width:34px;height:34px;border-radius:999px;border:1px solid rgba(60,42,33,0.15);background:#f5efe6;color:#3C2A21;font-weight:800;cursor:pointer;">✕</button>
+        </div>
+
+        <form id="gy-corcho-new-form" style="display:flex;flex-direction:column;gap:12px;">
+          <div>
+            <label style="display:block;font-size:11px;font-weight:800;margin-bottom:5px;">Color del papelito</label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">${paperBtns}</div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <span style="font-size:11px;font-weight:800;">Color de la chincheta</span>
+            <div style="display:flex;gap:8px;">${pinBtns}</div>
+          </div>
+
+          <div>
+            <label for="gy-corcho-texto" style="display:block;font-size:11px;font-weight:800;margin-bottom:4px;">Tu mensaje</label>
+            <textarea id="gy-corcho-texto" rows="4" maxlength="380" placeholder="Comparte una frase, recomendación, saludo o comentario con la comunidad…"
+              style="width:100%;box-sizing:border-box;padding:11px 12px;border-radius:14px;border:1.5px solid #E8D9B8;background:#FFFBF0;font-family:Georgia,serif;font-size:14px;color:#3C2A21;resize:vertical;"></textarea>
+          </div>
+
+          <div style="border:1.5px dashed rgba(78,52,46,0.22);border-radius:14px;padding:11px;background:#FAF7F2;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <label for="gy-corcho-file" style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;background:#fff;border:1px solid rgba(78,52,46,0.2);font-size:12px;font-weight:800;color:#3C2A21;cursor:pointer;">
+                📷 Adjuntar foto (opcional)
+              </label>
+              <button type="button" id="gy-corcho-clear-img" style="display:none;background:none;border:none;font-size:11px;font-weight:800;color:#be123c;cursor:pointer;text-decoration:underline;">Quitar foto</button>
+            </div>
+            <input id="gy-corcho-file" type="file" accept="image/*" style="display:none;">
+            <div id="gy-corcho-img-preview" style="display:none;margin-top:10px;border-radius:10px;overflow:hidden;max-height:170px;background:#fff;border:1px solid rgba(60,42,33,0.12);"></div>
+          </div>
+
+          <div id="gy-corcho-err" style="display:none;font-size:11.5px;font-weight:700;color:#be123c;background:#fff1f2;border:1px solid #fecdd3;padding:8px 10px;border-radius:10px;"></div>
+
+          <button id="gy-corcho-submit" type="submit"
+            style="width:100%;min-height:46px;border:none;border-radius:14px;background:linear-gradient(135deg,#6F6A44,#4E342E);color:#fff;font-size:13.5px;font-weight:900;letter-spacing:0.04em;text-transform:uppercase;cursor:pointer;">
+            Clavar en el corcho
+          </button>
+        </form>
+      </div>
+    `;
+
+    const textarea = document.getElementById('gy-corcho-texto');
+    const fileInput = document.getElementById('gy-corcho-file');
+    const imgPrev = document.getElementById('gy-corcho-img-preview');
+    const clearImgBtn = document.getElementById('gy-corcho-clear-img');
+    const errBox = document.getElementById('gy-corcho-err');
+
+    overlay.querySelectorAll('[data-pick-paper]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedPaper = btn.getAttribute('data-pick-paper');
+        const st = PAPER_STYLES[selectedPaper] || PAPER_STYLES.crema;
+        if (textarea) {
+          textarea.style.background = st.bg;
+          textarea.style.borderColor = st.border;
+          textarea.style.color = st.text;
+        }
+        overlay.querySelectorAll('[data-pick-paper]').forEach((b) => {
+          const k = b.getAttribute('data-pick-paper');
+          b.style.borderColor = k === selectedPaper ? '#3C2A21' : PAPER_STYLES[k].border;
+        });
+      });
+    });
+
+    overlay.querySelectorAll('[data-pick-pin]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedPin = btn.getAttribute('data-pick-pin');
+        overlay.querySelectorAll('[data-pick-pin]').forEach((b) => {
+          b.style.border = b.getAttribute('data-pick-pin') === selectedPin ? '2.5px solid #26160C' : '2px solid transparent';
+        });
+      });
+    });
+
+    fileInput?.addEventListener('change', () => {
+      const f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      selectedFile = f;
+      const url = URL.createObjectURL(f);
+      if (imgPrev) {
+        imgPrev.innerHTML = `<img src="${url}" alt="Previsualización" style="width:100%;max-height:165px;object-fit:contain;display:block;">`;
+        imgPrev.style.display = 'block';
+      }
+      if (clearImgBtn) clearImgBtn.style.display = 'inline-block';
+    });
+
+    clearImgBtn?.addEventListener('click', () => {
+      selectedFile = null;
+      if (fileInput) fileInput.value = '';
+      if (imgPrev) { imgPrev.innerHTML = ''; imgPrev.style.display = 'none'; }
+      clearImgBtn.style.display = 'none';
+    });
+
+    document.getElementById('gy-corcho-new-form')?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const supa = getHubClient();
+      const uid = getHubUserId();
+      const texto = String(textarea?.value || '').trim();
+      if (!supa || !uid) return;
+
+      if (!texto && !selectedFile) {
+        if (errBox) { errBox.textContent = 'Escribe un mensaje o adjunta una foto para pegar en el corcho.'; errBox.style.display = 'block'; }
+        return;
+      }
+
+      const submitBtn = document.getElementById('gy-corcho-submit');
+      if (errBox) errBox.style.display = 'none';
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Subiendo al corcho…'; }
+
+      try {
+        let imagenUrl = null;
+        let imagenPath = null;
+
+        if (selectedFile) {
+          const { blob, ext, contentType } = await compressImageToBlob(selectedFile);
+          const unique = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
+          imagenPath = `${uid}/${unique}.${ext}`;
+          const { error: upErr } = await supa.storage
+            .from('comunidad-corcho')
+            .upload(imagenPath, blob, { contentType, upsert: false });
+          if (upErr) throw upErr;
+          const { data: pubUrlData } = supa.storage.from('comunidad-corcho').getPublicUrl(imagenPath);
+          imagenUrl = pubUrlData?.publicUrl || null;
+        }
+
+        const spot = pickFreeCorkSpot(hubState.corchoNotas);
+        const { error: insErr } = await supa
+          .from('comunidad_corcho_notas')
+          .insert({
+            user_id: uid,
+            texto,
+            imagen_url: imagenUrl,
+            imagen_path: imagenPath,
+            color_papel: selectedPaper,
+            color_chincheta: selectedPin,
+            pos_x: spot.pos_x,
+            pos_y: spot.pos_y,
+            rotacion: spot.rotacion,
+          });
+        if (insErr) throw insErr;
+
+        overlay.style.display = 'none';
+        await cargarCorcho(hubState.corchoContainerId);
+      } catch (err) {
+        console.error('Error publicando en corcho:', err);
+        if (errBox) { errBox.textContent = err?.message || 'No se pudo publicar la nota. Inténtalo de nuevo.'; errBox.style.display = 'block'; }
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Clavar en el corcho'; }
+      }
+    });
+
+    overlay.style.display = 'flex';
+  }
+
+  async function eliminarNotaCorcho(noteId) {
+    const supa = getHubClient();
+    const note = hubState.corchoNotas.find((n) => n.id === noteId);
+    if (!supa || !note) return;
+    if (!window.confirm('¿Quitar esta nota del corcho de la comunidad?')) return;
+    try {
+      const { error } = await supa.from('comunidad_corcho_notas').delete().eq('id', noteId);
+      if (error) throw error;
+      if (note.imagen_path) {
+        void supa.storage.from('comunidad-corcho').remove([note.imagen_path]).catch(() => {});
+      }
+      const overlay = document.getElementById('gy-comunidad-modal-overlay');
+      if (overlay) overlay.style.display = 'none';
+      await cargarCorcho(hubState.corchoContainerId);
+    } catch (err) {
+      alert(err?.message || 'No se pudo eliminar la nota.');
+    }
+  }
+
+  // =========================================================================
+  // FORO DE LA COMUNIDAD (Temas + Comentarios · Privacidad Nombre + 1er apellido)
+  // =========================================================================
+  function renderForo(containerId) {
+    const host = document.getElementById(containerId || hubState.foroContainerId);
+    if (!host) return;
+    hubState.foroContainerId = host.id;
+    const uid = getHubUserId();
+
+    // Vista detalle de un tema abierto
+    if (hubState.foroActiveTemaId) {
+      const tema = hubState.foroTemas.find((t) => t.id === hubState.foroActiveTemaId);
+      if (!tema) {
+        hubState.foroActiveTemaId = null;
+      } else {
+        const canDeleteTema = (uid && tema.user_id === uid) || hubState.isAdmin;
+        const commentsHtml = hubState.foroComentarios.length > 0
+          ? hubState.foroComentarios
+              .map((c) => {
+                const canDelC = (uid && c.user_id === uid) || hubState.isAdmin;
+                return `
+                  <div style="background:#FFFFFF;border:1px solid rgba(78,52,46,0.1);border-radius:16px;padding:13px 15px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;">
+                      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                        ${renderAvatarCircle(c.autor_inicial, c.autor_publico, 28)}
+                        <div style="min-width:0;">
+                          <div style="font-size:12px;font-weight:800;color:#3C2A21;">${esc(c.autor_publico)}</div>
+                          <div style="font-size:10px;color:#5a3b30;opacity:0.58;">${esc(relativeTimeEs(c.created_at))}</div>
+                        </div>
+                      </div>
+                      ${canDelC ? `<button type="button" onclick="GENComunidad.eliminarComentarioForo('${esc(c.id)}')" style="border:none;background:none;color:#be123c;font-size:11px;font-weight:700;cursor:pointer;">Eliminar</button>` : ''}
+                    </div>
+                    <div style="font-size:13.5px;line-height:1.58;color:#3C2A21;white-space:pre-wrap;word-break:break-word;">${esc(c.cuerpo)}</div>
+                  </div>
+                `;
+              })
+              .join('')
+          : `<div style="padding:18px;text-align:center;font-size:12px;color:#5a3b30;opacity:.6;background:rgba(255,255,255,0.6);border-radius:14px;border:1px dashed rgba(78,52,46,0.15);">Aún no hay respuestas. ¡Sé la primera persona en comentar!</div>`;
+
+        host.innerHTML = `
+          <div style="max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:14px;">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+              <button type="button" onclick="GENComunidad.volverListaForo()"
+                style="display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:12px;border:1px solid rgba(78,52,46,0.18);background:#fff;color:#3C2A21;font-size:12px;font-weight:800;cursor:pointer;">
+                ← Volver al foro
+              </button>
+              <div style="display:flex;gap:6px;">
+                ${hubState.isAdmin ? `<button type="button" onclick="GENComunidad.toggleFijarTemaForo('${esc(tema.id)}', ${!tema.fijado})" style="padding:7px 11px;border-radius:10px;border:1px solid rgba(111,106,68,0.3);background:#f5f4ea;color:#5c5834;font-size:11px;font-weight:800;cursor:pointer;">${tema.fijado ? 'Desfijar' : '📌 Fijar arriba'}</button>` : ''}
+                ${canDeleteTema ? `<button type="button" onclick="GENComunidad.eliminarTemaForo('${esc(tema.id)}')" style="padding:7px 11px;border-radius:10px;border:1px solid #fecdd3;background:#fff1f2;color:#be123c;font-size:11px;font-weight:800;cursor:pointer;">Eliminar tema</button>` : ''}
+              </div>
+            </div>
+
+            <article style="background:#FFFDF8;border:1.5px solid rgba(111,106,68,0.28);border-radius:20px;padding:20px;box-shadow:0 6px 20px rgba(38,22,12,0.06);">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px;">
+                ${tema.fijado ? `<span style="font-size:10px;font-weight:900;padding:2px 9px;border-radius:999px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;">📌 Fijado</span>` : ''}
+                <span style="font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:0.08em;padding:3px 10px;border-radius:999px;background:rgba(111,106,68,0.12);color:#6F6A44;">${esc(tema.categoria || 'General')}</span>
+                <span style="font-size:11px;color:#5a3b30;opacity:0.58;">· ${esc(formatDateTimeEs(tema.created_at))}</span>
+              </div>
+              <h3 style="margin:0 0 12px 0;font-size:20px;line-height:1.28;font-weight:900;color:#3C2A21;">${esc(tema.titulo)}</h3>
+              <div style="font-size:14.5px;line-height:1.65;color:#3C2A21;white-space:pre-wrap;word-break:break-word;margin-bottom:16px;">${esc(tema.cuerpo)}</div>
+              <div style="display:flex;align-items:center;gap:9px;padding-top:12px;border-top:1px solid rgba(78,52,46,0.1);">
+                ${renderAvatarCircle(tema.autor_inicial, tema.autor_publico, 32)}
+                <div style="font-size:12.5px;font-weight:800;color:#3C2A21;">${esc(tema.autor_publico)}</div>
+              </div>
+            </article>
+
+            <div style="font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:0.08em;color:#5a3b30;opacity:.75;padding-left:4px;">
+              Respuestas (${hubState.foroComentarios.length})
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:9px;">${commentsHtml}</div>
+
+            <form onsubmit="GENComunidad.enviarComentarioForo(event, '${esc(tema.id)}')" style="background:#FFFDF8;border:1.5px solid rgba(78,52,46,0.16);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;">
+              <textarea id="gy-foro-reply-input" rows="3" maxlength="2500" required placeholder="Escribe tu respuesta en el hilo…"
+                style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(78,52,46,0.18);background:#fff;font-size:13.5px;color:#3C2A21;resize:vertical;"></textarea>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <span style="font-size:11px;color:#5a3b30;opacity:0.65;">Tu comentario se mostrará solo con tu nombre y primer apellido.</span>
+                <button id="gy-foro-reply-btn" type="submit"
+                  style="padding:9px 18px;border-radius:12px;border:none;background:#6F6A44;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;">
+                  Enviar respuesta
+                </button>
+              </div>
+            </form>
+          </div>
+        `;
+        return;
+      }
+    }
+
+    // Vista listado de temas
+    const q = hubState.foroSearch.trim().toLowerCase();
+    const filtered = hubState.foroTemas.filter((t) => {
+      if (hubState.foroCategoria !== 'Todos' && t.categoria !== hubState.foroCategoria) return false;
+      if (q && !String(t.titulo || '').toLowerCase().includes(q) && !String(t.cuerpo || '').toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    const catPills = FORO_CATEGORIES.map((c) => {
+      const active = c === hubState.foroCategoria;
+      return `<button type="button" onclick="GENComunidad.setForoCategoria('${esc(c)}')" style="padding:6px 12px;border-radius:999px;border:1px solid ${active ? '#4E342E' : 'rgba(78,52,46,0.16)'};background:${active ? '#4E342E' : '#fff'};color:${active ? '#fff' : '#3C2A21'};font-size:11.5px;font-weight:800;white-space:nowrap;cursor:pointer;">${esc(c)}</button>`;
+    }).join('');
+
+    const rowsHtml = filtered.length > 0
+      ? filtered
+          .map((t) => `
+            <div onclick="GENComunidad.abrirTemaForo('${esc(t.id)}')"
+              style="background:#FFFDF8;border:1px solid ${t.fijado ? 'rgba(180,138,71,0.45)' : 'rgba(78,52,46,0.12)'};border-radius:18px;padding:15px 17px;cursor:pointer;transition:transform .15s, box-shadow .15s;box-shadow:0 3px 10px rgba(38,22,12,0.04);"
+              onmouseover="this.style.boxShadow='0 8px 20px rgba(38,22,12,0.1)'" onmouseout="this.style.boxShadow='0 3px 10px rgba(38,22,12,0.04)'">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+                <div style="display:flex;align-items:flex-start;gap:11px;min-width:0;flex:1;">
+                  ${renderAvatarCircle(t.autor_inicial, t.autor_publico, 36)}
+                  <div style="min-width:0;flex:1;">
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:4px;">
+                      ${t.fijado ? `<span style="font-size:9.5px;font-weight:900;padding:2px 7px;border-radius:999px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;">📌 Fijado</span>` : ''}
+                      <span style="font-size:9.5px;font-weight:900;text-transform:uppercase;letter-spacing:0.07em;padding:2px 8px;border-radius:999px;background:rgba(111,106,68,0.12);color:#6F6A44;">${esc(t.categoria || 'General')}</span>
+                      <span style="font-size:11px;font-weight:700;color:#5a3b30;opacity:0.75;">${esc(t.autor_publico)}</span>
+                      <span style="font-size:10.5px;color:#5a3b30;opacity:0.5;">· ${esc(relativeTimeEs(t.ultima_actividad_at || t.created_at))}</span>
+                    </div>
+                    <div style="font-size:15px;font-weight:900;color:#3C2A21;line-height:1.3;margin-bottom:4px;">${esc(t.titulo)}</div>
+                    <div style="font-size:12.5px;color:#5a3b30;opacity:0.78;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${esc(t.cuerpo)}</div>
+                  </div>
+                </div>
+                <div style="flex-shrink:0;text-align:center;background:rgba(111,106,68,0.09);border:1px solid rgba(111,106,68,0.2);border-radius:12px;padding:6px 10px;min-width:52px;">
+                  <div style="font-size:14px;font-weight:900;color:#4E342E;line-height:1.1;">${Number(t.respuestas_count || 0)}</div>
+                  <div style="font-size:9px;font-weight:800;text-transform:uppercase;color:#6F6A44;">resp.</div>
+                </div>
+              </div>
+            </div>
+          `)
+          .join('')
+      : `
+        <div style="padding:36px 20px;text-align:center;background:#FFFDF8;border-radius:20px;border:1px dashed rgba(78,52,46,0.2);">
+          <div style="font-size:26px;margin-bottom:6px;">💬</div>
+          <div style="font-size:15px;font-weight:900;color:#3C2A21;">Todavía no hay temas en el foro</div>
+          <div style="font-size:12px;color:#5a3b30;opacity:0.7;margin-top:4px;">Abre el primer hilo para charlar, compartir opiniones o proponer ideas a la comunidad.</div>
+        </div>
+      `;
+
+    host.innerHTML = `
+      <div style="max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <input type="search" value="${esc(hubState.foroSearch)}" oninput="GENComunidad.setForoSearch(this.value)"
+            placeholder="Buscar temas en el foro…"
+            style="flex:1;min-width:190px;padding:10px 14px;border-radius:14px;border:1px solid rgba(78,52,46,0.18);background:#fff;font-size:13px;color:#3C2A21;">
+          <button type="button" onclick="GENComunidad.abrirModalNuevoTemaForo()"
+            style="display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:14px;border:none;background:linear-gradient(135deg,#4E342E,#6F6A44);color:#fff;font-size:12.5px;font-weight:800;box-shadow:0 5px 14px rgba(78,52,46,0.22);cursor:pointer;">
+            ✍️ + Nuevo tema
+          </button>
+        </div>
+
+        <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;">${catPills}</div>
+
+        <div style="display:flex;flex-direction:column;gap:10px;">${rowsHtml}</div>
+      </div>
+    `;
+  }
+
+  async function cargarForo(containerId) {
+    const supa = getHubClient();
+    const targetId = containerId || hubState.foroContainerId;
+    const host = document.getElementById(targetId);
+    if (!supa || !host) return;
+    hubState.foroContainerId = targetId;
+
+    host.innerHTML = `<div style="padding:32px;text-align:center;font-size:12px;color:#5a3b30;opacity:.65;">Cargando conversaciones del foro…</div>`;
+    try {
+      const { data, error } = await supa
+        .from('comunidad_foro_temas')
+        .select('id, user_id, autor_publico, autor_inicial, categoria, titulo, cuerpo, fijado, respuestas_count, ultima_actividad_at, created_at')
+        .order('fijado', { ascending: false })
+        .order('ultima_actividad_at', { ascending: false })
+        .limit(60);
+      if (error) throw error;
+      hubState.foroTemas = Array.isArray(data) ? data : [];
+      renderForo(targetId);
+    } catch (err) {
+      console.error('Error cargando foro:', err);
+      host.innerHTML = `<div style="padding:24px;text-align:center;font-size:12px;color:#b91c1c;">No se pudo cargar el foro (${esc(err?.message || 'error')}).</div>`;
+    }
+  }
+
+  async function abrirTemaForo(temaId) {
+    const supa = getHubClient();
+    if (!supa || !temaId) return;
+    hubState.foroActiveTemaId = temaId;
+    hubState.foroComentarios = [];
+    renderForo(hubState.foroContainerId);
+    try {
+      const { data, error } = await supa
+        .from('comunidad_foro_comentarios')
+        .select('id, tema_id, user_id, autor_publico, autor_inicial, cuerpo, created_at')
+        .eq('tema_id', temaId)
+        .order('created_at', { ascending: true })
+        .limit(200);
+      if (error) throw error;
+      hubState.foroComentarios = Array.isArray(data) ? data : [];
+      renderForo(hubState.foroContainerId);
+    } catch (err) {
+      console.warn('Error cargando comentarios del hilo:', err);
+    }
+  }
+
+  function abrirModalNuevoTemaForo() {
+    const overlay = ensureComunidadModalOverlay();
+    const catOpts = FORO_CATEGORIES.filter((c) => c !== 'Todos')
+      .map((c) => `<option value="${esc(c)}">${esc(c)}</option>`)
+      .join('');
+    overlay.innerHTML = `
+      <div style="background:#FFFDF8;border-radius:24px;max-width:500px;width:100%;max-height:90dvh;overflow-y:auto;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,0.42);border:1.5px solid rgba(78,52,46,0.16);color:#3C2A21;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;">
+          <div>
+            <div style="font-size:16px;font-weight:900;color:#3C2A21;">✍️ Abrir nuevo tema en el foro</div>
+            <div style="font-size:11px;color:#5a3b30;opacity:.75;">Se publicará solo con tu nombre y primer apellido.</div>
+          </div>
+          <button type="button" onclick="document.getElementById('gy-comunidad-modal-overlay').style.display='none'" aria-label="Cerrar"
+            style="width:34px;height:34px;border-radius:999px;border:1px solid rgba(60,42,33,0.15);background:#f5efe6;color:#3C2A21;font-weight:800;cursor:pointer;">✕</button>
+        </div>
+        <form id="gy-foro-new-form" style="display:flex;flex-direction:column;gap:11px;">
+          <div>
+            <label for="gy-foro-cat" style="display:block;font-size:11px;font-weight:800;margin-bottom:4px;">Categoría</label>
+            <select id="gy-foro-cat" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(78,52,46,0.2);background:#fff;font-size:13px;color:#3C2A21;">${catOpts}</select>
+          </div>
+          <div>
+            <label for="gy-foro-titulo" style="display:block;font-size:11px;font-weight:800;margin-bottom:4px;">Título del tema *</label>
+            <input id="gy-foro-titulo" type="text" required minlength="3" maxlength="160" placeholder="Ej: ¿Qué esterilla recomendáis para Vinyasa?"
+              style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(78,52,46,0.2);background:#fff;font-size:14px;font-weight:700;color:#3C2A21;">
+          </div>
+          <div>
+            <label for="gy-foro-cuerpo" style="display:block;font-size:11px;font-weight:800;margin-bottom:4px;">Mensaje *</label>
+            <textarea id="gy-foro-cuerpo" rows="5" required minlength="2" maxlength="4000" placeholder="Cuenta tu idea, duda o comentario para debatir con el resto de alumnos…"
+              style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(78,52,46,0.2);background:#fff;font-size:13.5px;color:#3C2A21;resize:vertical;"></textarea>
+          </div>
+          <div id="gy-foro-err" style="display:none;font-size:11.5px;font-weight:700;color:#be123c;background:#fff1f2;border:1px solid #fecdd3;padding:8px 10px;border-radius:10px;"></div>
+          <button id="gy-foro-submit" type="submit"
+            style="width:100%;min-height:46px;border:none;border-radius:14px;background:linear-gradient(135deg,#4E342E,#6F6A44);color:#fff;font-size:13.5px;font-weight:900;text-transform:uppercase;letter-spacing:0.04em;cursor:pointer;">
+            Publicar tema
+          </button>
+        </form>
+      </div>
+    `;
+
+    document.getElementById('gy-foro-new-form')?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const supa = getHubClient();
+      const uid = getHubUserId();
+      if (!supa || !uid) return;
+      const categoria = document.getElementById('gy-foro-cat')?.value || 'General';
+      const titulo = String(document.getElementById('gy-foro-titulo')?.value || '').trim();
+      const cuerpo = String(document.getElementById('gy-foro-cuerpo')?.value || '').trim();
+      const errBox = document.getElementById('gy-foro-err');
+      const btn = document.getElementById('gy-foro-submit');
+      if (titulo.length < 3 || cuerpo.length < 2) {
+        if (errBox) { errBox.textContent = 'Escribe un título (mín. 3 letras) y un mensaje.'; errBox.style.display = 'block'; }
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = 'Publicando…'; }
+      try {
+        const { data, error } = await supa
+          .from('comunidad_foro_temas')
+          .insert({ user_id: uid, categoria, titulo, cuerpo })
+          .select('id')
+          .single();
+        if (error) throw error;
+        overlay.style.display = 'none';
+        await cargarForo(hubState.foroContainerId);
+        if (data?.id) await abrirTemaForo(data.id);
+      } catch (err) {
+        if (errBox) { errBox.textContent = err?.message || 'No se pudo publicar el tema.'; errBox.style.display = 'block'; }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Publicar tema'; }
+      }
+    });
+
+    overlay.style.display = 'flex';
+  }
+
+  async function enviarComentarioForo(ev, temaId) {
+    if (ev) ev.preventDefault();
+    const supa = getHubClient();
+    const uid = getHubUserId();
+    const input = document.getElementById('gy-foro-reply-input');
+    const btn = document.getElementById('gy-foro-reply-btn');
+    const cuerpo = String(input?.value || '').trim();
+    if (!supa || !uid || !temaId || !cuerpo) return;
+    if (btn) { btn.disabled = true; btn.textContent = 'Enviando…'; }
+    try {
+      const { error } = await supa
+        .from('comunidad_foro_comentarios')
+        .insert({ tema_id: temaId, user_id: uid, cuerpo });
+      if (error) throw error;
+      if (input) input.value = '';
+      await cargarForo(hubState.foroContainerId);
+      await abrirTemaForo(temaId);
+    } catch (err) {
+      alert(err?.message || 'No se pudo enviar tu respuesta.');
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Enviar respuesta'; }
+    }
+  }
+
+  async function eliminarTemaForo(temaId) {
+    const supa = getHubClient();
+    if (!supa || !temaId) return;
+    if (!window.confirm('¿Eliminar este tema y todas sus respuestas?')) return;
+    try {
+      const { error } = await supa.from('comunidad_foro_temas').delete().eq('id', temaId);
+      if (error) throw error;
+      hubState.foroActiveTemaId = null;
+      await cargarForo(hubState.foroContainerId);
+    } catch (err) {
+      alert(err?.message || 'No se pudo eliminar el tema.');
+    }
+  }
+
+  async function eliminarComentarioForo(commentId) {
+    const supa = getHubClient();
+    if (!supa || !commentId) return;
+    if (!window.confirm('¿Eliminar este comentario?')) return;
+    try {
+      const { error } = await supa.from('comunidad_foro_comentarios').delete().eq('id', commentId);
+      if (error) throw error;
+      if (hubState.foroActiveTemaId) await abrirTemaForo(hubState.foroActiveTemaId);
+    } catch (err) {
+      alert(err?.message || 'No se pudo eliminar el comentario.');
+    }
+  }
+
+  async function toggleFijarTemaForo(temaId, nextFijado) {
+    const supa = getHubClient();
+    if (!supa || !temaId) return;
+    try {
+      const { error } = await supa
+        .from('comunidad_foro_temas')
+        .update({ fijado: Boolean(nextFijado) })
+        .eq('id', temaId);
+      if (error) throw error;
+      await cargarForo(hubState.foroContainerId);
+      await abrirTemaForo(temaId);
+    } catch (err) {
+      alert(err?.message || 'No se pudo actualizar.');
+    }
+  }
+
+  /**
+   * Monta el Hub de Comunidad (Notificaciones · Corcho de Comunidad · Foro)
+   * dentro de un contenedor cualquiera (profile.html o index.html app móvil).
+   */
+  async function montarHubAlumno(opts) {
+    const o = opts || {};
+    hubState.supa = o.client || getClient();
+    hubState.userId = o.userId || getActiveUser()?.id || null;
+    hubState.isAdmin = Boolean(o.isAdmin);
+    const prefix = o.prefix || 'public';
+    hubState.hostPrefix = prefix;
+    const targetSub = o.subTab || hubState.subTab || 'notificaciones';
+    await switchSubTabAlumno(targetSub, prefix);
+  }
+
+  async function switchSubTabAlumno(subTab, prefixOverride) {
+    const prefix = prefixOverride || hubState.hostPrefix || 'public';
+    const valid = ['notificaciones', 'corcho', 'foro'];
+    const target = valid.includes(subTab) ? subTab : 'notificaciones';
+    hubState.subTab = target;
+    hubState.foroActiveTemaId = null;
+
+    valid.forEach((k) => {
+      const panel = document.getElementById(`${prefix}-com-panel-${k}`);
+      const btn = document.getElementById(`${prefix}-com-tab-${k}`);
+      if (panel) {
+        panel.classList.toggle('hidden', k !== target);
+        panel.style.display = k === target ? '' : 'none';
+      }
+      if (btn) {
+        if (k === target) {
+          btn.style.background = '#4E342E';
+          btn.style.color = '#FFFFFF';
+          btn.style.borderColor = '#4E342E';
+        } else {
+          btn.style.background = 'rgba(255,255,255,0.85)';
+          btn.style.color = '#3C2A21';
+          btn.style.borderColor = 'rgba(78,52,46,0.16)';
+        }
+      }
+    });
+
+    if (target === 'notificaciones') {
+      await cargarComunidadAlumno(getHubClient(), `${prefix}-comunidad-lista`);
+    } else if (target === 'corcho') {
+      await cargarCorcho(`${prefix}-com-corcho-host`);
+    } else if (target === 'foro') {
+      await cargarForo(`${prefix}-com-foro-host`);
+    }
+  }
+
+  // =========================================================================
   // API pública expuesta en window.GENComunidad
   // =========================================================================
   window.GENComunidad = {
     THEMES,
     initAdmin: async function (ctx) {
       if (ctx && typeof ctx === 'object') {
-        if (ctx.client) state.clientRef = ctx.client;
-        if (ctx.user) state.userRef = ctx.user;
+        if (ctx.client) { state.clientRef = ctx.client; hubState.supa = ctx.client; }
+        if (ctx.user) { state.userRef = ctx.user; hubState.userId = ctx.user.id; }
         if (ctx.autorNombre) state.autorNombre = ctx.autorNombre;
+        hubState.isAdmin = true;
       }
       syncTemplateControlsFromState();
       updatePublishSummary();
@@ -1208,5 +2424,36 @@
     cerrarPopupActual,
     buildPopupCardHtml,
     buildFeedCardHtml,
+    // Fase 2: Hub Alumno (Notificaciones · Corcho 3D · Foro) + Moderación Admin
+    montarHubAlumno,
+    switchSubTabAlumno,
+    cargarCorcho,
+    zoomCorcho: function (vpId, delta) {
+      hubState.corchoZoom = Number(Math.max(0.45, Math.min(1.6, hubState.corchoZoom + delta)).toFixed(2));
+      applyCorkTransform(vpId);
+    },
+    centrarCorcho: centerCorkViewport,
+    abrirModalNuevaNotaCorcho,
+    abrirDetalleNotaCorcho,
+    eliminarNotaCorcho,
+    cargarForo,
+    abrirTemaForo,
+    volverListaForo: function () {
+      hubState.foroActiveTemaId = null;
+      renderForo(hubState.foroContainerId);
+    },
+    setForoCategoria: function (cat) {
+      hubState.foroCategoria = cat || 'Todos';
+      renderForo(hubState.foroContainerId);
+    },
+    setForoSearch: function (txt) {
+      hubState.foroSearch = String(txt || '');
+      renderForo(hubState.foroContainerId);
+    },
+    abrirModalNuevoTemaForo,
+    enviarComentarioForo,
+    eliminarTemaForo,
+    eliminarComentarioForo,
+    toggleFijarTemaForo,
   };
 })();

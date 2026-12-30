@@ -229,6 +229,11 @@
       if (window.__gyRgpdMandatoryOpen === true) {
         return true;
       }
+      var comInnerModal = document.getElementById('gy-comunidad-modal-overlay');
+      if (comInnerModal && comInnerModal.style.display && comInnerModal.style.display !== 'none') {
+        comInnerModal.style.display = 'none';
+        return true;
+      }
       var comPopup = document.getElementById('gy-comunidad-popup-overlay');
       if (comPopup && comPopup.style.display && comPopup.style.display !== 'none' && window.GENComunidad && typeof window.GENComunidad.cerrarPopupActual === 'function') {
         window.GENComunidad.cerrarPopupActual();

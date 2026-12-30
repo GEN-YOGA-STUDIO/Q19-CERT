@@ -3254,7 +3254,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.17</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.18</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </aside>
     <a href="#auth-container" style="position:absolute;left:-9999px;top:auto;width:44px;height:44px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -4567,18 +4567,46 @@
                     <div id="public-profesores-grid" class="flex flex-wrap justify-center gap-8 w-full"></div>
                 </div>
 
-                <!-- VISTA COMUNIDAD (ALUMNOS) -->
+                <!-- VISTA COMUNIDAD (ALUMNOS: Notificaciones · Corcho de Comunidad · Foro) -->
                 <div id="view-comunidad" class="hidden fade-in">
-                    <div class="text-center mb-6">
+                    <div class="text-center mb-5">
                         <span class="inline-block py-0.5 px-3 rounded-full bg-olive/10 text-olive font-bold tracking-widest text-[10px] uppercase mb-2 border border-olive/20">
                             Comunidad GEN Yoga
                         </span>
                         <h2 class="text-3xl md:text-4xl brand-font font-bold text-cocoa mb-1.5">Comunidad</h2>
                         <p class="text-cocoa/65 font-light text-sm max-w-2xl mx-auto leading-relaxed">
-                            Avisos importantes, novedades del centro, cambios de horario y comunicados oficiales del equipo de GEN Yoga.
+                            Avisos oficiales del centro, nuestro corcho interactivo con notas y fotos, y el foro de la comunidad.
                         </p>
                     </div>
-                    <div id="public-comunidad-lista" class="w-full"></div>
+
+                    <!-- Sub-pestañas de Comunidad: Notificaciones · Corcho de Comunidad · Foro -->
+                    <div class="flex flex-wrap items-center justify-center gap-2 mb-6">
+                        <button type="button" id="public-com-tab-notificaciones" onclick="GENComunidad.switchSubTabAlumno('notificaciones', 'public')"
+                            class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold border transition cursor-pointer inline-flex items-center gap-2 shadow-2xs"
+                            style="background:#4E342E;color:#FFFFFF;border-color:#4E342E;">
+                            <i class="ph-bold ph-bell-ringing"></i> Notificaciones
+                        </button>
+                        <button type="button" id="public-com-tab-corcho" onclick="GENComunidad.switchSubTabAlumno('corcho', 'public')"
+                            class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold border transition cursor-pointer inline-flex items-center gap-2 shadow-2xs"
+                            style="background:rgba(255,255,255,0.85);color:#3C2A21;border-color:rgba(78,52,46,0.16);">
+                            <i class="ph-bold ph-push-pin"></i> Corcho de Comunidad
+                        </button>
+                        <button type="button" id="public-com-tab-foro" onclick="GENComunidad.switchSubTabAlumno('foro', 'public')"
+                            class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold border transition cursor-pointer inline-flex items-center gap-2 shadow-2xs"
+                            style="background:rgba(255,255,255,0.85);color:#3C2A21;border-color:rgba(78,52,46,0.16);">
+                            <i class="ph-bold ph-chats-circle"></i> Foro
+                        </button>
+                    </div>
+
+                    <div id="public-com-panel-notificaciones">
+                        <div id="public-comunidad-lista" class="w-full"></div>
+                    </div>
+                    <div id="public-com-panel-corcho" class="hidden">
+                        <div id="public-com-corcho-host" class="w-full"></div>
+                    </div>
+                    <div id="public-com-panel-foro" class="hidden">
+                        <div id="public-com-foro-host" class="w-full"></div>
+                    </div>
                 </div>
 
                 <div id="view-asistencias" class="hidden fade-in">
@@ -5078,6 +5106,14 @@
                                         class="px-4 py-2 rounded-xl text-xs font-bold bg-cocoa text-white transition flex items-center gap-1.5 cursor-pointer">
                                         <i class="ph-bold ph-pencil-simple-line"></i> Publicar y gestionar
                                     </button>
+                                    <button type="button" id="btn-nl-subtab-corcho" onclick="switchNewsletterSubTab('corcho')"
+                                        class="px-4 py-2 rounded-xl text-xs font-bold bg-white/80 border border-cocoa/15 text-cocoa hover:bg-white transition flex items-center gap-1.5 cursor-pointer">
+                                        <i class="ph-bold ph-push-pin"></i> Corcho (Moderar)
+                                    </button>
+                                    <button type="button" id="btn-nl-subtab-foro" onclick="switchNewsletterSubTab('foro')"
+                                        class="px-4 py-2 rounded-xl text-xs font-bold bg-white/80 border border-cocoa/15 text-cocoa hover:bg-white transition flex items-center gap-1.5 cursor-pointer">
+                                        <i class="ph-bold ph-chats-circle"></i> Foro (Moderar)
+                                    </button>
                                     <button type="button" id="btn-nl-subtab-destinatarios" onclick="switchNewsletterSubTab('destinatarios')"
                                         class="px-4 py-2 rounded-xl text-xs font-bold bg-white/80 border border-cocoa/15 text-cocoa hover:bg-white transition flex items-center gap-1.5 cursor-pointer">
                                         <i class="ph-bold ph-address-book"></i> Contactos externos y bajas
@@ -5390,6 +5426,16 @@
                                         <div id="com-admin-historial-lista" class="space-y-2.5"></div>
                                         <div id="newsletter-lista" class="hidden" aria-hidden="true"></div>
                                     </div>
+                                </div>
+
+                                <!-- Panel Admin Corcho (ver, publicar y moderar) -->
+                                <div id="nl-panel-corcho" class="hidden space-y-4">
+                                    <div id="admin-com-corcho-host" class="w-full"></div>
+                                </div>
+
+                                <!-- Panel Admin Foro (ver, fijar y moderar) -->
+                                <div id="nl-panel-foro" class="hidden space-y-4">
+                                    <div id="admin-com-foro-host" class="w-full"></div>
                                 </div>
 
                                 <!-- Panel B: Destinatarios y correos -->
@@ -7877,7 +7923,7 @@
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_legal">Aviso Legal</a> • <a
                                 href="politica-privacidad.html"
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_privacy">Política de Privacidad</a></span>
-                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.17 | &copy; 2026 Gen Yoga</span>
+                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.18 | &copy; 2026 Gen Yoga</span>
                     </div>
                 </div>
             </footer>
@@ -36453,7 +36499,7 @@
 
         async function switchNewsletterSubTab(subTab) {
             if (!isAdmin) return;
-            const valid = ['campanas', 'destinatarios', 'config'];
+            const valid = ['campanas', 'corcho', 'foro', 'destinatarios', 'config'];
             const target = valid.includes(subTab) ? subTab : 'campanas';
             activeNewsletterSubTab = target;
 
@@ -36470,7 +36516,11 @@
                 }
             });
 
-            if (target === 'destinatarios') {
+            if (target === 'corcho') {
+                void window.GENComunidad?.cargarCorcho?.('admin-com-corcho-host');
+            } else if (target === 'foro') {
+                void window.GENComunidad?.cargarForo?.('admin-com-foro-host');
+            } else if (target === 'destinatarios') {
                 await cargarDestinatariosNewsletterAdmin();
             } else if (target === 'config') {
                 await cargarConfigCorreoNewsletterAdmin(false);
@@ -38069,7 +38119,13 @@
             } else if (viewName === 'profesores') {
                 renderProfesoresPublic();
             } else if (viewName === 'comunidad') {
-                void window.GENComunidad?.cargarComunidadAlumno?.(client, 'public-comunidad-lista');
+                void window.GENComunidad?.montarHubAlumno?.({
+                    client,
+                    userId: currentUser?.id,
+                    isAdmin,
+                    prefix: 'public',
+                    subTab: 'notificaciones'
+                });
             } else if (viewName === 'mis-clases') {
                 selectedAsistenciaFecha = formatDateLocal(new Date());
                 currentAsistenciasMonth = new Date();

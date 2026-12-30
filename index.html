@@ -2756,7 +2756,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.16</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.17</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </aside>
     <a href="#web-marketing-view" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[99999] focus:bg-white focus:text-cocoa focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg focus:outline-2 focus:outline-cocoa" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -2951,7 +2951,7 @@
                             Política de privacidad
                         </a>
                     </div>
-                    <span id="app-version-label-mobile" class="opacity-90 text-[12px]">v19.15.16 | &copy; 2026 Gen Yoga</span>
+                    <span id="app-version-label-mobile" class="opacity-90 text-[12px]">v19.15.17 | &copy; 2026 Gen Yoga</span>
                 </div>
             </div>
         </div>
@@ -3051,7 +3051,7 @@
                             class="hover:text-sand transition underline decoration-transparent hover:decoration-sand inline-flex items-center py-2 min-h-[44px]"
                             data-i18n="footer_privacy">Política de privacidad</a>
                     </div>
-                    <span id="app-version-label" class="opacity-90 text-[12px]">v19.15.16 | &copy; 2026 Gen Yoga</span>
+                    <span id="app-version-label" class="opacity-90 text-[12px]">v19.15.17 | &copy; 2026 Gen Yoga</span>
                 </div>
             </div>
         </footer>
@@ -5758,6 +5758,15 @@
                     ${balanceWidgetHtml}
 
                     ${streakWidgetHtml}
+
+                    ${currentUser ? `
+                    <button type="button" onclick="openNativeComunidadModal()" class="native-balance-card" style="width:100%;text-align:left;background:#fffdf8;border:1px solid rgba(111,106,68,0.28);margin-top:8px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px">
+                        <div style="min-width:0">
+                            <div style="font-size:0.7rem;font-weight:900;text-transform:uppercase;letter-spacing:0.08em;color:#6f6a44">Comunidad GEN Yoga</div>
+                            <div style="font-size:0.9rem;font-weight:800;color:var(--ink);margin-top:2px">${lang === 'en' ? 'Center announcements & news' : 'Avisos y comunicados del centro'}</div>
+                        </div>
+                        <span style="font-size:18px;font-weight:800;color:#6f6a44;flex-shrink:0">›</span>
+                    </button>` : ''}
 
                     ${nextBookingHeroHtml}
 
@@ -9664,6 +9673,7 @@
                         openNativeRgpdModal();
                     } else {
                         closeNativeRgpdModal();
+                        void window.GENComunidad?.verificarPopupsComunidad?.(nativeSupa, currentUser?.id);
                     }
                 } catch (e) {
                     console.warn('Error verificando RGPD en app:', e);
@@ -9739,6 +9749,7 @@
                     closeNativeRgpdModal();
                     showNativeToast('Documento oficial DOC 10-G firmado correctamente.', 'success', 3500);
                     renderCurrentScreen();
+                    void window.GENComunidad?.verificarPopupsComunidad?.(nativeSupa, currentUser?.id);
                 } catch (err) {
                     console.error('Error guardando RGPD en app:', err);
                     showNativeToast(err?.message || 'No se pudo guardar la firma. Inténtalo de nuevo.', 'error', 4000);
@@ -9748,6 +9759,21 @@
                         window.updateNativeRgpdSignBtn();
                     }
                 }
+            };
+
+            window.openNativeComunidadModal = function() {
+                if (typeof isNativeRgpdPending === 'function' && isNativeRgpdPending()) {
+                    if (typeof openNativeRgpdModal === 'function') openNativeRgpdModal();
+                    return;
+                }
+                const modal = document.getElementById('native-comunidad-modal');
+                if (!modal) return;
+                modal.style.display = 'flex';
+                void window.GENComunidad?.cargarComunidadAlumno?.(nativeSupa, 'native-comunidad-lista');
+            };
+            window.closeNativeComunidadModal = function() {
+                const modal = document.getElementById('native-comunidad-modal');
+                if (modal) modal.style.display = 'none';
             };
 
             window.declineNativeRgpdAndLogout = async function() {
@@ -10266,6 +10292,24 @@
         </div>
     </div>
 
+    <!-- Modal Comunidad GEN Yoga en App Móvil -->
+    <div id="native-comunidad-modal" class="gy-native-overlay" role="dialog" aria-modal="true" aria-label="Comunidad GEN Yoga"
+        onclick="if(event.target===this) closeNativeComunidadModal()"
+        style="display:none;position:fixed;inset:0;z-index:135000;background:rgba(28,18,12,0.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);align-items:flex-end;justify-content:center;padding:max(calc(var(--gy-notch-shield-height, 0px) + 12px), 16px) 10px 0;">
+        <div style="background:#f6f1e8;border-radius:26px 26px 0 0;max-width:560px;width:100%;max-height:86dvh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -12px 40px rgba(0,0,0,0.32);">
+            <div style="padding:14px 16px;background:#fffdf8;border-bottom:1px solid rgba(78,52,46,0.12);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0">
+                <div>
+                    <div style="font-size:15px;font-weight:900;color:#3c2a21">Comunidad GEN Yoga</div>
+                    <div style="font-size:11px;color:#5a3b30;opacity:.75">Avisos, horarios y comunicados del centro</div>
+                </div>
+                <button type="button" onclick="closeNativeComunidadModal()" aria-label="Cerrar Comunidad"
+                    style="width:36px;height:36px;border-radius:999px;border:1px solid rgba(78,52,46,0.15);background:#f6f1e8;color:#3c2a21;font-weight:800;cursor:pointer">✕</button>
+            </div>
+            <div id="native-comunidad-lista" style="padding:14px 14px max(env(safe-area-inset-bottom, 0px), 24px);overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch"></div>
+        </div>
+    </div>
+
+    <script src="comunidad.js?v=19.15"></script>
     <script src="version-badge.js?v=19.15" defer></script>
 </body>
 

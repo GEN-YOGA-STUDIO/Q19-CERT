@@ -229,6 +229,16 @@
       if (window.__gyRgpdMandatoryOpen === true) {
         return true;
       }
+      var comPopup = document.getElementById('gy-comunidad-popup-overlay');
+      if (comPopup && comPopup.style.display && comPopup.style.display !== 'none' && window.GENComunidad && typeof window.GENComunidad.cerrarPopupActual === 'function') {
+        window.GENComunidad.cerrarPopupActual();
+        return true;
+      }
+      var comModal = document.getElementById('native-comunidad-modal');
+      if (comModal && comModal.style.display && comModal.style.display !== 'none' && typeof window.closeNativeComunidadModal === 'function') {
+        window.closeNativeComunidadModal();
+        return true;
+      }
       // Sheet modales de la app nativa (index.html) en orden de apilado (z-index superior primero):
       if (typeof window.closeNativeDeleteSheet === 'function') {
         var deleteSheet = document.getElementById('native-delete-sheet');

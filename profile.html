@@ -3254,7 +3254,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.16</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.17</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </aside>
     <a href="#auth-container" style="position:absolute;left:-9999px;top:auto;width:44px;height:44px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -3770,7 +3770,7 @@
                         </button>
                         <button type="button" onclick="switchTab('admin-publicaciones')" id="tab-admin-newsletter"
                             class="px-7 py-4 border-b-2 border-transparent text-sand/70 hover:text-white hover:bg-cocoa transition flex items-center gap-2">
-                            <i class="ph-bold ph-newspaper text-sand"></i> Publicaciones
+                            <i class="ph-bold ph-chats-circle text-sand"></i> Comunidad
                         </button>
                         <button type="button" onclick="switchTab('dashboard')" id="tab-dashboard"
                             class="px-7 py-4 border-b-2 border-transparent text-sand/70 hover:text-white hover:bg-cocoa transition flex items-center gap-2">
@@ -3814,6 +3814,11 @@
                     <button type="button" id="nav-public-profesores" onclick="switchPublicView('profesores')"
                         class="px-3 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold tracking-wider sm:tracking-widest border-b-2 border-transparent text-cocoa/60 transition hover:bg-cocoa/5 hover:text-cocoa shrink-0 whitespace-nowrap">
                         <span data-i18n="profile_tab_profesores">MAESTROS</span>
+                    </button>
+                    <button type="button" id="nav-public-comunidad" onclick="switchPublicView('comunidad')"
+                        class="relative px-3 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold tracking-wider sm:tracking-widest border-b-2 border-transparent text-cocoa/60 transition hover:bg-cocoa/5 hover:text-cocoa shrink-0 whitespace-nowrap inline-flex items-center gap-1.5">
+                        <span>COMUNIDAD</span>
+                        <span id="nav-public-comunidad-dot" class="hidden w-2 h-2 rounded-full bg-amber-500"></span>
                     </button>
                     <button onclick="switchPublicView('mis-clases')" id="nav-public-mis-clases"
                         class="hidden px-3 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold uppercase tracking-wider sm:tracking-widest border-b-2 border-transparent text-cocoa/60 hover:text-cocoa transition hover:bg-cocoa/5 shrink-0 whitespace-nowrap">
@@ -4562,6 +4567,20 @@
                     <div id="public-profesores-grid" class="flex flex-wrap justify-center gap-8 w-full"></div>
                 </div>
 
+                <!-- VISTA COMUNIDAD (ALUMNOS) -->
+                <div id="view-comunidad" class="hidden fade-in">
+                    <div class="text-center mb-6">
+                        <span class="inline-block py-0.5 px-3 rounded-full bg-olive/10 text-olive font-bold tracking-widest text-[10px] uppercase mb-2 border border-olive/20">
+                            Comunidad GEN Yoga
+                        </span>
+                        <h2 class="text-3xl md:text-4xl brand-font font-bold text-cocoa mb-1.5">Comunidad</h2>
+                        <p class="text-cocoa/65 font-light text-sm max-w-2xl mx-auto leading-relaxed">
+                            Avisos importantes, novedades del centro, cambios de horario y comunicados oficiales del equipo de GEN Yoga.
+                        </p>
+                    </div>
+                    <div id="public-comunidad-lista" class="w-full"></div>
+                </div>
+
                 <div id="view-asistencias" class="hidden fade-in">
                     <div id="view-asistencias-header" class="mb-4 pb-2 border-b border-cocoa/10">
                         <h2 class="text-lg sm:text-xl brand-font font-bold text-cocoa">Inscripción y Asistencias</h2>
@@ -5005,25 +5024,25 @@
                 </div>
                 <div id="view-admin-newsletter" class="hidden fade-in">
                     <div class="max-w-7xl mx-auto space-y-4">
-                        <!-- Cabecera unificada de Publicaciones con 2 secciones diferenciadas -->
+                        <!-- Cabecera unificada de Comunidad con 2 secciones diferenciadas -->
                         <div class="bg-white/85 backdrop-blur-md rounded-3xl border border-cocoa/10 p-4 sm:p-5 shadow-xs space-y-4">
                             <div class="flex flex-wrap items-center justify-between gap-3">
                                 <div>
                                     <h2 class="text-lg sm:text-xl font-black text-cocoa flex items-center gap-2">
-                                        <i class="ph-bold ph-newspaper text-olive"></i> Publicaciones
+                                        <i class="ph-bold ph-chats-circle text-olive"></i> Comunidad
                                     </h2>
-                                    <p class="text-xs text-cocoa/60 mt-0.5">Gestiona por separado la newsletter por correo de GEN Yoga y las publicaciones de Farmacia Q19 en la app.</p>
+                                    <p class="text-xs text-cocoa/60 mt-0.5">Publica avisos en Comunidad, lanza pop-ups únicos al entrar en la app/web y envía correos solo a usuarios con email real.</p>
                                 </div>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 <button type="button" id="btn-pub-tab-newsletter" onclick="switchAdminPublicacionesSubTab('newsletter')"
                                     class="flex items-center gap-3 p-3.5 rounded-2xl border-2 border-olive bg-olive text-white text-left shadow-xs transition cursor-pointer">
                                     <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-                                        <i class="ph-bold ph-envelope-simple-open text-xl"></i>
+                                        <i class="ph-bold ph-chats-circle text-xl"></i>
                                     </div>
                                     <div class="min-w-0">
-                                        <div class="text-sm font-black leading-tight">Newsletter · GEN Yoga</div>
-                                        <div class="text-[11px] opacity-85 truncate">Campañas, destinatarios y configuración del correo</div>
+                                        <div class="text-sm font-black leading-tight">Comunidad · GEN Yoga</div>
+                                        <div class="text-[11px] opacity-85 truncate">Publicaciones, pop-ups con plantilla y correos seleccionados</div>
                                     </div>
                                 </button>
                                 <button type="button" id="btn-pub-tab-farmacia" onclick="switchAdminPublicacionesSubTab('farmacia')"
@@ -5039,77 +5058,338 @@
                             </div>
                         </div>
 
-                        <!-- Sub-sección 1: Newsletter · GEN Yoga (totalmente independiente) -->
+                        <!-- Sub-sección 1: Comunidad · GEN Yoga -->
                         <div id="pub-panel-newsletter" class="space-y-4">
-                            <div class="bg-white/80 backdrop-blur-md rounded-3xl border border-cocoa/10 p-5 shadow-xs space-y-4">
+                            <div class="bg-white/85 backdrop-blur-md rounded-3xl border border-cocoa/10 p-5 shadow-xs space-y-5">
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <div>
                                         <h3 class="text-lg font-black text-cocoa flex items-center gap-2">
-                                            <i class="ph-bold ph-envelope-simple-open text-olive"></i> Newsletter · GEN Yoga
+                                            <i class="ph-bold ph-sparkle text-olive"></i> Comunidad · GEN Yoga
                                         </h3>
                                         <p class="text-xs text-cocoa/60 mt-0.5">
-                                            Envío oficial desde <strong id="nl-remitente-badge">GEN Yoga &lt;hola@genyoga.studio&gt;</strong> · Gestiona campañas, suscriptores y plantilla de correo.
+                                            Remitente oficial: <strong id="nl-remitente-badge">GEN Yoga &lt;hola@genyoga.studio&gt;</strong> · Todo mensaje publicado queda guardado en la pestaña Comunidad de los alumnos.
                                         </p>
                                     </div>
-                                    <button type="button" onclick="abrirModalNewsletter()"
-                                        class="flex bg-olive hover:bg-olive/90 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-xs transition items-center gap-2 cursor-pointer">
-                                        <i class="ph-bold ph-plus-circle text-base"></i> Nueva newsletter
-                                    </button>
                                 </div>
 
-                                <!-- Sub-pestañas internas de Newsletter -->
+                                <!-- Sub-pestañas internas -->
                                 <div class="flex flex-wrap items-center gap-2 border-b border-cocoa/10 pb-3">
                                     <button type="button" id="btn-nl-subtab-campanas" onclick="switchNewsletterSubTab('campanas')"
                                         class="px-4 py-2 rounded-xl text-xs font-bold bg-cocoa text-white transition flex items-center gap-1.5 cursor-pointer">
-                                        <i class="ph-bold ph-paper-plane-tilt"></i> Campañas
+                                        <i class="ph-bold ph-pencil-simple-line"></i> Publicar y gestionar
                                     </button>
                                     <button type="button" id="btn-nl-subtab-destinatarios" onclick="switchNewsletterSubTab('destinatarios')"
                                         class="px-4 py-2 rounded-xl text-xs font-bold bg-white/80 border border-cocoa/15 text-cocoa hover:bg-white transition flex items-center gap-1.5 cursor-pointer">
-                                        <i class="ph-bold ph-address-book"></i> Destinatarios y correos
+                                        <i class="ph-bold ph-address-book"></i> Contactos externos y bajas
                                     </button>
                                     <button type="button" id="btn-nl-subtab-config" onclick="switchNewsletterSubTab('config')"
                                         class="px-4 py-2 rounded-xl text-xs font-bold bg-white/80 border border-cocoa/15 text-cocoa hover:bg-white transition flex items-center gap-1.5 cursor-pointer">
-                                        <i class="ph-bold ph-sliders-horizontal"></i> Configurar correo
+                                        <i class="ph-bold ph-sliders-horizontal"></i> Remitente de correo
                                     </button>
                                 </div>
 
-                                <!-- Panel A: Campañas -->
-                                <div id="nl-panel-campanas" class="space-y-4">
-                                    <!-- Resumen en vivo de audiencias disponibles -->
-                                    <div id="newsletter-audiencia-kpis" class="grid grid-cols-2 md:grid-cols-5 gap-2.5">
-                                        <div class="rounded-2xl border border-olive/20 bg-olive/5 p-3">
-                                            <div class="text-[10px] font-bold uppercase tracking-wider text-cocoa/55">Suscriptores activos</div>
-                                            <div id="nl-kpi-todos" class="text-lg font-black text-olive mt-0.5">—</div>
+                                <!-- Panel A: Redactor de Comunidad + Plantillas + Destinatarios + Historial -->
+                                <div id="nl-panel-campanas" class="space-y-6">
+                                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                                        <!-- Izquierda: Formulario guiado (7 cols) -->
+                                        <div class="lg:col-span-7 space-y-4">
+                                            <!-- Bloque 1: Contenido del comunicado -->
+                                            <div class="rounded-2xl border border-cocoa/10 bg-ivory/60 p-4 sm:p-5 space-y-3.5">
+                                                <div class="text-xs font-black uppercase tracking-wider text-olive flex items-center gap-1.5">
+                                                    <i class="ph-bold ph-note-pencil text-sm"></i> 1. Contenido del comunicado
+                                                </div>
+                                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                                    <div>
+                                                        <label for="com-input-etiqueta" class="block text-[11px] font-bold text-cocoa/70 mb-1">Categoría</label>
+                                                        <select id="com-input-etiqueta" onchange="GENComunidad.onFieldChange()"
+                                                            class="w-full px-3 py-2.5 rounded-xl border border-cocoa/15 bg-white text-xs font-semibold text-cocoa outline-none focus:ring-2 focus:ring-olive">
+                                                            <option value="Aviso del Centro">Aviso del Centro</option>
+                                                            <option value="Horarios y Clases">Horarios y Clases</option>
+                                                            <option value="Novedad">Novedad</option>
+                                                            <option value="Vacaciones / Festivos">Vacaciones / Festivos</option>
+                                                            <option value="Evento Especial">Evento Especial</option>
+                                                            <option value="Comunidad">Comunidad</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="sm:col-span-2">
+                                                        <label for="com-input-titulo" class="block text-[11px] font-bold text-cocoa/70 mb-1">Título del mensaje *</label>
+                                                        <input id="com-input-titulo" type="text" maxlength="140" oninput="GENComunidad.onFieldChange()"
+                                                            placeholder="Ej: Cambio de horario este viernes / Nueva clase de bienvenida"
+                                                            class="w-full px-3.5 py-2.5 rounded-xl border border-cocoa/15 bg-white text-sm font-semibold text-cocoa outline-none focus:ring-2 focus:ring-olive">
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    <label for="com-input-cuerpo" class="block text-[11px] font-bold text-cocoa/70 mb-1">Mensaje *</label>
+                                                    <textarea id="com-input-cuerpo" rows="5" maxlength="3500" oninput="GENComunidad.onFieldChange()"
+                                                        placeholder="Escribe aquí tu comunicado con claridad. Puedes separar párrafos con Enter."
+                                                        class="w-full px-3.5 py-2.5 rounded-xl border border-cocoa/15 bg-white text-sm text-cocoa leading-relaxed outline-none focus:ring-2 focus:ring-olive"></textarea>
+                                                </div>
+                                                <div>
+                                                    <label for="com-input-firma" class="block text-[11px] font-bold text-cocoa/70 mb-1">Firma de cierre (opcional)</label>
+                                                    <input id="com-input-firma" type="text" maxlength="120" value="Con cariño, el equipo de GEN Yoga" oninput="GENComunidad.onFieldChange()"
+                                                        class="w-full px-3.5 py-2 rounded-xl border border-cocoa/15 bg-white text-xs text-cocoa outline-none focus:ring-2 focus:ring-olive">
+                                                </div>
+                                            </div>
+
+                                            <!-- Bloque 2: Opción Pop-up + Editor sencillo de plantilla -->
+                                            <div class="rounded-2xl border border-amber-200/90 bg-amber-50/40 p-4 space-y-3">
+                                                <label class="flex items-start gap-3 cursor-pointer select-none">
+                                                    <input id="com-check-popup" type="checkbox" onchange="GENComunidad.onToggleChannel('popup')"
+                                                        class="mt-0.5 w-5 h-5 rounded accent-olive shrink-0 cursor-pointer">
+                                                    <div>
+                                                        <div class="text-sm font-black text-cocoa flex items-center gap-1.5">
+                                                            <i class="ph-bold ph-bell-ringing text-amber-700"></i> Mostrar como Pop-up al entrar en la app y web
+                                                        </div>
+                                                        <p class="text-[11px] text-cocoa/65 mt-0.5">Aparecerá una sola vez a cada usuario cuando entre. Al cerrarlo no vuelve a salir y se queda guardado en Comunidad.</p>
+                                                    </div>
+                                                </label>
+
+                                                <div id="com-popup-editor-box" class="hidden pt-3 border-t border-amber-200/80 space-y-3">
+                                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                                        <span class="text-[11px] font-black uppercase tracking-wider text-amber-900">Plantilla del Pop-up</span>
+                                                        <button type="button" onclick="GENComunidad.guardarPlantilla('popup')"
+                                                            class="px-3 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold transition cursor-pointer">
+                                                            <i class="ph-bold ph-floppy-disk"></i> Guardar diseño predeterminado
+                                                        </button>
+                                                    </div>
+                                                    <!-- Paletas rápidas -->
+                                                    <div>
+                                                        <span class="block text-[10px] font-bold uppercase tracking-wider text-cocoa/60 mb-1.5">Estilo de colores</span>
+                                                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                                            <button type="button" data-com-popup-theme="marfil_oliva" onclick="GENComunidad.applyPopupTheme('marfil_oliva')"
+                                                                class="px-2.5 py-2 rounded-xl border border-cocoa/15 bg-[#FAF7F2] text-[#3C2A21] text-[11px] font-bold flex items-center gap-1.5 cursor-pointer">
+                                                                <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background:#6F6A44"></span> Marfil &amp; Oliva
+                                                            </button>
+                                                            <button type="button" data-com-popup-theme="crema_terracota" onclick="GENComunidad.applyPopupTheme('crema_terracota')"
+                                                                class="px-2.5 py-2 rounded-xl border border-cocoa/15 bg-[#FFF9F4] text-[#3C2A21] text-[11px] font-bold flex items-center gap-1.5 cursor-pointer">
+                                                                <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background:#AB593D"></span> Terracota
+                                                            </button>
+                                                            <button type="button" data-com-popup-theme="blanco_cacao" onclick="GENComunidad.applyPopupTheme('blanco_cacao')"
+                                                                class="px-2.5 py-2 rounded-xl border border-cocoa/15 bg-white text-[#26160C] text-[11px] font-bold flex items-center gap-1.5 cursor-pointer">
+                                                                <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background:#4E342E"></span> Blanco &amp; Cacao
+                                                            </button>
+                                                            <button type="button" data-com-popup-theme="arena_suave" onclick="GENComunidad.applyPopupTheme('arena_suave')"
+                                                                class="px-2.5 py-2 rounded-xl border border-cocoa/15 bg-[#F5EFE6] text-[#35261D] text-[11px] font-bold flex items-center gap-1.5 cursor-pointer">
+                                                                <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background:#8C7A5B"></span> Arena
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                    <!-- Letra, Tamaño, Colores, Botón -->
+                                                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                                        <div>
+                                                            <label for="com-popup-font" class="block text-[10px] font-bold uppercase tracking-wider text-cocoa/60 mb-1">Tipo de letra</label>
+                                                            <select id="com-popup-font" onchange="GENComunidad.updatePopupTpl('font', this.value)"
+                                                                class="w-full px-2.5 py-2 rounded-xl border border-cocoa/15 bg-white text-xs text-cocoa">
+                                                                <option value="serif">Elegante (Serif)</option>
+                                                                <option value="sans">Moderna (Sans)</option>
+                                                                <option value="editorial">Clásica Editorial</option>
+                                                            </select>
+                                                        </div>
+                                                        <div>
+                                                            <label for="com-popup-size" class="block text-[10px] font-bold uppercase tracking-wider text-cocoa/60 mb-1">Tamaño</label>
+                                                            <select id="com-popup-size" onchange="GENComunidad.updatePopupTpl('size', this.value)"
+                                                                class="w-full px-2.5 py-2 rounded-xl border border-cocoa/15 bg-white text-xs text-cocoa">
+                                                                <option value="sm">Pequeño</option>
+                                                                <option value="md">Normal</option>
+                                                                <option value="lg">Grande</option>
+                                                            </select>
+                                                        </div>
+                                                        <div>
+                                                            <label for="com-popup-bg" class="block text-[10px] font-bold uppercase tracking-wider text-cocoa/60 mb-1">Fondo</label>
+                                                            <input id="com-popup-bg" type="color" value="#FAF7F2" oninput="GENComunidad.updatePopupTpl('bgColor', this.value)"
+                                                                class="w-full h-9 rounded-xl border border-cocoa/15 bg-white p-1 cursor-pointer">
+                                                        </div>
+                                                        <div>
+                                                            <label for="com-popup-accent" class="block text-[10px] font-bold uppercase tracking-wider text-cocoa/60 mb-1">Color acento</label>
+                                                            <input id="com-popup-accent" type="color" value="#6F6A44" oninput="GENComunidad.updatePopupTpl('accentColor', this.value)"
+                                                                class="w-full h-9 rounded-xl border border-cocoa/15 bg-white p-1 cursor-pointer">
+                                                        </div>
+                                                    </div>
+                                                    <div>
+                                                        <label for="com-popup-btn-text" class="block text-[10px] font-bold uppercase tracking-wider text-cocoa/60 mb-1">Texto del botón</label>
+                                                        <input id="com-popup-btn-text" type="text" maxlength="40" value="Entendido" oninput="GENComunidad.updatePopupTpl('buttonText', this.value)"
+                                                            class="w-full px-3 py-2 rounded-xl border border-cocoa/15 bg-white text-xs text-cocoa">
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Bloque 3: Opción Correo Electrónico + Plantilla + Selector de destinatarios reales -->
+                                            <div class="rounded-2xl border border-olive/25 bg-olive/[0.04] p-4 space-y-3">
+                                                <label class="flex items-start gap-3 cursor-pointer select-none">
+                                                    <input id="com-check-email" type="checkbox" onchange="GENComunidad.onToggleChannel('email')"
+                                                        class="mt-0.5 w-5 h-5 rounded accent-olive shrink-0 cursor-pointer">
+                                                    <div>
+                                                        <div class="text-sm font-black text-cocoa flex items-center gap-1.5">
+                                                            <i class="ph-bold ph-envelope-simple-open text-olive"></i> Enviar también por correo electrónico
+                                                        </div>
+                                                        <p class="text-[11px] text-cocoa/65 mt-0.5">Elige el diseño del correo y selecciona exactamente a qué personas con email real se enviará.</p>
+                                                    </div>
+                                                </label>
+
+                                                <div id="com-email-editor-box" class="hidden pt-3 border-t border-olive/20 space-y-4">
+                                                    <!-- Asunto y acciones rápidas de plantilla -->
+                                                    <div class="space-y-2.5">
+                                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                                            <span class="text-[11px] font-black uppercase tracking-wider text-olive">Plantilla del correo electrónico</span>
+                                                            <div class="flex flex-wrap gap-1.5">
+                                                                <button type="button" onclick="GENComunidad.enviarPrueba()"
+                                                                    class="px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-bold transition cursor-pointer">
+                                                                    <i class="ph-bold ph-flask"></i> Enviarme prueba
+                                                                </button>
+                                                                <button type="button" onclick="GENComunidad.guardarPlantilla('email')"
+                                                                    class="px-3 py-1 rounded-lg bg-white hover:bg-olive/10 text-olive border border-olive/30 text-[11px] font-bold transition cursor-pointer">
+                                                                    <i class="ph-bold ph-floppy-disk"></i> Guardar plantilla
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                        <div>
+                                                            <label for="com-email-asunto" class="block text-[10px] font-bold uppercase tracking-wider text-cocoa/60 mb-1">Asunto del correo</label>
+                                                            <input id="com-email-asunto" type="text" maxlength="160" oninput="this.dataset.userEdited='1'; GENComunidad.onFieldChange()"
+                                                                placeholder="Se rellena automáticamente con el título"
+                                                                class="w-full px-3 py-2 rounded-xl border border-cocoa/15 bg-white text-xs font-semibold text-cocoa">
+                                                        </div>
+                                                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                                            <button type="button" data-com-email-theme="marfil_oliva" onclick="GENComunidad.applyEmailTheme('marfil_oliva')"
+                                                                class="px-2.5 py-2 rounded-xl border border-cocoa/15 bg-[#FAF7F2] text-[#3C2A21] text-[11px] font-bold flex items-center gap-1.5 cursor-pointer">
+                                                                <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background:#6F6A44"></span> Marfil &amp; Oliva
+                                                            </button>
+                                                            <button type="button" data-com-email-theme="crema_terracota" onclick="GENComunidad.applyEmailTheme('crema_terracota')"
+                                                                class="px-2.5 py-2 rounded-xl border border-cocoa/15 bg-[#FFF9F4] text-[#3C2A21] text-[11px] font-bold flex items-center gap-1.5 cursor-pointer">
+                                                                <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background:#AB593D"></span> Terracota
+                                                            </button>
+                                                            <button type="button" data-com-email-theme="blanco_cacao" onclick="GENComunidad.applyEmailTheme('blanco_cacao')"
+                                                                class="px-2.5 py-2 rounded-xl border border-cocoa/15 bg-white text-[#26160C] text-[11px] font-bold flex items-center gap-1.5 cursor-pointer">
+                                                                <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background:#4E342E"></span> Blanco &amp; Cacao
+                                                            </button>
+                                                            <button type="button" data-com-email-theme="arena_suave" onclick="GENComunidad.applyEmailTheme('arena_suave')"
+                                                                class="px-2.5 py-2 rounded-xl border border-cocoa/15 bg-[#F5EFE6] text-[#35261D] text-[11px] font-bold flex items-center gap-1.5 cursor-pointer">
+                                                                <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background:#8C7A5B"></span> Arena
+                                                            </button>
+                                                        </div>
+                                                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                                            <div>
+                                                                <label for="com-email-font" class="block text-[10px] font-bold uppercase tracking-wider text-cocoa/60 mb-1">Tipo de letra</label>
+                                                                <select id="com-email-font" onchange="GENComunidad.updateEmailTpl('font', this.value)"
+                                                                    class="w-full px-2.5 py-2 rounded-xl border border-cocoa/15 bg-white text-xs text-cocoa">
+                                                                    <option value="serif">Elegante (Serif)</option>
+                                                                    <option value="sans">Moderna (Sans)</option>
+                                                                    <option value="editorial">Clásica Editorial</option>
+                                                                </select>
+                                                            </div>
+                                                            <div>
+                                                                <label for="com-email-size" class="block text-[10px] font-bold uppercase tracking-wider text-cocoa/60 mb-1">Tamaño</label>
+                                                                <select id="com-email-size" onchange="GENComunidad.updateEmailTpl('size', this.value)"
+                                                                    class="w-full px-2.5 py-2 rounded-xl border border-cocoa/15 bg-white text-xs text-cocoa">
+                                                                    <option value="sm">Pequeño</option>
+                                                                    <option value="md">Normal</option>
+                                                                    <option value="lg">Grande</option>
+                                                                </select>
+                                                            </div>
+                                                            <div>
+                                                                <label for="com-email-bg" class="block text-[10px] font-bold uppercase tracking-wider text-cocoa/60 mb-1">Fondo</label>
+                                                                <input id="com-email-bg" type="color" value="#FAF7F2" oninput="GENComunidad.updateEmailTpl('bgColor', this.value)"
+                                                                    class="w-full h-9 rounded-xl border border-cocoa/15 bg-white p-1 cursor-pointer">
+                                                            </div>
+                                                            <div>
+                                                                <label for="com-email-accent" class="block text-[10px] font-bold uppercase tracking-wider text-cocoa/60 mb-1">Color acento</label>
+                                                                <input id="com-email-accent" type="color" value="#6F6A44" oninput="GENComunidad.updateEmailTpl('accentColor', this.value)"
+                                                                    class="w-full h-9 rounded-xl border border-cocoa/15 bg-white p-1 cursor-pointer">
+                                                            </div>
+                                                        </div>
+                                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                                            <div>
+                                                                <label for="com-email-subtitle" class="block text-[10px] font-bold uppercase tracking-wider text-cocoa/60 mb-1">Subtítulo cabecera</label>
+                                                                <input id="com-email-subtitle" type="text" maxlength="120" oninput="GENComunidad.updateEmailTpl('headerSubtitle', this.value)"
+                                                                    class="w-full px-3 py-2 rounded-xl border border-cocoa/15 bg-white text-xs text-cocoa">
+                                                            </div>
+                                                            <div>
+                                                                <label for="com-email-btn-text" class="block text-[10px] font-bold uppercase tracking-wider text-cocoa/60 mb-1">Texto del botón (opcional)</label>
+                                                                <input id="com-email-btn-text" type="text" maxlength="50" oninput="GENComunidad.updateEmailTpl('buttonText', this.value)"
+                                                                    class="w-full px-3 py-2 rounded-xl border border-cocoa/15 bg-white text-xs text-cocoa">
+                                                            </div>
+                                                        </div>
+                                                        <div>
+                                                            <label for="com-email-footer" class="block text-[10px] font-bold uppercase tracking-wider text-cocoa/60 mb-1">Nota al pie del correo</label>
+                                                            <input id="com-email-footer" type="text" maxlength="240" oninput="GENComunidad.updateEmailTpl('footerNote', this.value)"
+                                                                class="w-full px-3 py-2 rounded-xl border border-cocoa/15 bg-white text-xs text-cocoa">
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- Selector de destinatarios con correo real -->
+                                                    <div class="rounded-2xl border border-cocoa/15 bg-white p-3.5 space-y-2.5">
+                                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                                            <div>
+                                                                <div class="text-xs font-black text-cocoa flex items-center gap-1.5">
+                                                                    <i class="ph-bold ph-users text-olive"></i> ¿A qué correos se enviará?
+                                                                </div>
+                                                                <div id="com-recipients-excluded-note" class="text-[10.5px] text-cocoa/55 mt-0.5">Solo cuentas con correo real (móvil y mostrador excluidos).</div>
+                                                            </div>
+                                                            <span id="com-recipients-counter" class="text-[11px] font-black text-olive bg-olive/10 border border-olive/25 px-2.5 py-1 rounded-full">0 seleccionados</span>
+                                                        </div>
+                                                        <div class="flex flex-wrap items-center gap-2">
+                                                            <input type="search" oninput="GENComunidad.filtrarDestinatarios(this.value)"
+                                                                placeholder="Buscar alumno o correo..."
+                                                                class="flex-1 min-w-[160px] px-3 py-2 rounded-xl border border-cocoa/15 bg-ivory/50 text-xs text-cocoa outline-none focus:ring-2 focus:ring-olive">
+                                                            <button type="button" onclick="GENComunidad.seleccionarTodos(true)"
+                                                                class="px-2.5 py-1.5 rounded-lg bg-olive/10 hover:bg-olive/20 text-olive text-[11px] font-bold transition cursor-pointer">Solo suscritos</button>
+                                                            <button type="button" onclick="GENComunidad.seleccionarTodos(false)"
+                                                                class="px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-cocoa text-[11px] font-bold transition cursor-pointer">Todos</button>
+                                                            <button type="button" onclick="GENComunidad.deseleccionarTodos()"
+                                                                class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition cursor-pointer">Ninguno</button>
+                                                        </div>
+                                                        <div id="com-recipients-list" class="max-h-60 overflow-y-auto space-y-1.5 pr-1"></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Bloque 4: Botón grande PUBLICAR con resumen de acciones y confirmación -->
+                                            <div class="rounded-2xl border-2 border-cocoa/15 bg-white p-4 space-y-3 shadow-xs">
+                                                <div class="text-[11px] font-bold text-cocoa/70">Resumen de lo que sucederá al publicar (te pedirá confirmación antes de ejecutar):</div>
+                                                <div id="com-publish-summary-badges" class="flex flex-wrap gap-1.5"></div>
+                                                <button id="com-btn-publicar" type="button" onclick="GENComunidad.publicar()" disabled
+                                                    class="w-full min-h-[54px] py-3.5 px-6 rounded-2xl text-white font-black text-base uppercase tracking-widest shadow-md hover:shadow-lg disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center justify-center gap-2.5 cursor-pointer"
+                                                    style="background: linear-gradient(135deg, #4E342E 0%, #6F6A44 100%);">
+                                                    <i class="ph-bold ph-megaphone text-xl"></i>
+                                                    <span>PUBLICAR</span>
+                                                </button>
+                                            </div>
                                         </div>
-                                        <div class="rounded-2xl border border-cocoa/10 bg-white/70 p-3">
-                                            <div class="text-[10px] font-bold uppercase tracking-wider text-cocoa/55">Con bono activo</div>
-                                            <div id="nl-kpi-bono" class="text-lg font-black text-cocoa mt-0.5">—</div>
-                                        </div>
-                                        <div class="rounded-2xl border border-cocoa/10 bg-white/70 p-3">
-                                            <div class="text-[10px] font-bold uppercase tracking-wider text-cocoa/55">Contactos añadidos</div>
-                                            <div id="nl-kpi-manuales" class="text-lg font-black text-cocoa mt-0.5">—</div>
-                                        </div>
-                                        <div class="rounded-2xl border border-cocoa/10 bg-white/70 p-3">
-                                            <div class="text-[10px] font-bold uppercase tracking-wider text-cocoa/55">Equipo / Staff</div>
-                                            <div id="nl-kpi-equipo" class="text-lg font-black text-cocoa mt-0.5">—</div>
-                                        </div>
-                                        <div class="rounded-2xl border border-cocoa/10 bg-cocoa/[0.03] p-3">
-                                            <div class="text-[10px] font-bold uppercase tracking-wider text-cocoa/55">Bajas newsletter</div>
-                                            <div id="nl-kpi-bajas" class="text-lg font-black text-cocoa/70 mt-0.5">—</div>
+
+                                        <!-- Derecha: Vista previa en vivo (5 cols) -->
+                                        <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-3">
+                                            <div class="rounded-2xl border border-cocoa/10 bg-ivory/70 p-4 space-y-3">
+                                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                                    <span class="text-xs font-black uppercase tracking-wider text-cocoa flex items-center gap-1.5">
+                                                        <i class="ph-bold ph-eye text-olive"></i> Vista previa en vivo
+                                                    </span>
+                                                    <div class="flex items-center gap-1">
+                                                        <button type="button" id="com-prev-tab-popup" onclick="GENComunidad.setPreviewMode('popup')"
+                                                            class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-cocoa text-white transition cursor-pointer">Pop-up</button>
+                                                        <button type="button" id="com-prev-tab-feed" onclick="GENComunidad.setPreviewMode('feed')"
+                                                            class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-white/80 text-cocoa border border-cocoa/15 transition cursor-pointer">Comunidad</button>
+                                                        <button type="button" id="com-prev-tab-email" onclick="GENComunidad.setPreviewMode('email')"
+                                                            class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-white/80 text-cocoa border border-cocoa/15 transition cursor-pointer">Correo</button>
+                                                    </div>
+                                                </div>
+                                                <div id="com-live-preview-host"></div>
+                                            </div>
                                         </div>
                                     </div>
 
-                                    <!-- Filtros rápidos de estado -->
-                                    <div class="flex flex-wrap items-center gap-2 pt-1">
-                                        <button type="button" id="nl-filter-todas" onclick="filtrarNewslettersAdmin('todas')"
-                                            class="px-3.5 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider border border-cocoa/10 bg-cocoa text-white transition cursor-pointer">Todas</button>
-                                        <button type="button" id="nl-filter-borrador" onclick="filtrarNewslettersAdmin('borrador')"
-                                            class="px-3.5 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider border border-cocoa/10 bg-white/70 text-cocoa hover:bg-white transition cursor-pointer">Borradores</button>
-                                        <button type="button" id="nl-filter-enviada" onclick="filtrarNewslettersAdmin('enviada')"
-                                            class="px-3.5 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider border border-cocoa/10 bg-white/70 text-cocoa hover:bg-white transition cursor-pointer">Enviadas</button>
+                                    <!-- Historial de publicaciones de Comunidad -->
+                                    <div class="pt-4 border-t border-cocoa/10 space-y-3">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <h4 class="text-sm font-black text-cocoa flex items-center gap-1.5">
+                                                <i class="ph-bold ph-clock-counter-clockwise text-olive"></i> Publicaciones recientes en Comunidad
+                                            </h4>
+                                            <button type="button" onclick="GENComunidad.cargarHistorialAdmin()"
+                                                class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-stone-100 hover:bg-stone-200 text-cocoa transition cursor-pointer">
+                                                <i class="ph-bold ph-arrows-clockwise"></i> Actualizar
+                                            </button>
+                                        </div>
+                                        <div id="com-admin-historial-lista" class="space-y-2.5"></div>
+                                        <div id="newsletter-lista" class="hidden" aria-hidden="true"></div>
                                     </div>
-
-                                    <div id="newsletter-lista" class="space-y-3"></div>
                                 </div>
 
                                 <!-- Panel B: Destinatarios y correos -->
@@ -7597,7 +7877,7 @@
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_legal">Aviso Legal</a> • <a
                                 href="politica-privacidad.html"
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_privacy">Política de Privacidad</a></span>
-                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.16 | &copy; 2026 Gen Yoga</span>
+                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.17 | &copy; 2026 Gen Yoga</span>
                     </div>
                 </div>
             </footer>
@@ -8687,6 +8967,7 @@
         const SUPA_KEY = 'sb_publishable_xnIELom1ouXaBDJNYaWDAQ_VJNjlnIK';
         const APP_VERSION = '19.15';
         const client = window.supabase?.createClient ? window.supabase.createClient(SUPA_URL, SUPA_KEY) : null;
+        window.client = client;
 
         async function profileInvokeWithTimeout(fnName, options = {}, timeoutMs = 25000) {
             if (!client) throw new Error(profileT('auth_err_no_connection', 'No hay conexión con el servidor.'));
@@ -10812,6 +11093,9 @@
                         console.warn('Error no crítico al cargar profile card:', e);
                     }
                     await verificarConsentimientoRgpdUsuario();
+                    if (!esClienteConRgpdPendiente()) {
+                        void window.GENComunidad?.verificarPopupsComunidad?.(client, currentUser?.id);
+                    }
                     void sincronizarRecordatoriosInteligentesApp(false);
                 }
             })().catch((error) => {
@@ -15089,7 +15373,7 @@
                     const btnInfo = document.getElementById('header-btn-info-bonos');
                     if (btnInfo) btnInfo.classList.add('hidden');
 
-                    ['nav-public-inicio', 'nav-public-psicologia', 'nav-public-nutricion', 'nav-public-profesores'].forEach(id => {
+                    ['nav-public-inicio', 'nav-public-psicologia', 'nav-public-nutricion', 'nav-public-profesores', 'nav-public-comunidad'].forEach(id => {
                         const el = document.getElementById(id);
                         if (el) el.classList.add('hidden');
                     });
@@ -15099,7 +15383,7 @@
                     });
 
                     // Ocultar de forma garantizada todas las vistas de alumnos y administración
-                    ['view-inicio', 'view-horarios', 'view-especiales', 'view-psicologia', 'view-nutricion', 'view-profesores', 'view-crear', 'view-admin-consultas', 'view-admin-talleres', 'view-usuarios', 'view-admin-profesores', 'view-admin-avisos', 'view-configuracion'].forEach(id => {
+                    ['view-inicio', 'view-horarios', 'view-especiales', 'view-psicologia', 'view-nutricion', 'view-profesores', 'view-comunidad', 'view-crear', 'view-admin-consultas', 'view-admin-talleres', 'view-usuarios', 'view-admin-profesores', 'view-admin-avisos', 'view-configuracion'].forEach(id => {
                         const el = document.getElementById(id);
                         if (el) el.classList.add('hidden');
                     });
@@ -15134,7 +15418,7 @@
                     if (btnMisClases) btnMisClases.classList.add('hidden');
                     const btnProfesorCalendario = document.getElementById('nav-public-profesor-calendario');
                     if (btnProfesorCalendario) btnProfesorCalendario.classList.add('hidden');
-                    ['nav-public-inicio', 'nav-public-horarios', 'nav-public-especiales', 'nav-public-psicologia', 'nav-public-profesores'].forEach(id => {
+                    ['nav-public-inicio', 'nav-public-horarios', 'nav-public-especiales', 'nav-public-psicologia', 'nav-public-profesores', 'nav-public-comunidad'].forEach(id => {
                         const el = document.getElementById(id);
                         if (el) el.classList.remove('hidden');
                     });
@@ -19250,7 +19534,7 @@
                 bellBtn.classList.toggle('bg-amber-50', tabName === 'admin-avisos');
             }
             // Vistas legacy y nuevas que ahora se muestran dentro de "Crear"
-            ['view-horarios', 'view-admin-todas', 'view-admin-consultas', 'view-admin-talleres', 'view-admin-psicologia', 'view-admin-nutricion', 'view-inicio', 'view-especiales', 'view-profesores', 'view-psicologia', 'view-nutricion', 'view-admin-farmacia', 'view-admin-consultas-online-piloto'].forEach(id => {
+            ['view-horarios', 'view-admin-todas', 'view-admin-consultas', 'view-admin-talleres', 'view-admin-psicologia', 'view-admin-nutricion', 'view-inicio', 'view-especiales', 'view-profesores', 'view-comunidad', 'view-psicologia', 'view-nutricion', 'view-admin-farmacia', 'view-admin-consultas-online-piloto'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el && (!active || active.view !== id)) el.classList.add('hidden');
             });
@@ -36159,6 +36443,10 @@
                 setBtnState(btnFarm, false);
                 await cargarNewslettersAdmin();
                 await switchNewsletterSubTab(activeNewsletterSubTab || 'campanas');
+                if (window.GENComunidad && typeof window.GENComunidad.initAdmin === 'function') {
+                    const autorNombre = `${currentProfileFields?.nombre || currentUserProfile?.nombre || ''} ${currentProfileFields?.apellidos || currentUserProfile?.apellidos || ''}`.trim() || 'Equipo GEN Yoga';
+                    void window.GENComunidad.initAdmin({ client, user: currentUser, autorNombre });
+                }
             }
         }
         window.switchAdminPublicacionesSubTab = switchAdminPublicacionesSubTab;
@@ -37721,6 +38009,7 @@
                 'psicologia': { btn: 'nav-public-psicologia', view: 'view-psicologia' },
                 'nutricion': { btn: 'nav-public-nutricion', view: 'view-nutricion' },
                 'profesores': { btn: 'nav-public-profesores', view: 'view-profesores' },
+                'comunidad': { btn: 'nav-public-comunidad', view: 'view-comunidad' },
                 'mis-clases': { btn: 'nav-public-mis-clases', view: 'view-asistencias' },
                 'cuadros': { btn: 'nav-public-cuadros', view: 'view-dashboard' }
             };
@@ -37729,7 +38018,7 @@
 
             const allowedViews = esTrabajador()
                 ? new Set(['profesor-calendario', 'mis-clases', 'horarios', 'especiales'])
-                : new Set(['inicio', 'horarios', 'especiales', 'psicologia', 'profesores']);
+                : new Set(['inicio', 'horarios', 'especiales', 'psicologia', 'profesores', 'comunidad']);
             if (Array.isArray(userDashboardScopes) && userDashboardScopes.length > 0) {
                 allowedViews.add('cuadros');
             }
@@ -37779,6 +38068,8 @@
                 switchConsultasSubTab(savedSubTab === 'nutricion' ? 'nutricion' : 'psicologia');
             } else if (viewName === 'profesores') {
                 renderProfesoresPublic();
+            } else if (viewName === 'comunidad') {
+                void window.GENComunidad?.cargarComunidadAlumno?.(client, 'public-comunidad-lista');
             } else if (viewName === 'mis-clases') {
                 selectedAsistenciaFecha = formatDateLocal(new Date());
                 currentAsistenciasMonth = new Date();
@@ -47779,6 +48070,7 @@
                 if (res.isConfirmed) {
                     await descargarDocumentoRgpdPdf(null);
                 }
+                void window.GENComunidad?.verificarPopupsComunidad?.(client, currentUser?.id);
             } catch (err) {
                 console.error('Error registrando consentimiento RGPD:', err);
                 Swal.fire({ icon: 'error', title: 'No se pudo guardar', text: err?.message || 'Inténtalo de nuevo.', confirmButtonColor: '#D27D60' });
@@ -48802,6 +49094,7 @@
         </div>
     </div>
 
+    <script src="comunidad.js?v=19.15"></script>
     <script src="live-broadcast.js?v=19.15"></script>
     <script src="version-badge.js?v=19.15" defer></script>
 </body>

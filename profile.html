@@ -3254,7 +3254,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.10</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.11</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </aside>
     <a href="#auth-container" style="position:absolute;left:-9999px;top:auto;width:44px;height:44px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -7574,7 +7574,7 @@
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_legal">Aviso Legal</a> • <a
                                 href="politica-privacidad.html"
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_privacy">Política de Privacidad</a></span>
-                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.10 | &copy; 2026 Gen Yoga</span>
+                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.11 | &copy; 2026 Gen Yoga</span>
                     </div>
                 </div>
             </footer>
@@ -8222,7 +8222,7 @@
                         <label class="text-xs font-bold text-cocoa/60 uppercase tracking-wide ml-1 mb-2 block">
                             3. Plazas / Capacidad Máxima <span class="text-red-500">*</span>
                         </label>
-                        <input type="number" id="consulta-capacidad" name="consulta-capacidad" value="10" min="1" max="50" required aria-label="Capacidad máxima de la consulta"
+                        <input type="number" id="consulta-capacidad" name="consulta-capacidad" value="1" min="1" max="50" required aria-label="Capacidad máxima de la consulta"
                             class="w-full px-4 py-3 bg-sand/10 border border-cocoa/10 rounded-xl focus:ring-2 focus:ring-olive focus:border-olive outline-none transition text-cocoa font-bold">
                         <p id="consulta-capacidad-help" class="text-[10px] text-cocoa/50 mt-1 ml-1">10 plazas para consultas grupales o 1 para individuales.</p>
                     </div>
@@ -9953,13 +9953,22 @@
             const r = reserva || {};
             const c = clase || {};
             const tipoNorm = normalizarTipoClase(c.tipo_clase || r.tipo_clase);
-            const esConsulta = tipoNorm === 'psicologia' || tipoNorm === 'nutricion' || tipoNorm === 'ayurveda' || tipoNorm === 'consulta';
+            const esConsultaOnline = tipoNorm === 'consulta_online'
+                || c.modalidad_consulta === 'online'
+                || r.modalidad_elegida === 'online'
+                || String(r.origen_pago || '').toLowerCase() === 'bono_online';
+            const esConsulta = esConsultaOnline || tipoNorm === 'psicologia' || tipoNorm === 'nutricion' || tipoNorm === 'ayurveda' || tipoNorm === 'reiki' || tipoNorm === 'consulta';
 
             const badgeBase = 'inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md shadow-2xs';
             const renderPagoBadge = (label, title, icon = 'ph-ticket', colorClass = 'text-[#7a4a2a] bg-[#f3e3d1] border border-[#d5b18b]') =>
                 `<span class="${badgeBase} ${colorClass}" title="${escapeHtml(title || label)}"><i class="ph-bold ${icon} text-xs"></i> Pagado con: ${escapeHtml(label)}</span>`;
 
-            // 1. Consultas médicas (Psicología / Nutrición / Ayurveda)
+            // 1. Consultas Online (modalidad independiente 1 a 1)
+            if (esConsultaOnline) {
+                return renderPagoBadge('Consulta Online', 'Pagado con: Consulta Online', 'ph-video-camera', 'text-indigo-800 bg-indigo-50 border border-indigo-200');
+            }
+
+            // 1b. Consultas presenciales (Psicología / Nutrición / Ayurveda / Reiki)
             if (esConsulta) {
                 const prodInfo = (typeof obtenerDetalleProductoConsulta === 'function')
                     ? obtenerDetalleProductoConsulta(r, c)
@@ -21228,8 +21237,9 @@
                     const tipoMeta = getTipoClaseMeta(c.tipo_clase);
                     const listadoReservas = (allAsistenciasReservasMap && allAsistenciasReservasMap[c.id]) || [];
                     const ocupadas = listadoReservas.length;
-                    const esConsulta = c.tipo_clase === 'psicologia' || c.tipo_clase === 'nutricion' || c.tipo_clase === 'ayurveda' || c.tipo_clase === 'reiki' || c.tipo_clase === 'consulta_online';
-                    const capacidad = Math.max(1, toSafeNumber(c.capacidad_max) || (esConsulta ? 1 : 10));
+                    const esConsultaOnline = c.tipo_clase === 'consulta_online' || c.modalidad_consulta === 'online';
+                    const esConsulta = esConsultaOnline || c.tipo_clase === 'psicologia' || c.tipo_clase === 'nutricion' || c.tipo_clase === 'ayurveda' || c.tipo_clase === 'reiki';
+                    const capacidad = esConsultaOnline ? 1 : Math.max(1, toSafeNumber(c.capacidad_max) || (esConsulta ? 1 : 10));
                     const estaVacia = ocupadas === 0;
 
                     let estadoBadge = '';
@@ -21285,7 +21295,7 @@
                             <span class="text-[11px] font-bold uppercase tracking-wider text-cocoa/70 flex items-center gap-1.5">
                                 <i class="ph-bold ph-users text-olive"></i> ${esConsulta ? 'Paciente asignado' : `Alumnos inscritos (${ocupadas})`}:
                             </span>
-                        ${renderizarListaAlumnosConectados(listadoReservas, c, 'yoga', false, true)}
+                        ${renderizarListaAlumnosConectados(listadoReservas, c, normalizarTipoClase(c.tipo_clase), false, true)}
                     </div>`;
                     }
 
@@ -42320,11 +42330,13 @@
             const capHelp = document.getElementById('consulta-capacidad-help');
             if (capInput) {
                 capInput.value = capacidad;
-                if (categoria === 'consulta') {
+                if (categoria === 'consulta' || especialidad === 'consulta_online') {
                     capInput.value = 1;
                     capInput.readOnly = true;
                     capInput.classList.add('bg-sand/20', 'cursor-not-allowed');
-                    if (capHelp) capHelp.textContent = 'Hueco individual: 1 plaza reservable.';
+                    if (capHelp) capHelp.textContent = especialidad === 'consulta_online'
+                        ? 'Consulta online 1 a 1: 1 plaza reservable.'
+                        : 'Hueco individual: 1 plaza reservable.';
                 } else {
                     capInput.value = capacidad || 7;
                     capInput.readOnly = false;
@@ -42568,7 +42580,10 @@
             const metodoPagoConsulta = document.getElementById('consulta-metodo-pago')?.value || '';
             const nombreIngresado = (document.getElementById('consulta-nombre')?.value || '').trim() || 'Consulta';
             const capacidadIngresada = parseInt(document.getElementById('consulta-capacidad')?.value || '1', 10);
-            const capacidadFinal = Number.isFinite(capacidadIngresada) && capacidadIngresada > 0 ? capacidadIngresada : 1;
+            const modalidadConsultaPre = isAdmin ? (document.getElementById('consulta-modalidad-consulta')?.value || (tipoEspecialidad === 'consulta_online' ? 'online' : 'presencial')) : (tipoEspecialidad === 'consulta_online' ? 'online' : 'presencial');
+            const capacidadFinal = (tipoEspecialidad === 'consulta_online' || modalidadConsultaPre === 'online')
+                ? 1
+                : (Number.isFinite(capacidadIngresada) && capacidadIngresada > 0 ? capacidadIngresada : 1);
             const esGratuita = metodoPagoConsulta === 'gratuita' || metodoPagoConsulta === 'sesion_introductoria' || /introductor/i.test(nombreIngresado);
 
             if (!profesorId) {

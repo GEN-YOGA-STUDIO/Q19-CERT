@@ -42,8 +42,11 @@
         (function () {
             try {
                 var cachedRole = localStorage.getItem('gen_cached_role');
-                if (cachedRole === 'admin') {
+                if (cachedRole === 'admin' || cachedRole === 'superadmin') {
                     document.documentElement.classList.add('is-admin');
+                    if (cachedRole === 'superadmin') {
+                        document.documentElement.classList.add('is-superadmin');
+                    }
                 } else if (cachedRole && ['profesor', 'psicologo', 'nutricionista', 'ayurveda'].indexOf(cachedRole) !== -1) {
                     document.documentElement.classList.add('is-profesor');
                 }
@@ -3254,7 +3257,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.18</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.19</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </aside>
     <a href="#auth-container" style="position:absolute;left:-9999px;top:auto;width:44px;height:44px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -7923,7 +7926,7 @@
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_legal">Aviso Legal</a> • <a
                                 href="politica-privacidad.html"
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_privacy">Política de Privacidad</a></span>
-                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.18 | &copy; 2026 Gen Yoga</span>
+                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.19 | &copy; 2026 Gen Yoga</span>
                     </div>
                 </div>
             </footer>
@@ -9088,9 +9091,10 @@
             if (auth) auth.classList.remove('hidden');
             currentUser = null;
             isAdmin = false;
+            isSuperAdmin = false;
             currentUserRole = '';
-            document.documentElement.classList.remove('is-admin', 'is-profesor');
-            document.body.classList.remove('is-admin', 'is-profesor');
+            document.documentElement.classList.remove('is-admin', 'is-superadmin', 'is-profesor');
+            document.body.classList.remove('is-admin', 'is-superadmin', 'is-profesor');
             userBonos = 0;
             userLegacyBonos = 0;
             userClassPacks = [];
@@ -9384,9 +9388,11 @@
 
 
         const genCachedRoleInit = (typeof safeGetItem === 'function' ? safeGetItem('gen_cached_role', '') : '');
+        const ADMIN_ROLES = ['superadmin', 'admin'];
         let currentUser = null;
         let currentUserProfile = null;
-        let isAdmin = genCachedRoleInit === 'admin';
+        let isSuperAdmin = genCachedRoleInit === 'superadmin';
+        let isAdmin = ADMIN_ROLES.includes(genCachedRoleInit);
         let currentUserRole = genCachedRoleInit;
         let currentProfessionalProfile = null;
         let userBonos = 0;
@@ -11191,11 +11197,14 @@
             currentUser = session.user;
             const cachedUid = safeGetItem('gen_cached_user_id', '');
             const cachedRole = safeGetItem('gen_cached_role', '');
-            if (session.user?.id === cachedUid && cachedRole === 'admin') {
+            if (session.user?.id === cachedUid && (cachedRole === 'admin' || cachedRole === 'superadmin')) {
+                isSuperAdmin = cachedRole === 'superadmin';
                 isAdmin = true;
-                currentUserRole = 'admin';
+                currentUserRole = cachedRole;
                 document.documentElement.classList.add('is-admin');
                 document.body.classList.add('is-admin');
+                document.documentElement.classList.toggle('is-superadmin', isSuperAdmin);
+                document.body.classList.toggle('is-superadmin', isSuperAdmin);
                 document.body.classList.remove('is-profesor');
                 const pubNav = document.getElementById('public-nav');
                 if (pubNav) pubNav.classList.add('hidden');
@@ -15294,12 +15303,11 @@
             if (error) {
                 console.error("Error perfil:", error);
                 isAdmin = false;
+                isSuperAdmin = false;
                 currentUserRole = '';
                 currentUserProfile = null;
-                document.documentElement.classList.remove('is-admin');
-                document.documentElement.classList.remove('is-profesor');
-                document.body.classList.remove('is-admin');
-                document.body.classList.remove('is-profesor');
+                document.documentElement.classList.remove('is-admin', 'is-superadmin', 'is-profesor');
+                document.body.classList.remove('is-admin', 'is-superadmin', 'is-profesor');
                 return;
             }
 
@@ -15310,11 +15318,14 @@
                 safeSetItem('gen_cached_role', rol);
                 safeSetItem('gen_cached_user_id', currentUser.id);
 
-                if (rol === 'admin') {
+                if (rol === 'superadmin' || rol === 'admin') {
+                    isSuperAdmin = (rol === 'superadmin');
                     isAdmin = true;
                     document.documentElement.classList.add('is-admin');
+                    document.documentElement.classList.toggle('is-superadmin', isSuperAdmin);
                     document.documentElement.classList.remove('is-profesor');
                     document.body.classList.add('is-admin');
+                    document.body.classList.toggle('is-superadmin', isSuperAdmin);
                     document.body.classList.remove('is-profesor');
 
                     if (configuracionesApp && (configuracionesApp['horas_limite_cancelacion'] === '2' || configuracionesApp['horas_limite_cancelacion'] === 2 || configuracionesApp['horas_limite_cancelacion'] !== '24')) {
@@ -15332,11 +15343,14 @@
                     const vInicio = document.getElementById('view-inicio');
                     if (vInicio) vInicio.classList.add('hidden');
 
-                    // Mostrar todos los tabs
-                    ['tab-crear', 'tab-usuarios', 'tab-admin-profesores', 'tab-admin-clases-online', 'tab-admin-newsletter', 'tab-dashboard', 'tab-configuracion'].forEach(id => {
+                    // Mostrar tabs operativos; el Dashboard es exclusivo de superadmin
+                    // (para admin solo aparece si un superadmin le asigna explícitamente algún cuadro).
+                    ['tab-crear', 'tab-usuarios', 'tab-admin-profesores', 'tab-admin-clases-online', 'tab-admin-newsletter', 'tab-configuracion'].forEach(id => {
                         const el = document.getElementById(id);
                         if (el) el.classList.remove('hidden');
                     });
+                    const tabDashEl = document.getElementById('tab-dashboard');
+                    if (tabDashEl) tabDashEl.classList.toggle('hidden', !isSuperAdmin);
 
                     const btnMisClases = document.getElementById('nav-public-mis-clases');
                     if (btnMisClases) btnMisClases.classList.add('hidden');
@@ -15344,8 +15358,12 @@
                     const adminBar = document.querySelector('.admin-only');
                     if (adminBar) adminBar.style.removeProperty('display');
 
-                    userDashboardScopes = ['ejecutivo', 'economico', 'gimnasio', 'interacciones'];
-                    aplicarPermisosDashboardUI();
+                    if (isSuperAdmin) {
+                        userDashboardScopes = ['ejecutivo', 'economico', 'gimnasio', 'interacciones'];
+                        aplicarPermisosDashboardUI();
+                    } else {
+                        await cargarPermisosDashboardUsuario();
+                    }
 
                     renderProfileCard(data);
 
@@ -15404,9 +15422,10 @@
 
                 if (STAFF_ROLES.includes(rol)) {
                     isAdmin = false;
-                    document.documentElement.classList.remove('is-admin');
+                    isSuperAdmin = false;
+                    document.documentElement.classList.remove('is-admin', 'is-superadmin');
                     document.documentElement.classList.add('is-profesor');
-                    document.body.classList.remove('is-admin');
+                    document.body.classList.remove('is-admin', 'is-superadmin');
                     document.body.classList.add('is-profesor');
 
                     await cargarPerfilProfesionalActual(data);
@@ -15447,10 +15466,9 @@
 
                 } else {
                     isAdmin = false;
-                    document.documentElement.classList.remove('is-admin');
-                    document.documentElement.classList.remove('is-profesor');
-                    document.body.classList.remove('is-admin');
-                    document.body.classList.remove('is-profesor');
+                    isSuperAdmin = false;
+                    document.documentElement.classList.remove('is-admin', 'is-superadmin', 'is-profesor');
+                    document.body.classList.remove('is-admin', 'is-superadmin', 'is-profesor');
 
                     const pubNav = document.getElementById('public-nav');
                     if (pubNav) pubNav.classList.remove('hidden');
@@ -19559,6 +19577,9 @@
                 'admin-avisos': { tab: null, view: 'view-admin-avisos' }
             };
             if (!Object.prototype.hasOwnProperty.call(tabs, tabName)) tabName = 'crear';
+            if (tabName === 'dashboard' && !isSuperAdmin && (!Array.isArray(userDashboardScopes) || userDashboardScopes.length === 0)) {
+                tabName = 'crear';
+            }
             safeSetItem('activeAdminTab', tabName);
             const active = tabs[tabName];
 
@@ -21980,7 +22001,7 @@
         }
 
         function puedeVerScopeDashboard(scope) {
-            if (isAdmin) return true;
+            if (isSuperAdmin) return true;
             return Array.isArray(userDashboardScopes) && userDashboardScopes.includes(scope);
         }
 
@@ -21993,7 +22014,7 @@
         }
 
         async function cargarPermisosDashboardUsuario() {
-            if (isAdmin) {
+            if (isSuperAdmin) {
                 userDashboardScopes = ['ejecutivo', 'economico', 'gimnasio', 'interacciones'];
                 aplicarPermisosDashboardUI();
                 return;
@@ -22010,7 +22031,11 @@
             }
             const btnNavCuadros = document.getElementById('nav-public-cuadros');
             if (btnNavCuadros) {
-                btnNavCuadros.classList.toggle('hidden', userDashboardScopes.length === 0);
+                btnNavCuadros.classList.toggle('hidden', isAdmin || userDashboardScopes.length === 0);
+            }
+            const tabDashEl = document.getElementById('tab-dashboard');
+            if (tabDashEl && isAdmin) {
+                tabDashEl.classList.toggle('hidden', userDashboardScopes.length === 0);
             }
             aplicarPermisosDashboardUI();
         }
@@ -22022,18 +22047,18 @@
                 btn.classList.toggle('hidden', !puedeVerScopeDashboard(sc));
             });
 
-            // 2. Controles exclusivos de administración completa
+            // 2. Controles exclusivos de superadministración
             ['btn-informe-excel', 'btn-informe-pdf', 'btn-conciliar-pagos', 'btn-dash-permisos', 'btn-sync-holded'].forEach(id => {
                 const el = document.getElementById(id);
-                if (el) el.classList.toggle('hidden', !isAdmin);
+                if (el) el.classList.toggle('hidden', !isSuperAdmin);
             });
             const opDetails = document.getElementById('exec-operativo-details');
-            if (opDetails) opDetails.classList.toggle('hidden', !isAdmin);
+            if (opDetails) opDetails.classList.toggle('hidden', !isSuperAdmin);
 
             const adminGymFull = document.getElementById('admin-gym-full-panel');
             const delegatedGym = document.getElementById('delegated-gym-panel');
-            if (adminGymFull) adminGymFull.classList.toggle('hidden', !isAdmin);
-            if (delegatedGym) delegatedGym.classList.toggle('hidden', isAdmin);
+            if (adminGymFull) adminGymFull.classList.toggle('hidden', !isSuperAdmin);
+            if (delegatedGym) delegatedGym.classList.toggle('hidden', isSuperAdmin);
 
             // 3. Visibilidad de pilares y botones en el Centro Ejecutivo
             const showEco = puedeVerScopeDashboard('ejecutivo') || puedeVerScopeDashboard('economico');
@@ -22055,8 +22080,8 @@
 
             const badge = document.getElementById('exec-scope-badge');
             if (badge) {
-                if (isAdmin) {
-                    badge.textContent = 'Acceso completo · Admin';
+                if (isSuperAdmin) {
+                    badge.textContent = 'Acceso completo · Superadmin';
                 } else {
                     const labels = DASHBOARD_SCOPES_META
                         .filter(m => userDashboardScopes.includes(m.id))
@@ -22069,13 +22094,13 @@
             if (!puedeVerScopeDashboard(scopeDeSeccionDashboard(currentDashboardSection))) {
                 currentDashboardSection = primeraSeccionDashboardPermitida();
             }
-            if (!isAdmin && (currentDashboardSection === 'consultas' || currentDashboardSection === 'profesores')) {
+            if (!isSuperAdmin && (currentDashboardSection === 'consultas' || currentDashboardSection === 'profesores')) {
                 currentDashboardSection = 'gimnasio';
             }
         }
 
         async function cargarCentroEjecutivo(desde, hasta) {
-            if (!isAdmin && userDashboardScopes.length === 0) return;
+            if (!isSuperAdmin && userDashboardScopes.length === 0) return;
             const { data, error } = await client.rpc('dashboard_resumen_ejecutivo', {
                 p_desde: desde || null,
                 p_hasta: hasta || null
@@ -22179,7 +22204,7 @@
         }
 
         async function abrirModalPermisosDashboard() {
-            if (!isAdmin) return;
+            if (!isSuperAdmin) return;
             const modal = document.getElementById('modal-permisos-dashboard');
             if (modal) modal.classList.remove('hidden');
             const list = document.getElementById('perm-dash-list');
@@ -22219,7 +22244,7 @@
             const rows = (dashboardPermisosUsersCache || []).filter(u => {
                 const scopes = Array.isArray(u.scopes) ? u.scopes : [];
                 if (dashboardPermisosFilter === 'activos' && scopes.length === 0) return false;
-                if (dashboardPermisosFilter === 'equipo' && !['admin', 'profesor', 'staff'].includes(u.rol)) return false;
+                if (dashboardPermisosFilter === 'equipo' && !['superadmin', 'admin', 'profesor', 'profesional', 'trabajador', 'staff'].includes(u.rol)) return false;
                 if (q) {
                     const hay = `${u.nombre || ''} ${u.email || ''} ${u.rol || ''}`.toLowerCase();
                     if (!hay.includes(q)) return false;
@@ -22231,21 +22256,21 @@
                 return;
             }
             list.innerHTML = rows.map(u => {
-                const isTargetAdmin = u.rol === 'admin';
+                const isTargetSuperAdmin = u.rol === 'superadmin';
                 const scopes = Array.isArray(u.scopes) ? u.scopes : [];
                 const toggles = DASHBOARD_SCOPES_META.map(m => {
-                    const on = isTargetAdmin || scopes.includes(m.id);
+                    const on = isTargetSuperAdmin || scopes.includes(m.id);
                     const cls = on
                         ? 'bg-olive text-white border-olive shadow-2xs'
                         : 'bg-white text-cocoa/60 border-cocoa/15 hover:border-cocoa/35 hover:text-cocoa';
-                    return `<button type="button" ${isTargetAdmin ? 'disabled' : ''}
+                    return `<button type="button" ${isTargetSuperAdmin ? 'disabled' : ''}
                         onclick="toggleScopeUsuarioDashboard('${escapeHtml(u.id)}', '${m.id}')"
-                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${cls} ${isTargetAdmin ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}">
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${cls} ${isTargetSuperAdmin ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}">
                         ${on ? '✓ ' : ''}${escapeHtml(m.label)}
                     </button>`;
                 }).join('');
-                const presets = isTargetAdmin
-                    ? '<span class="text-[10px] font-black text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Admin · Acceso total</span>'
+                const presets = isTargetSuperAdmin
+                    ? '<span class="text-[10px] font-black text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Superadmin · Acceso total</span>'
                     : `<select aria-label="Preset rápido para ${escapeHtml(u.nombre)}"
                         onchange="if(this.value){aplicarPresetPermisosDashboard('${escapeHtml(u.id)}', this.value); this.value='';}"
                         class="text-[11px] font-bold rounded-lg border border-cocoa/15 bg-sand/15 px-2 py-1 text-cocoa cursor-pointer">
@@ -22256,11 +22281,11 @@
                         <option value="marketing">Solo Interacciones</option>
                         <option value="ninguno">Quitar acceso</option>
                     </select>`;
-                return `<div class="p-3.5 rounded-2xl border ${scopes.length && !isTargetAdmin ? 'border-olive/35 bg-olive/5' : 'border-cocoa/10 bg-white'} flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                return `<div class="p-3.5 rounded-2xl border ${scopes.length && !isTargetSuperAdmin ? 'border-olive/35 bg-olive/5' : 'border-cocoa/10 bg-white'} flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                     <div class="min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
                             <span class="font-bold text-xs text-cocoa truncate">${escapeHtml(u.nombre || 'Usuario')}</span>
-                            <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-sand/40 text-cocoa/70">${escapeHtml(u.rol || 'user')}</span>
+                            <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${isTargetSuperAdmin ? 'bg-amber-900 text-amber-50' : 'bg-sand/40 text-cocoa/70'}">${escapeHtml(u.rol || 'user')}</span>
                         </div>
                         <div class="text-[11px] text-cocoa/55 truncate">${escapeHtml(u.email || '')}</div>
                     </div>
@@ -22274,7 +22299,7 @@
         window.renderListaPermisosDashboard = renderListaPermisosDashboard;
 
         async function guardarScopesUsuarioDashboard(userId, nextScopes) {
-            if (!isAdmin || !userId) return;
+            if (!isSuperAdmin || !userId) return;
             try {
                 const { data, error } = await client.rpc('admin_guardar_permisos_dashboard', {
                     p_user_id: userId,
@@ -22294,7 +22319,7 @@
 
         async function toggleScopeUsuarioDashboard(userId, scopeId) {
             const u = dashboardPermisosUsersCache.find(x => x.id === userId);
-            if (!u || u.rol === 'admin') return;
+            if (!u || u.rol === 'superadmin') return;
             const cur = new Set(Array.isArray(u.scopes) ? u.scopes : []);
             if (cur.has(scopeId)) cur.delete(scopeId);
             else cur.add(scopeId);
@@ -23748,7 +23773,7 @@
             if (!puedeVerScopeDashboard(scopeDeSeccionDashboard(target))) {
                 target = primeraSeccionDashboardPermitida();
             }
-            if (!isAdmin && (target === 'consultas' || target === 'profesores')) {
+            if (!isSuperAdmin && (target === 'consultas' || target === 'profesores')) {
                 target = 'gimnasio';
             }
             currentDashboardSection = target;
@@ -23772,11 +23797,11 @@
                     (s === mainActive ? 'bg-cocoa text-white shadow-xs' : 'text-cocoa/70 hover:text-cocoa hover:bg-white/60');
             });
 
-            // Sub-navegación de Uso del Gimnasio (solo para admin completo)
+            // Sub-navegación de Uso del Centro (solo para superadmin)
             const subnav = document.getElementById('dash-gimnasio-subnav');
             const inGym = ['gimnasio', 'consultas', 'profesores'].includes(currentDashboardSection);
-            if (subnav) subnav.classList.toggle('hidden', !(inGym && isAdmin));
-            if (inGym && isAdmin) {
+            if (subnav) subnav.classList.toggle('hidden', !(inGym && isSuperAdmin));
+            if (inGym && isSuperAdmin) {
                 const subBtns = [
                     { sec: 'gimnasio', id: 'btn-dash-sub-gimnasio' },
                     { sec: 'consultas', id: 'btn-dash-sec-consultas' },
@@ -23900,8 +23925,8 @@
         }
 
         async function cargarDashboardAdmin(rango = currentDashboardRange) {
-            const tieneAccesoDelegado = !isAdmin && Array.isArray(userDashboardScopes) && userDashboardScopes.length > 0;
-            if (!isAdmin && !tieneAccesoDelegado) return;
+            const tieneAccesoDelegado = !isSuperAdmin && Array.isArray(userDashboardScopes) && userDashboardScopes.length > 0;
+            if (!isSuperAdmin && !tieneAccesoDelegado) return;
 
             aplicarPermisosDashboardUI();
 
@@ -23960,7 +23985,7 @@
             if (profsRes.status === 'fulfilled' && profsRes.value.data) allProfesionalesCache = profsRes.value.data;
 
             const users = allUsersCache || [];
-            const clients = users.filter(u => !['admin', ...STAFF_ROLES].includes((u.rol || '').toLowerCase().trim()));
+            const clients = users.filter(u => !['superadmin', 'admin', ...STAFF_ROLES].includes((u.rol || '').toLowerCase().trim()));
             const clases = allClasesCache || [];
             const profesionales = allProfesionalesCache || [];
             const reservasPsico = (reservasPsicoRes.status === 'fulfilled' && reservasPsicoRes.value.data) ? reservasPsicoRes.value.data : [];
@@ -24949,7 +24974,7 @@
         }
 
         async function ejecutarSyncHolded(trigger = 'manual', silent = false) {
-            if (!isAdmin || holdedAutoSyncInFlight) return null;
+            if (!isSuperAdmin || holdedAutoSyncInFlight) return null;
             holdedAutoSyncInFlight = true;
             holdedAutoSyncAttemptedAt = Date.now();
             setHoldedSyncUiState(true, 'Sincronizando Holded...');
@@ -24998,7 +25023,7 @@
         window.sincronizarHoldedManual = sincronizarHoldedManual;
 
         async function reclasificarMovimientoHolded(movementId, categoryValue) {
-            if (!isAdmin || !movementId) return;
+            if (!isSuperAdmin || !movementId) return;
             try {
                 const { error } = await client.rpc('admin_clasificar_movimiento_holded', {
                     p_movement_id: String(movementId),
@@ -25103,7 +25128,7 @@
                 const fechaFmt = m.booking_date
                     ? new Date(`${m.booking_date}T12:00:00`).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: '2-digit' })
                     : '—';
-                const clasificacionCell = isAdmin
+                const clasificacionCell = isSuperAdmin
                     ? `<div class="flex items-center flex-wrap gap-1">
                             <select aria-label="Clasificación de ${escapeHtml(m.description || 'movimiento')}"
                                 onchange="reclasificarMovimientoHolded('${escapeHtml(m.id)}', this.value)"
@@ -25542,9 +25567,9 @@
             ecoLastData = data || {};
             renderResumenEconomico(ecoLastData);
 
-            // Auto-sincronización inteligente al abrir el panel (solo admin): si Holded lleva >15 min sin actualizar
+            // Auto-sincronización inteligente al abrir el panel (solo superadmin): si Holded lleva >15 min sin actualizar
             // (y no hemos intentado auto-sync en los últimos 3 minutos), sincroniza en segundo plano.
-            if (isAdmin && !opts.skipAutoSync && !holdedAutoSyncInFlight) {
+            if (isSuperAdmin && !opts.skipAutoSync && !holdedAutoSyncInFlight) {
                 const lastIso = ecoLastData?.holded?.last_sync?.finished_at || ecoLastData?.holded?.last_sync?.started_at;
                 const lastMs = lastIso ? Date.parse(lastIso) : 0;
                 const stale = !Number.isFinite(lastMs) || (Date.now() - lastMs) > (15 * 60 * 1000);
@@ -25852,11 +25877,11 @@
                         <span class="text-xs font-bold text-cocoa">${escapeHtml(mk.title || '')}</span>
                         ${mk.description ? `<span class="text-[11px] text-cocoa/50 block mt-0.5 truncate">${escapeHtml(mk.description)}</span>` : ''}
                     </div>
-                    <button type="button" onclick="eliminarMarkerInteraccion(${Number(mk.id)})"
+                    ${isSuperAdmin ? `<button type="button" onclick="eliminarMarkerInteraccion(${Number(mk.id)})"
                         class="shrink-0 w-8 h-8 flex items-center justify-center rounded-lg text-cocoa/40 hover:text-red-600 hover:bg-red-50 transition"
                         title="Eliminar marcador" aria-label="Eliminar marcador">
                         <i class="ph-bold ph-trash text-sm"></i>
-                    </button>
+                    </button>` : ''}
                 </div>`;
             }).join('');
         }
@@ -26237,8 +26262,8 @@
 
             allUsersCache = users;
 
-            const clients = users.filter(u => !['admin', ...STAFF_ROLES].includes((u.rol || '').toLowerCase().trim()));
-            const staff = users.filter(u => ['admin', ...STAFF_ROLES].includes((u.rol || '').toLowerCase().trim()));
+            const clients = users.filter(u => !['superadmin', 'admin', ...STAFF_ROLES].includes((u.rol || '').toLowerCase().trim()));
+            const staff = users.filter(u => ['superadmin', 'admin', ...STAFF_ROLES].includes((u.rol || '').toLowerCase().trim()));
 
             actualizarDashboardUsuarios(clients);
             actualizarContadoresFiltroBonos(clients);
@@ -26617,7 +26642,7 @@
             const cachedIndex = allUsersCache.findIndex(user => String(user.id) === String(confirmedProfile.id));
             if (cachedIndex >= 0) {
                 allUsersCache[cachedIndex] = { ...allUsersCache[cachedIndex], ...confirmedProfile };
-                renderUsersTable(allUsersCache.filter(user => !['admin', ...STAFF_ROLES].includes((user.rol || '').toLowerCase().trim())));
+                renderUsersTable(allUsersCache.filter(user => !['superadmin', 'admin', ...STAFF_ROLES].includes((user.rol || '').toLowerCase().trim())));
             }
         }
     } catch (listError) {
@@ -27016,7 +27041,7 @@
         function renderUsersTable(users) {
             const rgpdBadgeTop = document.getElementById('badge-admin-rgpd-count');
             if (rgpdBadgeTop && Array.isArray(allUsersCache)) {
-                const clientsOnly = allUsersCache.filter(x => !['admin', ...STAFF_ROLES].includes(String(x.rol || '').toLowerCase().trim()));
+                const clientsOnly = allUsersCache.filter(x => !['superadmin', 'admin', ...STAFF_ROLES].includes(String(x.rol || '').toLowerCase().trim()));
                 const signedCount = clientsOnly.filter(x => String(x.rgpd_consentimiento_version || '').startsWith('DOC-10G')).length;
                 rgpdBadgeTop.textContent = `${signedCount}/${clientsOnly.length}`;
             }
@@ -27033,7 +27058,7 @@
 
             users.forEach(u => {
                 const rolUsuario = (u.rol || '').toLowerCase().trim();
-                const isAdminRow = rolUsuario === 'admin';
+                const isAdminRow = rolUsuario === 'superadmin' || rolUsuario === 'admin';
                 const contact = obtenerDatosContactoPerfil(u);
                 const inicial = contact.inicial === '📱' ? '<i class="ph-bold ph-device-mobile"></i>' : escapeHtml(contact.inicial);
                 const isDupe = Boolean(duplicateUserIds && duplicateUserIds.has(String(u.id)));
@@ -27044,7 +27069,9 @@
 
                 let roleBadge = '<span class="bg-gray-100 text-gray-500 text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-widest border border-gray-200">Cliente</span>';
 
-                if (rolUsuario === 'admin') {
+                if (rolUsuario === 'superadmin') {
+                    roleBadge = '<span class="bg-amber-900 text-amber-50 text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-widest border border-amber-950">Superadmin</span>';
+                } else if (rolUsuario === 'admin') {
                     roleBadge = '<span class="bg-gray-900 text-white text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-widest border border-gray-800">Admin</span>';
                 } else if (STAFF_ROLES.includes(rolUsuario)) {
                     roleBadge = '<span class="bg-slate-200 text-slate-600 text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-widest border border-slate-300">Profesional</span>';
@@ -27146,15 +27173,12 @@
             }
             if (noRes) noRes.classList.add('hidden');
 
-            // Ordenar: primero los profesionales/profesores y al final los admins
+            // Ordenar: primero los profesionales/profesores y al final admins y superadmins
             const sortedUsers = [...users].sort((a, b) => {
                 const rolA = (a.rol || '').toLowerCase().trim();
                 const rolB = (b.rol || '').toLowerCase().trim();
-                const isAAdmin = rolA === 'admin';
-                const isBAdmin = rolB === 'admin';
-
-                if (isAAdmin && !isBAdmin) return 1;  // Admin va al final
-                if (!isAAdmin && isBAdmin) return -1; // Profesional va primero
+                const rank = (r) => r === 'superadmin' ? 2 : (r === 'admin' ? 1 : 0);
+                if (rank(rolA) !== rank(rolB)) return rank(rolA) - rank(rolB);
 
                 // Si tienen el mismo rol, ordenar alfabéticamente por email
                 const emailA = (a.email || '').toLowerCase();
@@ -27164,22 +27188,25 @@
 
             sortedUsers.forEach(u => {
                 const rolUsuario = (u.rol || '').toLowerCase().trim();
-                const isAdminRow = rolUsuario === 'admin';
+                const isAdminRow = rolUsuario === 'superadmin' || rolUsuario === 'admin';
                 const row = document.createElement('tr');
                 row.className = 'bg-white/90 hover:bg-white transition shadow-sm border border-gray-100';
 
                 let roleBadge = '<span class="bg-gray-100 text-gray-400 text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-widest border border-gray-200">Cliente</span>';
 
-                if (rolUsuario === 'admin') {
+                if (rolUsuario === 'superadmin') {
+                    roleBadge = '<span class="bg-amber-900 text-amber-50 text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-widest border border-amber-950">Superadmin</span>';
+                } else if (rolUsuario === 'admin') {
                     roleBadge = '<span class="bg-gray-900 text-white text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-widest border border-gray-800">Admin</span>';
                 } else if (STAFF_ROLES.includes(rolUsuario)) {
                     roleBadge = '<span class="bg-slate-200 text-slate-600 text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-widest border border-slate-300">Profesional</span>';
                 }
 
-                const deleteUserButton = `
+                const canDeleteRow = isSuperAdmin || !isAdminRow;
+                const deleteUserButton = canDeleteRow ? `
             <button onclick="borrarUsuario(${inlineJsString(u.id)})" class="w-7 h-7 flex items-center justify-center rounded-lg border border-red-100 text-red-400 hover:bg-red-50 hover:text-red-600 transition" title="Eliminar Usuario Completo">
                 <i class="ph-bold ph-trash text-xs"></i>
-            </button>`;
+            </button>` : '';
 
                 let publicoToggle = '';
                 if (STAFF_ROLES.includes(rolUsuario)) {
@@ -28377,7 +28404,7 @@
 
         function detectarDuplicadosUsuarios(userList) {
             const list = Array.isArray(userList) ? userList : [];
-            const clients = list.filter(u => !['admin', ...STAFF_ROLES].includes((u.rol || '').toLowerCase().trim()));
+            const clients = list.filter(u => !['superadmin', 'admin', ...STAFF_ROLES].includes((u.rol || '').toLowerCase().trim()));
             const pairs = [];
             const userIdSet = new Set();
 
@@ -30179,7 +30206,7 @@
         }
 
         function actualizarContadoresFiltroBonos(usuarios) {
-            const list = usuarios || (allUsersCache || []).filter(u => !['admin', ...STAFF_ROLES].includes((u.rol || '').toLowerCase().trim()));
+            const list = usuarios || (allUsersCache || []).filter(u => !['superadmin', 'admin', ...STAFF_ROLES].includes((u.rol || '').toLowerCase().trim()));
             let countTodos = list.length;
             let countInicial = 0;
             let countMensual = 0;
@@ -30261,8 +30288,8 @@
 
             const filtered = term ? sourceList.filter(u => getTextoBusquedaPerfil(u).includes(term)) : sourceList;
 
-            const clients = filtered.filter(u => !['admin', ...STAFF_ROLES].includes((u.rol || '').toLowerCase().trim()));
-            const staff = filtered.filter(u => ['admin', ...STAFF_ROLES].includes((u.rol || '').toLowerCase().trim()));
+            const clients = filtered.filter(u => !['superadmin', 'admin', ...STAFF_ROLES].includes((u.rol || '').toLowerCase().trim()));
+            const staff = filtered.filter(u => ['superadmin', 'admin', ...STAFF_ROLES].includes((u.rol || '').toLowerCase().trim()));
 
             renderUsersTable(clients);
             renderStaffTable(staff);
@@ -32862,7 +32889,7 @@
 
                 container.innerHTML = users.map(u => {
                     const normalizedRole = String(u.rol || '').toLowerCase().trim();
-                    const esProfe = normalizedRole === 'admin' || STAFF_ROLES.includes(normalizedRole);
+                    const esProfe = normalizedRole === 'superadmin' || normalizedRole === 'admin' || STAFF_ROLES.includes(normalizedRole);
                     const avatarUrl = safeImageUrl(u.avatar_url);
                     return `
                         <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl border border-gray-100 hover:border-purple-200 transition group">
@@ -37287,7 +37314,7 @@
                     if (newsletterDestFiltro === 'suscritos' && u.newsletter_baja) return false;
                     if (newsletterDestFiltro === 'baja' && !u.newsletter_baja) return false;
                     if (newsletterDestFiltro === 'bono' && !u.tiene_bono_activo) return false;
-                    if (newsletterDestFiltro === 'equipo' && !['admin', 'profesor', 'trabajador', 'profesional'].includes(rol)) return false;
+                    if (newsletterDestFiltro === 'equipo' && !['superadmin', 'admin', 'profesor', 'trabajador', 'profesional'].includes(rol)) return false;
                     if (q) {
                         const haystack = `${u.nombre || ''} ${u.apellidos || ''} ${u.email || ''}`.toLowerCase();
                         if (!haystack.includes(q)) return false;
@@ -37313,7 +37340,7 @@
                                     <span class="text-xs font-bold text-cocoa">${escapeHtml(nombreCompleto)}</span>
                                     <span class="text-[11px] text-cocoa/60">${escapeHtml(u.email || '')}</span>
                                     ${u.tiene_bono_activo ? '<span class="text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full bg-olive/10 text-olive">Bono activo</span>' : ''}
-                                    ${['admin', 'profesor', 'trabajador', 'profesional'].includes(String(u.rol || '').toLowerCase()) ? `<span class="text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-800">${escapeHtml(u.rol)}</span>` : ''}
+                                    ${['superadmin', 'admin', 'profesor', 'trabajador', 'profesional'].includes(String(u.rol || '').toLowerCase()) ? `<span class="text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-800">${escapeHtml(u.rol)}</span>` : ''}
                                     <span class="text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${baja ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">${baja ? 'Baja' : 'Suscrito'}</span>
                                 </div>
                             </div>
@@ -37764,12 +37791,13 @@
                 ${isAdmin ? `
                 <div>
                     <label class="text-xs font-bold text-cocoa/60 uppercase tracking-wider block mb-1">Rol en la Plataforma</label>
-                    <select id="swal-admin-rol" class="w-full px-4 py-2.5 border border-cocoa/10 rounded-xl bg-ivory text-cocoa focus:ring-2 focus:ring-olive outline-none transition text-sm">
+                    <select id="swal-admin-rol" ${(!isSuperAdmin && rolActual === 'superadmin') ? 'disabled' : ''} class="w-full px-4 py-2.5 border border-cocoa/10 rounded-xl bg-ivory text-cocoa focus:ring-2 focus:ring-olive outline-none transition text-sm">
                         <option value="alumno" ${rolActual === 'alumno' ? 'selected' : ''}>Alumno / Cliente</option>
                         <option value="profesor" ${rolActual === 'profesor' ? 'selected' : ''}>Profesor / Instructor</option>
                         <option value="profesional" ${rolActual === 'profesional' ? 'selected' : ''}>Profesional (Psicología / PNI / Nutrición)</option>
                         <option value="trabajador" ${rolActual === 'trabajador' ? 'selected' : ''}>Trabajador Staff</option>
                         <option value="admin" ${rolActual === 'admin' ? 'selected' : ''}>Administrador</option>
+                        ${(isSuperAdmin || rolActual === 'superadmin') ? `<option value="superadmin" ${rolActual === 'superadmin' ? 'selected' : ''}>Superadministrador</option>` : ''}
                     </select>
                 </div>
                 <div class="p-3 rounded-xl border border-cocoa/15 bg-sand/15 flex items-center justify-between gap-2 flex-wrap">
@@ -39723,7 +39751,7 @@
 
         function esClienteAsignable(profile) {
             const rol = (profile?.rol || '').toLowerCase().trim();
-            return !['admin', ...STAFF_ROLES].includes(rol);
+            return !['superadmin', 'admin', ...STAFF_ROLES].includes(rol);
         }
 
         function mostrarErrorSaldoConsulta(resultado, tipo) {
@@ -48480,7 +48508,7 @@
                     uCache.rgpd_consentimiento_fecha = data?.firmado_at || new Date().toISOString();
                     uCache.rgpd_acepta_comunicaciones = aceptaCom;
                     if (data?.dni_nif) uCache.rgpd_dni_nif = data.dni_nif;
-                    renderUsersTable(allUsersCache.filter(u => !['admin', ...STAFF_ROLES].includes((u.rol || '').toLowerCase().trim())));
+                    renderUsersTable(allUsersCache.filter(u => !['superadmin', 'admin', ...STAFF_ROLES].includes((u.rol || '').toLowerCase().trim())));
                 }
                 if (!document.getElementById('modal-admin-rgpd-archivo')?.classList.contains('hidden')) {
                     await cargarArchivoDocumentosRgpdAdmin();
@@ -48534,7 +48562,7 @@
                         uCache.rgpd_consentimiento_canal = null;
                         uCache.rgpd_consentimiento_fecha = null;
                         uCache.rgpd_acepta_comunicaciones = false;
-                        renderUsersTable(allUsersCache.filter(u => !['admin', ...STAFF_ROLES].includes((u.rol || '').toLowerCase().trim())));
+                        renderUsersTable(allUsersCache.filter(u => !['superadmin', 'admin', ...STAFF_ROLES].includes((u.rol || '').toLowerCase().trim())));
                     }
                     if (!document.getElementById('modal-admin-rgpd-archivo')?.classList.contains('hidden')) {
                         await cargarArchivoDocumentosRgpdAdmin();

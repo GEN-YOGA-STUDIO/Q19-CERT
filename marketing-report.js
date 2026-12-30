@@ -407,7 +407,7 @@
     // Clientas puras (excluyendo administradores y profesores)
     var clients = profiles.filter(function (u) {
       var r = String(u.rol || 'user').toLowerCase().trim();
-      return ['admin', 'profesor', 'trabajador'].indexOf(r) < 0;
+      return ['superadmin', 'admin', 'profesor', 'trabajador'].indexOf(r) < 0;
     }).map(function (u) { return profileMap[u.id]; });
 
     // Definición estricta de los 4 horizontes solicitados por el usuario

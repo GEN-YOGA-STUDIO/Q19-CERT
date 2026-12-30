@@ -1,5 +1,5 @@
 /* marketing-report.js — v16.0 INFORME ESTRATÉGICO Y DE DIRECCIÓN (GEN YOGA)
- * Genera el informe empresarial definitivo para la dirección del gimnasio.
+ * Genera el informe empresarial definitivo para la dirección del centro.
  * Muestra SIEMPRE el análisis multitemporal consolidado en 4 horizontes:
  *   1. Histórico Total (Todo el tiempo registrado)
  *   2. Último Año (Últimos 12 meses / 365 días)
@@ -649,7 +649,7 @@
     HORIZONS.forEach(function (h) {
       Object.keys(H[h.key].salesByProduct).forEach(function (k) { allProductLabels.add(k); });
     });
-    // Añadir productos base del gimnasio para asegurar visibilidad
+    // Añadir productos base del centro para asegurar visibilidad
     ['Bono 10 Clases', 'Bono 6 Clases', 'Bono 4 Clases', 'Bono Mensual Ilimitado', 'Clase Suelta Presencial', 'Clase Suelta Promo 50%'].forEach(function (p) {
       allProductLabels.add(p);
     });
@@ -1269,7 +1269,7 @@
       kpiCardsHtml +
 
       '<h2>1. Cuadro de Mandos Comparativo Multitemporal</h2>' +
-      tableHtml('Indicadores Clave del Gimnasio (4 Horizontes)', ['Métrica Empresarial', 'Histórico Total', 'Último Año (12m)', 'Últimos 3 Meses', 'Último Mes (30d)'], report.kpisComparisonTable, 25, 'Visión longitudinal y reciente del rendimiento económico y operativo') +
+      tableHtml('Indicadores Clave del Centro (4 Horizontes)', ['Métrica Empresarial', 'Histórico Total', 'Último Año (12m)', 'Últimos 3 Meses', 'Último Mes (30d)'], report.kpisComparisonTable, 25, 'Visión longitudinal y reciente del rendimiento económico y operativo') +
 
       '<h2>2. ¿Quiénes nos compran? (Perfil Demográfico y Fidelización)</h2>' +
       '<div class="rpt-two-col">' +
@@ -1285,7 +1285,7 @@
       '<h2>4. ¿Qué horarios y clases van mejor? (Ocupación y Afluencia)</h2>' +
       '<div class="rpt-two-col">' +
         tableHtml('Afluencia por Día de la Semana', ['Día', 'Sesiones', 'Aforo', 'Plazas', 'Ocupación %', 'Diagnóstico'], report.daysReportRows, 8, 'Días de mayor aforo y asistencia') +
-        tableHtml('Horas Punta Más Concurridas', ['Hora Inicio', 'Plazas Reservadas', 'Sesiones', 'Media Asistentes', 'Tasa Ocupación'], report.peakHoursRows, 8, 'Horas de máxima afluencia del gimnasio') +
+        tableHtml('Horas Punta Más Concurridas', ['Hora Inicio', 'Plazas Reservadas', 'Sesiones', 'Media Asistentes', 'Tasa Ocupación'], report.peakHoursRows, 8, 'Horas de máxima afluencia del centro') +
       '</div>' +
 
       tableHtml('Ranking de Clases por Plazas Reservadas y Ocupación', ['Clase', 'Disciplina', 'Profesora Principal', 'Sesiones', 'Aforo Total', 'Plazas Reservadas', 'Tasa Ocupación Media', 'Alumnos/Sesión', 'Evaluación'], report.classRankingRows, 12, 'Las clases más demandadas vs oportunidades de mejora') +

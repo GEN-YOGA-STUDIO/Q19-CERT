@@ -1158,7 +1158,7 @@
                                     <h3 class="brand-font text-lg font-bold text-cocoa flex items-center gap-2">
                                         <i class="ph-bold ph-broadcast text-emerald-700"></i> Clases Online en Directo (Estudio → Alumnos)
                                     </h3>
-                                    <p class="text-xs text-cocoa/65 mt-0.5">El gimnasio emite desde un único dispositivo y los alumnos autorizados ven la clase sin cámara/micro, con sesión única antipiratería y soporte Cloudflare SFU.</p>
+                                    <p class="text-xs text-cocoa/65 mt-0.5">El centro emite desde un único dispositivo y los alumnos autorizados ven la clase sin cámara/micro, con sesión única antipiratería y soporte Cloudflare SFU.</p>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
                                     <button type="button" onclick="crearNuevaSalaDirectoUI()"

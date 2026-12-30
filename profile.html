@@ -3254,7 +3254,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.14</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.15</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </aside>
     <a href="#auth-container" style="position:absolute;left:-9999px;top:auto;width:44px;height:44px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -5588,7 +5588,7 @@
                             </button>
                             <button type="button" id="btn-dash-permisos" onclick="abrirModalPermisosDashboard()"
                                 class="h-9 px-3 flex items-center gap-1.5 rounded-xl bg-white border border-olive/30 text-olive hover:bg-olive hover:text-white text-xs font-bold uppercase tracking-wider transition shadow-2xs cursor-pointer"
-                                title="Asignar qué cuadros de mando puede ver cada usuario (Ejecutivo, Económico, Gimnasio, Interacciones)">
+                                title="Asignar qué cuadros de mando puede ver cada usuario (Ejecutivo, Económico, Centro, Interacciones)">
                                 <i class="ph-bold ph-user-gear text-base"></i> Permisos
                             </button>
                             <div class="flex items-center gap-2 bg-white/95 border border-cocoa/15 rounded-2xl pl-1 pr-3 py-1 shadow-xs flex-wrap">
@@ -5641,7 +5641,7 @@
                             </button>
                             <button type="button" onclick="cambiarSeccionDashboard('gimnasio')" id="btn-dash-sec-gimnasio" data-dash-scope="gimnasio"
                                 class="dash-sec-btn px-4 py-2 rounded-xl text-xs font-bold transition text-cocoa/70 hover:text-cocoa hover:bg-white/60 flex items-center gap-1.5 cursor-pointer">
-                                <i class="ph-bold ph-barbell text-sm"></i> Uso del Gimnasio
+                                <i class="ph-bold ph-barbell text-sm"></i> Uso del Centro
                             </button>
                             <button type="button" onclick="cambiarSeccionDashboard('interacciones')" id="btn-dash-sec-interacciones" data-dash-scope="interacciones"
                                 class="dash-sec-btn px-4 py-2 rounded-xl text-xs font-bold transition text-cocoa/70 hover:text-cocoa hover:bg-white/60 flex items-center gap-1.5 cursor-pointer">
@@ -5724,7 +5724,7 @@
                                     <div>
                                         <div class="flex items-center justify-between gap-2 mb-3">
                                             <span class="text-[11px] font-black uppercase tracking-wider text-cocoa flex items-center gap-1.5">
-                                                <i class="ph-bold ph-barbell text-olive text-base"></i> Uso del Gimnasio
+                                                <i class="ph-bold ph-barbell text-olive text-base"></i> Uso del Centro
                                             </span>
                                             <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-olive/15 text-olive">Salas & Salud</span>
                                         </div>
@@ -5748,7 +5748,7 @@
                                     </div>
                                     <button type="button" id="exec-btn-go-gimnasio" onclick="cambiarSeccionDashboard('gimnasio')"
                                         class="w-full py-2 px-3 rounded-xl bg-olive hover:brightness-110 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
-                                        Abrir cuadro Gimnasio <i class="ph-bold ph-arrow-right"></i>
+                                        Abrir cuadro Centro <i class="ph-bold ph-arrow-right"></i>
                                     </button>
                                 </div>
 
@@ -6290,7 +6290,7 @@
                                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-5 pb-4 border-b border-cocoa/10">
                                     <div>
                                         <h3 class="brand-font text-lg font-bold text-cocoa flex items-center gap-2">
-                                            <i class="ph-bold ph-barbell text-olive"></i> Uso del Gimnasio y Estudio
+                                            <i class="ph-bold ph-barbell text-olive"></i> Uso del Centro
                                         </h3>
                                         <p class="text-xs text-cocoa/60">Indicadores agregados de aforo, reservas, consultas y franjas horarias (sin datos personales)</p>
                                     </div>
@@ -7296,7 +7296,7 @@
                                         <div class="w-6 h-6 rounded-lg bg-olive/10 text-olive flex items-center justify-center">
                                             <i class="ph-bold ph-calendar-check text-sm"></i>
                                         </div>
-                                        <span id="admin-todas-days-title-text">Sesiones del gimnasio</span>
+                                        <span id="admin-todas-days-title-text">Sesiones del centro</span>
                                     </div>
                                     <div class="flex items-center gap-1.5">
                                         <button type="button" onclick="limpiarFiltroFechaTodasAdmin()"
@@ -7597,7 +7597,7 @@
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_legal">Aviso Legal</a> • <a
                                 href="politica-privacidad.html"
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_privacy">Política de Privacidad</a></span>
-                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.14 | &copy; 2026 Gen Yoga</span>
+                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.15 | &copy; 2026 Gen Yoga</span>
                     </div>
                 </div>
             </footer>
@@ -8419,7 +8419,7 @@
                 <div class="grid grid-cols-1 gap-3.5">
                     <div>
                         <label for="notif-prof-remitente" class="text-[10px] font-black text-cocoa/70 uppercase tracking-wider block mb-1">
-                            <i class="ph-bold ph-paper-plane-right text-olive"></i> Correo Remitente Oficial (Gimnasio/Estudio)
+                            <i class="ph-bold ph-paper-plane-right text-olive"></i> Correo Remitente Oficial (Centro)
                         </label>
                         <input type="text" id="notif-prof-remitente" readonly value="hola@genyoga.studio"
                             class="w-full px-3.5 py-2.5 bg-sand/15 border border-cocoa/10 rounded-xl text-xs font-bold text-cocoa cursor-not-allowed">
@@ -21636,7 +21636,7 @@
         const DASHBOARD_SCOPES_META = [
             { id: 'ejecutivo', label: 'Centro Ejecutivo', sec: 'global', badgeClass: 'bg-cocoa/10 text-cocoa border-cocoa/20' },
             { id: 'economico', label: 'Económico', sec: 'economico', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-            { id: 'gimnasio', label: 'Uso Gimnasio', sec: 'gimnasio', badgeClass: 'bg-olive/10 text-olive border-olive/25' },
+            { id: 'gimnasio', label: 'Uso del Centro', sec: 'gimnasio', badgeClass: 'bg-olive/10 text-olive border-olive/25' },
             { id: 'interacciones', label: 'Interacciones', sec: 'interacciones', badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200' }
         ];
 
@@ -21920,7 +21920,7 @@
                         <option value="">Perfil rápido...</option>
                         <option value="direccion">Dirección (Todos)</option>
                         <option value="finanzas">Solo Económico</option>
-                        <option value="operaciones">Solo Gimnasio</option>
+                        <option value="operaciones">Solo Centro</option>
                         <option value="marketing">Solo Interacciones</option>
                         <option value="ninguno">Quitar acceso</option>
                     </select>`;
@@ -26761,14 +26761,14 @@
                         ? new Date(u.rgpd_consentimiento_fecha).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Europe/Madrid' })
                         : '';
                     if (tieneRgpd) {
-                        const label = esPapel ? 'RGPD Gimnasio' : 'RGPD Digital';
+                        const label = esPapel ? 'RGPD Centro' : 'RGPD Digital';
                         const cls = esPapel
                             ? 'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100'
                             : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100';
                         const icon = esPapel ? 'ph-file-text' : 'ph-shield-check';
                         rgpdBadgeHtml = `<button type="button" onclick="gestionarConsentimientoRgpdAdmin(${inlineJsString(u.id)})" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold border transition cursor-pointer ${cls}" title="DOC 10-G (${escapeHtml(canalRgpd)})${fechaRgpdStr ? ' · ' + escapeHtml(fechaRgpdStr) : ''} — Clic para ver o descargar PDF"><i class="ph-bold ${icon}"></i> ${label}</button>`;
                     } else {
-                        rgpdBadgeHtml = `<button type="button" onclick="gestionarConsentimientoRgpdAdmin(${inlineJsString(u.id)})" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition cursor-pointer" title="DOC 10-G pendiente — Clic para marcar firmado en persona en el gimnasio"><i class="ph-bold ph-shield-warning"></i> Sin RGPD</button>`;
+                        rgpdBadgeHtml = `<button type="button" onclick="gestionarConsentimientoRgpdAdmin(${inlineJsString(u.id)})" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition cursor-pointer" title="DOC 10-G pendiente — Clic para marcar firmado en persona en el centro"><i class="ph-bold ph-shield-warning"></i> Sin RGPD</button>`;
                     }
                 }
 
@@ -45082,7 +45082,7 @@
         async function abrirSelectorCrearSesionAdmin() {
             if (typeof Swal === 'undefined') return;
             Swal.fire({
-                title: '<div class="flex items-center justify-center gap-2 text-cocoa font-serif font-black text-xl"><i class="ph-bold ph-plus-circle text-olive"></i> Nueva Sesión en el Gimnasio</div>',
+                title: '<div class="flex items-center justify-center gap-2 text-cocoa font-serif font-black text-xl"><i class="ph-bold ph-plus-circle text-olive"></i> Nueva Sesión en el Centro</div>',
                 html: `
                     <p class="text-xs text-cocoa/70 mb-4">Selecciona el tipo de sesión que deseas programar en GEN Yoga:</p>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
@@ -45195,7 +45195,7 @@
             container.innerHTML = `
                 <div class="flex flex-col items-center justify-center py-20 gap-4 opacity-50">
                     <i class="ph-duotone ph-spinner animate-spin text-4xl text-olive"></i>
-                    <span class="text-xs uppercase tracking-widest font-bold text-gray-500">Cargando sesiones del gimnasio...</span>
+                    <span class="text-xs uppercase tracking-widest font-bold text-gray-500">Cargando sesiones del centro...</span>
                 </div>`;
 
             try {
@@ -45304,7 +45304,7 @@
             const allDKeys = Array.from(fechasConSesiones.keys()).sort();
             if (allDKeys.length === 0) {
                 bar.innerHTML = '<span class="text-xs text-cocoa/40 italic px-2">No hay sesiones que coincidan con los filtros</span>';
-                if (titleEl) titleEl.textContent = 'Sesiones del gimnasio';
+                if (titleEl) titleEl.textContent = 'Sesiones del centro';
                 return;
             }
 
@@ -45321,7 +45321,7 @@
                 } else {
                     txtFiltro = 'Todas las fechas';
                 }
-                titleEl.innerHTML = `Sesiones del gimnasio ${txtFiltro ? `<span class="text-olive font-extrabold text-[11px] uppercase tracking-wide">(${txtFiltro})</span>` : ''}`;
+                titleEl.innerHTML = `Sesiones del centro ${txtFiltro ? `<span class="text-olive font-extrabold text-[11px] uppercase tracking-wide">(${txtFiltro})</span>` : ''}`;
             }
 
             let html = '';
@@ -47408,7 +47408,7 @@
 
         function formatearCanalRgpd(canal) {
             const c = String(canal || '').toLowerCase();
-            if (c === 'papel_estudio') return 'En persona (gimnasio)';
+            if (c === 'papel_estudio') return 'En persona (centro)';
             if (c === 'app_ios') return 'App iOS';
             if (c === 'app_android') return 'App Android';
             if (c === 'web') return 'Web';
@@ -48031,7 +48031,7 @@
                     : '<span class="text-emerald-800 font-bold">Permite comunicaciones comerciales</span>';
                 const firmaHtml = doc.firma_imagen
                     ? `<div class="mt-2 p-2 bg-white rounded-xl border border-cocoa/15 inline-block"><img src="${escapeHtml(doc.firma_imagen)}" alt="Firma manuscrita" class="max-h-20"></div>`
-                    : `<div class="mt-1 text-[11px] text-cocoa/70 italic">${doc.canal === 'papel_estudio' ? 'Firmado presencialmente en papel en el gimnasio' : 'Firma electrónica certificada (sin trazo manuscrito)'}</div>`;
+                    : `<div class="mt-1 text-[11px] text-cocoa/70 italic">${doc.canal === 'papel_estudio' ? 'Firmado presencialmente en papel en el centro' : 'Firma electrónica certificada (sin trazo manuscrito)'}</div>`;
 
                 const res = await Swal.fire({
                     title: `${escapeHtml(doc.codigo_documento || 'DOC 10-G')} · ${escapeHtml(doc.nombre_firmante || '')}`,
@@ -48079,10 +48079,10 @@
             if (!yaFirmado) {
                 const dniPrevio = user?.dni_nif || user?.rgpd_dni_nif || '';
                 const res = await Swal.fire({
-                    title: 'Registrar DOC 10-G firmado en gimnasio',
+                    title: 'Registrar DOC 10-G firmado en el centro',
                     html: `
                         <div class="text-left space-y-3 text-xs text-cocoa">
-                            <p>¿Confirmas que <strong>${escapeHtml(nombreMostrar)}</strong> ha firmado el documento oficial <strong>DOC 10-G</strong> en persona en el gimnasio?</p>
+                            <p>¿Confirmas que <strong>${escapeHtml(nombreMostrar)}</strong> ha firmado el documento oficial <strong>DOC 10-G</strong> en persona en el centro?</p>
                             <div>
                                 <label class="block font-bold mb-1">DNI / NIF del alumno (opcional, recomendado para el PDF)</label>
                                 <input id="swal-rgpd-dni" type="text" value="${escapeHtml(dniPrevio)}" class="w-full px-3 py-2 rounded-xl border border-cocoa/20 text-xs uppercase" placeholder="Ej: 12345678A">
@@ -48099,7 +48099,7 @@
                     `,
                     icon: 'question',
                     showCancelButton: true,
-                    confirmButtonText: 'Marcar firmado en gimnasio',
+                    confirmButtonText: 'Marcar firmado en el centro',
                     cancelButtonText: 'Cancelar',
                     confirmButtonColor: '#0f766e',
                     preConfirm: () => ({
@@ -48135,7 +48135,7 @@
                 if (!document.getElementById('modal-admin-rgpd-archivo')?.classList.contains('hidden')) {
                     await cargarArchivoDocumentosRgpdAdmin();
                 }
-                Swal.fire({ icon: 'success', title: 'DOC 10-G registrado en gimnasio', timer: 1800, showConfirmButton: false });
+                Swal.fire({ icon: 'success', title: 'DOC 10-G registrado en el centro', timer: 1800, showConfirmButton: false });
             } else {
                 const fechaFmt = formatearFechaMadridRgpd(user?.rgpd_consentimiento_fecha || user?.firmado_at);
                 const canal = user?.rgpd_consentimiento_canal || user?.canal || '';
@@ -48275,7 +48275,7 @@
                 const esPapel = r.canal === 'papel_estudio';
                 const estadoBadge = r.firmado
                     ? (esPapel
-                        ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-bold"><i class="ph-bold ph-file-text"></i> Gimnasio (papel)</span>'
+                        ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-bold"><i class="ph-bold ph-file-text"></i> Centro (papel)</span>'
                         : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold"><i class="ph-bold ph-shield-check"></i> ${escapeHtml(formatearCanalRgpd(r.canal))}</span>`)
                     : '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold"><i class="ph-bold ph-shield-warning"></i> Pendiente</span>';
                 const comBadge = !r.firmado
@@ -48297,7 +48297,7 @@
                             </button>
                        </div>`
                     : `<button type="button" onclick="gestionarConsentimientoRgpdAdmin(${inlineJsString(r.user_id)})" class="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-bold cursor-pointer inline-flex items-center gap-1">
-                            <i class="ph-bold ph-check-square"></i> Marcar en gimnasio
+                            <i class="ph-bold ph-check-square"></i> Marcar en el centro
                        </button>`;
 
                 return `<tr class="border-b border-cocoa/5 hover:bg-sand/10 transition">
@@ -48500,7 +48500,7 @@
                         <h3 id="admin-rgpd-archivo-title" class="brand-font text-base sm:text-lg font-bold text-cocoa">
                             Archivo Oficial de Protección de Datos (DOC 10-G)
                         </h3>
-                        <p class="text-xs text-cocoa/60">Consulta y descarga el documento relleno en PDF de cualquier alumno o marca firmas presenciales en el gimnasio.</p>
+                        <p class="text-xs text-cocoa/60">Consulta y descarga el documento relleno en PDF de cualquier alumno o marca firmas presenciales en el centro.</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
@@ -48530,7 +48530,7 @@
                         <div id="rgpd-kpi-digital" class="text-2xl font-black text-emerald-800 mt-0.5">—</div>
                     </div>
                     <div class="rounded-2xl bg-teal-50 border border-teal-200 p-3">
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-teal-700">Firmados Gimnasio</div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-teal-700">Firmados en el Centro</div>
                         <div id="rgpd-kpi-papel" class="text-2xl font-black text-teal-800 mt-0.5">—</div>
                     </div>
                     <div class="rounded-2xl bg-rose-50 border border-rose-200 p-3">
@@ -48544,7 +48544,7 @@
                         <button type="button" data-rgpd-filter="todos" onclick="setFiltroArchivoRgpdAdmin('todos')" class="admin-rgpd-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer bg-cocoa text-white border-cocoa">Todos</button>
                         <button type="button" data-rgpd-filter="firmados" onclick="setFiltroArchivoRgpdAdmin('firmados')" class="admin-rgpd-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer bg-white text-cocoa/75 border-cocoa/15">Firmados</button>
                         <button type="button" data-rgpd-filter="digital" onclick="setFiltroArchivoRgpdAdmin('digital')" class="admin-rgpd-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer bg-white text-cocoa/75 border-cocoa/15">Digital</button>
-                        <button type="button" data-rgpd-filter="papel" onclick="setFiltroArchivoRgpdAdmin('papel')" class="admin-rgpd-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer bg-white text-cocoa/75 border-cocoa/15">Gimnasio</button>
+                        <button type="button" data-rgpd-filter="papel" onclick="setFiltroArchivoRgpdAdmin('papel')" class="admin-rgpd-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer bg-white text-cocoa/75 border-cocoa/15">Centro</button>
                         <button type="button" data-rgpd-filter="pendientes" onclick="setFiltroArchivoRgpdAdmin('pendientes')" class="admin-rgpd-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer bg-white text-cocoa/75 border-cocoa/15">Pendientes</button>
                     </div>
                     <div class="relative w-full sm:w-72">

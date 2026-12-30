@@ -3254,7 +3254,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.4</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.5</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </aside>
     <a href="#auth-container" style="position:absolute;left:-9999px;top:auto;width:44px;height:44px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -5367,7 +5367,7 @@
                         <!-- Resultado interactivo de sala de prueba en vivo (Daily.co) -->
                         <div id="co-smoke-result-box" class="hidden bg-emerald-50/80 border border-emerald-300 rounded-2xl p-4 space-y-3"></div>
 
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                             <div class="bg-white rounded-2xl p-4 border border-cocoa/10 space-y-2">
                                 <label class="flex items-center justify-between gap-2 cursor-pointer">
                                     <span class="text-xs font-black uppercase tracking-wider text-cocoa">Visible en producción</span>
@@ -5397,6 +5397,27 @@
                                     aria-label="Lista de emails autorizados en piloto de consultas online"
                                     class="w-full px-3 py-1.5 rounded-xl border border-cocoa/15 text-xs text-cocoa focus:outline-none focus:ring-2 focus:ring-olive/30"></textarea>
                                 <p class="text-[10px] text-cocoa/50">Separados por coma o salto de línea (admins siempre incluidos).</p>
+                            </div>
+
+                            <div class="bg-white rounded-2xl p-4 border border-cocoa/10 space-y-2.5">
+                                <div class="text-xs font-black uppercase tracking-wider text-cocoa">Tiempo de apertura de la sala</div>
+                                <label class="flex items-center gap-2 cursor-pointer text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-2.5 py-2">
+                                    <input type="checkbox" id="co-cfg-open-indefinite" onchange="toggleCoOpenWindowInputs()" aria-label="Apertura indefinida para pruebas"
+                                        class="w-4 h-4 accent-emerald-700 cursor-pointer shrink-0">
+                                    <span>Indefinido (siempre abierta para pruebas)</span>
+                                </label>
+                                <div id="co-cfg-open-window-fields" class="grid grid-cols-2 gap-2 transition-opacity">
+                                    <div>
+                                        <label for="co-cfg-open-before" class="text-[10px] font-bold text-cocoa/60 block mb-0.5">Minutos antes</label>
+                                        <input type="number" id="co-cfg-open-before" min="0" max="1440" value="15"
+                                            class="w-full px-2.5 py-1.5 rounded-lg border border-cocoa/15 text-xs font-bold text-cocoa disabled:opacity-50 disabled:bg-gray-100">
+                                    </div>
+                                    <div>
+                                        <label for="co-cfg-expire-after" class="text-[10px] font-bold text-cocoa/60 block mb-0.5">Minutos después</label>
+                                        <input type="number" id="co-cfg-expire-after" min="0" max="1440" value="45"
+                                            class="w-full px-2.5 py-1.5 rounded-lg border border-cocoa/15 text-xs font-bold text-cocoa disabled:opacity-50 disabled:bg-gray-100">
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
@@ -7502,7 +7523,7 @@
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_legal">Aviso Legal</a> • <a
                                 href="politica-privacidad.html"
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_privacy">Política de Privacidad</a></span>
-                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.4 | &copy; 2026 Gen Yoga</span>
+                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.5 | &copy; 2026 Gen Yoga</span>
                     </div>
                 </div>
             </footer>
@@ -14775,7 +14796,7 @@
                     </div>
                 </div>
                 <p class="text-xs text-indigo-950/80 leading-relaxed mb-3">
-                    Reserva tu consulta por videollamada privada embebida en GEN Yoga. Requiere bono activo y cita reservada.
+                    Reserva tu consulta por videollamada privada en GEN Yoga. Requiere bono activo y cita reservada.
                 </p>
             </div>
             <div class="flex flex-col gap-1.5">
@@ -21842,6 +21863,9 @@
             const enabledChk = document.getElementById('co-cfg-enabled');
             const provSel = document.getElementById('co-cfg-provider');
             const pilotsTxt = document.getElementById('co-cfg-pilots');
+            const indefChk = document.getElementById('co-cfg-open-indefinite');
+            const openBeforeInp = document.getElementById('co-cfg-open-before');
+            const expireAfterInp = document.getElementById('co-cfg-expire-after');
             const isEnabled = Boolean(data.enabled);
 
             if (badge) {
@@ -21855,6 +21879,10 @@
             if (enabledChk) enabledChk.checked = isEnabled;
             if (provSel) provSel.value = data.video_provider || 'none';
             if (pilotsTxt) pilotsTxt.value = Array.isArray(data.pilot_emails) ? data.pilot_emails.join(', ') : '';
+            if (indefChk) indefChk.checked = Boolean(data.room_open_indefinite);
+            if (openBeforeInp) openBeforeInp.value = String(data.room_open_minutes_before ?? 15);
+            if (expireAfterInp) expireAfterInp.value = String(data.room_expire_minutes_after ?? 45);
+            if (typeof toggleCoOpenWindowInputs === 'function') toggleCoOpenWindowInputs();
 
             const body = document.getElementById('co-products-body');
             if (body) {
@@ -22045,7 +22073,7 @@
                         <div class="flex items-start justify-between gap-3">
                             <div>
                                 <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 text-[10px] font-black uppercase tracking-wider mb-1.5">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span> Videoconsulta embebida · Sin grabación
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span> Videoconsulta
                                 </div>
                                 <h3 class="brand-font text-xl font-bold text-cocoa flex items-center gap-2">
                                     <i class="ph-bold ph-video-camera text-indigo-700"></i> ${escapeHtml(heading)}
@@ -22156,7 +22184,7 @@
                     return;
                 }
                 if (data.embed_supported) {
-                    abrirUrlSalaEmbebida(joinUrl, `Proveedor: ${data.provider} · ${data.is_host ? 'Anfitrión' : 'Paciente'} · Sin grabación`);
+                    abrirUrlSalaEmbebida(joinUrl, `Proveedor: ${data.provider} · ${data.is_host ? 'Anfitrión' : 'Paciente'}`);
                 } else {
                     window.open(joinUrl, '_blank', 'noopener,noreferrer');
                 }
@@ -22627,7 +22655,7 @@
                         if (waiting) waiting.classList.add('hidden');
                         if (remoteLabel) remoteLabel.classList.remove('hidden');
                         if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
-                        if (subEl) subEl.textContent = `Conectado en directo · ${isHost ? 'Profesional' : 'Alumno / Paciente'} · Conexión privada · Sin grabación`;
+                        if (subEl) subEl.textContent = `Conectado en directo · ${isHost ? 'Profesional' : 'Alumno / Paciente'} · Conexión privada`;
                     } else if (st === 'connecting') {
                         if (!coWebRtcState.iceHintTimer) {
                             coWebRtcState.iceHintTimer = setTimeout(() => {
@@ -23004,12 +23032,28 @@
         }
         window.cerrarSalaConsultaOnline = cerrarSalaConsultaOnline;
 
+        function toggleCoOpenWindowInputs() {
+            const indef = Boolean(document.getElementById('co-cfg-open-indefinite')?.checked);
+            const openBeforeInp = document.getElementById('co-cfg-open-before');
+            const expireAfterInp = document.getElementById('co-cfg-expire-after');
+            const wrap = document.getElementById('co-cfg-open-window-fields');
+            if (openBeforeInp) openBeforeInp.disabled = indef;
+            if (expireAfterInp) expireAfterInp.disabled = indef;
+            if (wrap) wrap.classList.toggle('opacity-50', indef);
+        }
+        window.toggleCoOpenWindowInputs = toggleCoOpenWindowInputs;
+
         async function guardarConfigConsultasOnlineAdmin() {
             if (!isAdmin) return;
             const enabled = Boolean(document.getElementById('co-cfg-enabled')?.checked);
             const provider = document.getElementById('co-cfg-provider')?.value || 'none';
             const rawPilots = document.getElementById('co-cfg-pilots')?.value || '';
             const pilotEmails = rawPilots.split(/[\s,;]+/).map(s => s.trim().toLowerCase()).filter(Boolean);
+            const openIndefinite = Boolean(document.getElementById('co-cfg-open-indefinite')?.checked);
+            const rawBefore = parseInt(document.getElementById('co-cfg-open-before')?.value ?? '15', 10);
+            const rawAfter = parseInt(document.getElementById('co-cfg-expire-after')?.value ?? '45', 10);
+            const openBefore = Number.isFinite(rawBefore) ? Math.max(0, Math.min(1440, rawBefore)) : 15;
+            const expireAfter = Number.isFinite(rawAfter) ? Math.max(0, Math.min(1440, rawAfter)) : 45;
 
             if (enabled && typeof Swal !== 'undefined') {
                 const conf = await Swal.fire({
@@ -23031,7 +23075,10 @@
             const { error } = await client.rpc('admin_configurar_consultas_online', {
                 p_enabled: enabled,
                 p_video_provider: provider,
-                p_pilot_emails: pilotEmails
+                p_pilot_emails: pilotEmails,
+                p_open_before: openBefore,
+                p_expire_after: expireAfter,
+                p_open_indefinite: openIndefinite
             });
             if (error) {
                 if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: 'Error', text: error.message, confirmButtonColor: '#795244' });
@@ -47880,7 +47927,7 @@
                 <span id="co-room-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
                 <div class="min-w-0">
                     <div id="co-room-modal-title" class="text-sm font-bold truncate">Consulta Online Privada · GEN Yoga</div>
-                    <div id="co-room-modal-sub" class="text-[11px] text-white/70 truncate">Conexión privada · Sin grabación</div>
+                    <div id="co-room-modal-sub" class="text-[11px] text-white/70 truncate">Conexión privada</div>
                 </div>
             </div>
             <div class="flex items-center gap-2 shrink-0">

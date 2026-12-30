@@ -1216,9 +1216,10 @@
                 }
             }
 
-            // 2. Panel Profesor (Emisor Estudio)
+            // 2. Panel Profesor (Emisor Estudio — únicamente visible si tiene una clase online asignada a su nombre)
             if (profBox) {
-                if (isStaffUser && !isAdminUser) {
+                const assignedProfRooms = rooms.filter((r) => r && r.clase_id != null && r.is_broadcaster);
+                if (isStaffUser && !isAdminUser && assignedProfRooms.length > 0) {
                     profBox.innerHTML = `
                         <div class="rounded-3xl bg-gradient-to-br from-emerald-50/90 via-white to-amber-50/50 border border-emerald-200/80 shadow-md p-5 space-y-4">
                             <div class="flex items-start justify-between gap-3 flex-wrap">
@@ -1229,13 +1230,9 @@
                                     <h3 class="brand-font text-xl font-bold text-cocoa flex items-center gap-2">
                                         <i class="ph-bold ph-broadcast text-emerald-700"></i> Clases Online en Directo
                                     </h3>
-                                    <p class="text-xs text-cocoa/65 mt-0.5">Retransmite tu clase presencial desde el móvil, tablet o portátil del estudio directamente dentro de GEN Yoga.</p>
+                                    <p class="text-xs text-cocoa/65 mt-0.5">Retransmite tu clase online asignada desde el estudio directamente dentro de GEN Yoga.</p>
                                 </div>
                                 <div class="flex items-center gap-2 shrink-0">
-                                    <button type="button" onclick="crearNuevaSalaDirectoUI()"
-                                        class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer">
-                                        <i class="ph-bold ph-plus"></i> Nueva emisión
-                                    </button>
                                     <button type="button" onclick="cargarClasesDirectoUsuario()" aria-label="Actualizar emisiones en directo"
                                         class="p-2 rounded-xl bg-white/80 hover:bg-white border border-cocoa/10 text-cocoa/70 hover:text-cocoa transition cursor-pointer">
                                         <i class="ph-bold ph-arrows-clockwise text-sm"></i>
@@ -1243,9 +1240,7 @@
                                 </div>
                             </div>
                             <div class="space-y-3">
-                                ${rooms.length
-                                    ? rooms.map((r) => renderRoomCardHtml(r, { canBroadcast: true, canWatch: false })).join('')
-                                    : '<p class="text-xs text-cocoa/60 bg-white/80 rounded-2xl p-4 border border-cocoa/10">No tienes emisiones activas ahora. Pulsa «Nueva emisión» para abrir una sala.</p>'}
+                                ${assignedProfRooms.map((r) => renderRoomCardHtml(r, { canBroadcast: true, canWatch: false })).join('')}
                             </div>
                         </div>
                     `;

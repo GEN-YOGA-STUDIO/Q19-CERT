@@ -314,7 +314,7 @@
         setElText('lb-room-title', lbState.titulo);
         setElText('lb-room-sub', lbState.provider === 'cloudflare_sfu'
             ? 'Emisión en directo · Cloudflare Realtime SFU (alta capacidad)'
-            : `Emisión en directo · WebRTC cifrado (hasta ${lbState.maxViewers} alumnos)`);
+            : `Emisión en directo · WebRTC privado (hasta ${lbState.maxViewers} alumnos)`);
 
         // Capturar cámara + micro del estudio
         try {
@@ -1256,9 +1256,10 @@
                 }
             }
 
-            // 3. Panel Alumno (Solo recepción)
+            // 3. Panel Alumno (Solo recepción — únicamente visible cuando hay una clase ACTIVA en directo)
             if (alumBox) {
-                if (!isStaffUser && rooms.length > 0) {
+                const activeLiveRooms = rooms.filter((r) => r && r.status === 'live');
+                if (!isStaffUser && activeLiveRooms.length > 0) {
                     alumBox.innerHTML = `
                         <div class="rounded-3xl bg-gradient-to-br from-emerald-50/90 via-white to-sand/30 border border-emerald-200/80 shadow-md p-5 space-y-4">
                             <div class="flex items-start justify-between gap-3">
@@ -1277,7 +1278,7 @@
                                 </button>
                             </div>
                             <div class="space-y-3">
-                                ${rooms.map((r) => renderRoomCardHtml(r, { canBroadcast: false, canWatch: true })).join('')}
+                                ${activeLiveRooms.map((r) => renderRoomCardHtml(r, { canBroadcast: false, canWatch: true })).join('')}
                             </div>
                         </div>
                     `;

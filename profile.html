@@ -3254,7 +3254,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.7</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.8</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </aside>
     <a href="#auth-container" style="position:absolute;left:-9999px;top:auto;width:44px;height:44px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -7523,7 +7523,7 @@
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_legal">Aviso Legal</a> • <a
                                 href="politica-privacidad.html"
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_privacy">Política de Privacidad</a></span>
-                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.7 | &copy; 2026 Gen Yoga</span>
+                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.8 | &copy; 2026 Gen Yoga</span>
                     </div>
                 </div>
             </footer>
@@ -22467,15 +22467,27 @@
             }
             if (modal) modal.classList.remove('hidden');
 
-            // 1. Obtener cámara y micrófono con respaldo automático a solo audio si la cámara está ocupada o no existe
+            // 1. Obtener cámara y micrófono con reintentos progresivos (compatibilidad iOS Safari/Chrome)
+            //    antes de caer a solo audio.
             let localStream = null;
             let audioOnly = false;
-            try {
-                localStream = await navigator.mediaDevices.getUserMedia({
-                    video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+            const mediaAttempts = [
+                {
+                    video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: { ideal: 'user' } },
                     audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-                });
-            } catch (camErr) {
+                },
+                { video: { facingMode: 'user' }, audio: true },
+                { video: true, audio: true }
+            ];
+            for (const constraints of mediaAttempts) {
+                try {
+                    localStream = await navigator.mediaDevices.getUserMedia(constraints);
+                    if (localStream && localStream.getVideoTracks().length > 0) break;
+                } catch (_) {
+                    // Probar restricciones más permisivas en móviles iOS/Android
+                }
+            }
+            if (!localStream) {
                 try {
                     localStream = await navigator.mediaDevices.getUserMedia({
                         video: false,
@@ -22499,9 +22511,13 @@
 
             const localVideo = document.getElementById('co-webrtc-local');
             const remoteVideo = document.getElementById('co-webrtc-remote');
+            const unmuteBtn = document.getElementById('co-btn-unmute-remote');
+            if (unmuteBtn) unmuteBtn.classList.add('hidden');
             if (localVideo) {
+                localVideo.muted = true;
                 localVideo.srcObject = localStream;
                 localVideo.classList.add('-scale-x-100');
+                localVideo.play?.().catch(() => {});
             }
 
             const peerId = `p_${Math.random().toString(36).slice(2, 10)}`;
@@ -22517,6 +22533,7 @@
                 roomId: roomId || null,
                 pc: null,
                 localStream,
+                remoteStream: null,
                 screenStream: null,
                 channel: null,
                 peerId,
@@ -22580,8 +22597,46 @@
             });
             coWebRtcState.channel = ch;
 
-            let pendingIce = [];
+            const pendingIceByPeer = new Map();
             let offerInFlight = false;
+            let lastOfferSentAt = 0;
+
+            const serializeSdp = (desc) => (desc ? { type: desc.type, sdp: desc.sdp } : null);
+            const serializeCandidate = (cand) => {
+                if (!cand) return null;
+                if (typeof cand.toJSON === 'function') return cand.toJSON();
+                return {
+                    candidate: cand.candidate,
+                    sdpMid: cand.sdpMid,
+                    sdpMLineIndex: cand.sdpMLineIndex
+                };
+            };
+
+            const tryPlayRemoteVideo = async () => {
+                if (!remoteVideo) return;
+                try {
+                    await remoteVideo.play();
+                    if (!remoteVideo.muted && unmuteBtn) unmuteBtn.classList.add('hidden');
+                } catch (_) {
+                    // Si Chrome/Safari bloquea autoplay con audio tras una espera asíncrona,
+                    // arrancar en silencio para mostrar siempre la imagen y ofrecer activar sonido.
+                    try {
+                        remoteVideo.muted = true;
+                        await remoteVideo.play();
+                        if (unmuteBtn) unmuteBtn.classList.remove('hidden');
+                    } catch (_) {}
+                }
+            };
+
+            const flushPendingIce = async (pc, fromId) => {
+                if (!pc || !pc.remoteDescription || !fromId) return;
+                const queue = pendingIceByPeer.get(fromId);
+                if (!queue || !queue.length) return;
+                pendingIceByPeer.set(fromId, []);
+                for (const c of queue) {
+                    await pc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
+                }
+            };
 
             const stopReadyTimer = () => {
                 if (coWebRtcState.readyTimer) {
@@ -22610,13 +22665,34 @@
 
             const createFreshPeerConnection = () => {
                 if (coWebRtcState.pc) {
-                    try { coWebRtcState.pc.onicecandidate = null; coWebRtcState.pc.ontrack = null; coWebRtcState.pc.onconnectionstatechange = null; coWebRtcState.pc.close(); } catch {}
+                    try {
+                        coWebRtcState.pc.onicecandidate = null;
+                        coWebRtcState.pc.ontrack = null;
+                        coWebRtcState.pc.onconnectionstatechange = null;
+                        coWebRtcState.pc.oniceconnectionstatechange = null;
+                        coWebRtcState.pc.close();
+                    } catch {}
                 }
-                pendingIce = [];
                 offerInFlight = false;
+                lastOfferSentAt = 0;
                 const pc = new RTCPeerConnection({ iceServers: resolvedIce });
+                const remoteStream = new MediaStream();
                 coWebRtcState.pc = pc;
+                coWebRtcState.remoteStream = remoteStream;
+                if (remoteVideo) {
+                    remoteVideo.muted = false;
+                    remoteVideo.srcObject = null;
+                }
+                if (unmuteBtn) unmuteBtn.classList.add('hidden');
+
                 localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+                // Garantizar siempre recepción de audio y vídeo aunque uno de los equipos esté en modo solo audio
+                if (localStream.getAudioTracks().length === 0 && typeof pc.addTransceiver === 'function') {
+                    try { pc.addTransceiver('audio', { direction: 'recvonly' }); } catch {}
+                }
+                if (localStream.getVideoTracks().length === 0 && typeof pc.addTransceiver === 'function') {
+                    try { pc.addTransceiver('video', { direction: 'recvonly' }); } catch {}
+                }
                 if (coWebRtcState.screenSharing && coWebRtcState.screenStream) {
                     const st = coWebRtcState.screenStream.getVideoTracks()[0];
                     if (st) {
@@ -22630,24 +22706,61 @@
                         ch.send({
                             type: 'broadcast',
                             event: 'webrtc_signal',
-                            payload: { from: peerId, kind: 'ice', candidate: ev.candidate }
+                            payload: { from: peerId, kind: 'ice', candidate: serializeCandidate(ev.candidate) }
                         });
                     }
                 };
 
                 pc.ontrack = (ev) => {
-                    if (remoteVideo && ev.streams && ev.streams[0]) {
-                        remoteVideo.srcObject = ev.streams[0];
-                        remoteVideo.play?.().catch(() => {});
+                    if (coWebRtcState.pc !== pc) return;
+                    const incomingTracks = [];
+                    if (ev.track) incomingTracks.push(ev.track);
+                    if (ev.streams && ev.streams[0]) {
+                        ev.streams[0].getTracks().forEach(t => incomingTracks.push(t));
+                    }
+                    let addedVideo = false;
+                    incomingTracks.forEach(t => {
+                        if (!remoteStream.getTracks().some(existing => existing.id === t.id)) {
+                            remoteStream.addTrack(t);
+                            if (t.kind === 'video') addedVideo = true;
+                        }
+                        t.onunmute = () => {
+                            if (coWebRtcState.pc !== pc) return;
+                            if (remoteVideo && t.kind === 'video' && remoteVideo.videoWidth === 0) {
+                                remoteVideo.srcObject = new MediaStream(remoteStream.getTracks());
+                            }
+                            void tryPlayRemoteVideo();
+                        };
+                    });
+                    if (remoteVideo) {
+                        // En Chrome, si primero llegó solo audio y luego vídeo, refrescar srcObject con un MediaStream nuevo fuerza el decodificador de vídeo
+                        if (!remoteVideo.srcObject || (addedVideo && remoteVideo.videoWidth === 0)) {
+                            remoteVideo.srcObject = new MediaStream(remoteStream.getTracks());
+                        }
+                        void tryPlayRemoteVideo();
+                        if (addedVideo) {
+                            setTimeout(() => {
+                                if (coWebRtcState.pc === pc && remoteVideo && remoteVideo.videoWidth === 0 && remoteStream.getVideoTracks().some(vt => vt.readyState === 'live')) {
+                                    remoteVideo.srcObject = new MediaStream(remoteStream.getTracks());
+                                    void tryPlayRemoteVideo();
+                                }
+                            }, 1500);
+                        }
                         if (waiting) waiting.classList.add('hidden');
                         if (remoteLabel) remoteLabel.classList.remove('hidden');
                     }
                 };
 
-                pc.onconnectionstatechange = () => {
+                const handleConnectionUpdate = () => {
                     if (coWebRtcState.pc !== pc) return;
-                    const st = pc.connectionState;
-                    if (st === 'connected') {
+                    const st = pc.connectionState || pc.iceConnectionState;
+                    const iceSt = pc.iceConnectionState;
+                    const isConnected = st === 'connected' || iceSt === 'connected' || iceSt === 'completed';
+                    const isFailed = st === 'failed' || iceSt === 'failed';
+                    const isDisconnected = st === 'disconnected' || iceSt === 'disconnected';
+                    const isConnecting = st === 'connecting' || iceSt === 'checking';
+
+                    if (isConnected) {
                         stopReadyTimer();
                         if (coWebRtcState.iceHintTimer) { clearTimeout(coWebRtcState.iceHintTimer); coWebRtcState.iceHintTimer = null; }
                         if (iceHint) iceHint.classList.add('hidden');
@@ -22656,24 +22769,27 @@
                         if (remoteLabel) remoteLabel.classList.remove('hidden');
                         if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
                         if (subEl) subEl.textContent = `Conectado en directo · ${isHost ? 'Profesional' : 'Alumno / Paciente'} · Conexión privada`;
-                    } else if (st === 'connecting') {
+                        void tryPlayRemoteVideo();
+                    } else if (isConnecting) {
                         if (!coWebRtcState.iceHintTimer) {
                             coWebRtcState.iceHintTimer = setTimeout(() => {
-                                if (coWebRtcState.pc === pc && pc.connectionState !== 'connected' && iceHint) {
+                                if (coWebRtcState.pc === pc && pc.connectionState !== 'connected' && pc.iceConnectionState !== 'connected' && pc.iceConnectionState !== 'completed' && iceHint) {
                                     iceHint.classList.remove('hidden');
                                 }
                             }, 12000);
                         }
-                    } else if (st === 'disconnected' || st === 'failed') {
+                    } else if (isDisconnected || isFailed) {
                         if (dotEl) dotEl.className = 'w-2.5 h-2.5 rounded-full bg-rose-400 animate-pulse shrink-0';
                         if (subEl) subEl.textContent = 'Conexión inestable · Intentando reconectar...';
-                        if (st === 'failed') {
+                        if (isFailed) {
                             if (iceHint) iceHint.classList.remove('hidden');
                             createFreshPeerConnection();
                             startReadyPulse();
                         }
                     }
                 };
+                pc.onconnectionstatechange = handleConnectionUpdate;
+                pc.oniceconnectionstatechange = handleConnectionUpdate;
                 return pc;
             };
 
@@ -22684,15 +22800,27 @@
 
             const sendOffer = async () => {
                 const pc = coWebRtcState.pc;
-                if (!pc || offerInFlight || pc.signalingState !== 'stable' || pc.connectionState === 'connected') return;
-                offerInFlight = true;
-                try {
-                    const offer = await pc.createOffer();
-                    await pc.setLocalDescription(offer);
+                if (!pc || offerInFlight || pc.connectionState === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') return;
+                // Si ya se envió un offer pero el otro peer sigue anunciando "ready" tras >3.5s, reenviarlo por si se perdió en tránsito
+                if (pc.signalingState === 'have-local-offer' && pc.localDescription && (Date.now() - lastOfferSentAt > 3500)) {
+                    lastOfferSentAt = Date.now();
                     ch.send({
                         type: 'broadcast',
                         event: 'webrtc_signal',
-                        payload: { from: peerId, kind: 'offer', sdp: offer, userName }
+                        payload: { from: peerId, kind: 'offer', sdp: serializeSdp(pc.localDescription), userName }
+                    });
+                    return;
+                }
+                if (pc.signalingState !== 'stable') return;
+                offerInFlight = true;
+                try {
+                    const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
+                    await pc.setLocalDescription(offer);
+                    lastOfferSentAt = Date.now();
+                    ch.send({
+                        type: 'broadcast',
+                        event: 'webrtc_signal',
+                        payload: { from: peerId, kind: 'offer', sdp: serializeSdp(pc.localDescription || offer), userName }
                     });
                 } finally {
                     offerInFlight = false;
@@ -22701,7 +22829,8 @@
 
             const announceReady = () => {
                 const pc = coWebRtcState.pc;
-                if (coWebRtcState.channel !== ch || !pc || pc.connectionState === 'connected' || pc.signalingState !== 'stable') return;
+                if (coWebRtcState.channel !== ch || !pc || pc.connectionState === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') return;
+                if (pc.signalingState !== 'stable' && isHost) return;
                 ch.send({
                     type: 'broadcast',
                     event: 'webrtc_signal',
@@ -22714,7 +22843,7 @@
                 stopReadyTimer();
                 coWebRtcState.readyTimer = setInterval(() => {
                     const pc = coWebRtcState.pc;
-                    if (coWebRtcState.channel !== ch || !pc || pc.connectionState === 'connected') {
+                    if (coWebRtcState.channel !== ch || !pc || pc.connectionState === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
                         stopReadyTimer();
                         return;
                     }
@@ -22756,40 +22885,38 @@
                                 payload: { from: peerId, kind: 'ready', isHost: Boolean(isHost), userName }
                             });
                         }
-                    } else if (payload.kind === 'offer') {
-                        if (coWebRtcState.remotePeerId && coWebRtcState.remotePeerId !== payload.from) {
-                            createFreshPeerConnection();
-                        }
+                    } else if (payload.kind === 'offer' && payload.sdp) {
+                        const isNewRemote = Boolean(coWebRtcState.remotePeerId && coWebRtcState.remotePeerId !== payload.from);
                         coWebRtcState.remotePeerId = payload.from;
                         let pc = coWebRtcState.pc;
-                        if (!pc || pc.signalingState !== 'stable') {
+                        if (!pc || isNewRemote || pc.signalingState !== 'stable') {
                             pc = createFreshPeerConnection();
                         }
                         await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
-                        while (pendingIce.length) {
-                            await pc.addIceCandidate(new RTCIceCandidate(pendingIce.shift())).catch(() => {});
-                        }
+                        await flushPendingIce(pc, payload.from);
                         const answer = await pc.createAnswer();
                         await pc.setLocalDescription(answer);
                         ch.send({
                             type: 'broadcast',
                             event: 'webrtc_signal',
-                            payload: { from: peerId, kind: 'answer', sdp: answer, userName }
+                            payload: { from: peerId, kind: 'answer', sdp: serializeSdp(pc.localDescription || answer), userName }
                         });
-                    } else if (payload.kind === 'answer') {
+                    } else if (payload.kind === 'answer' && payload.sdp) {
+                        if (coWebRtcState.remotePeerId && payload.from !== coWebRtcState.remotePeerId) return;
                         const pc = coWebRtcState.pc;
                         if (pc && pc.signalingState === 'have-local-offer') {
                             await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
-                            while (pendingIce.length) {
-                                await pc.addIceCandidate(new RTCIceCandidate(pendingIce.shift())).catch(() => {});
-                            }
+                            await flushPendingIce(pc, payload.from);
                         }
                     } else if (payload.kind === 'ice' && payload.candidate) {
+                        if (coWebRtcState.remotePeerId && payload.from !== coWebRtcState.remotePeerId) return;
                         const pc = coWebRtcState.pc;
                         if (pc && pc.remoteDescription) {
                             await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)).catch(() => {});
                         } else {
-                            pendingIce.push(payload.candidate);
+                            const list = pendingIceByPeer.get(payload.from) || [];
+                            list.push(payload.candidate);
+                            pendingIceByPeer.set(payload.from, list);
                         }
                     } else if (payload.kind === 'room_ended') {
                         cerrarSalaConsultaOnline();
@@ -22846,6 +22973,17 @@
                 }
             } catch {}
         });
+
+        function unmuteCoRemoteVideo() {
+            const remoteV = document.getElementById('co-webrtc-remote');
+            const unmuteV = document.getElementById('co-btn-unmute-remote');
+            if (remoteV) {
+                remoteV.muted = false;
+                remoteV.play?.().catch(() => {});
+            }
+            if (unmuteV) unmuteV.classList.add('hidden');
+        }
+        window.unmuteCoRemoteVideo = unmuteCoRemoteVideo;
 
         function toggleWebRtcMic() {
             if (!coWebRtcState.localStream) return;
@@ -23015,8 +23153,10 @@
             };
             const localV = document.getElementById('co-webrtc-local');
             const remoteV = document.getElementById('co-webrtc-remote');
+            const unmuteV = document.getElementById('co-btn-unmute-remote');
             if (localV) localV.srcObject = null;
-            if (remoteV) remoteV.srcObject = null;
+            if (remoteV) { remoteV.srcObject = null; remoteV.muted = false; }
+            if (unmuteV) unmuteV.classList.add('hidden');
             const modal = document.getElementById('modal-consulta-online-room');
             const iframe = document.getElementById('co-room-iframe');
             const stage = document.getElementById('co-room-webrtc-stage');
@@ -47950,9 +48090,13 @@
 
             <!-- Modo 2: Sala WebRTC nativa GEN Yoga (0 €, sin tarjeta, sobre Supabase Realtime) -->
             <div id="co-room-webrtc-stage" class="hidden w-full h-full relative flex items-center justify-center">
-                <video id="co-webrtc-remote" autoplay playsinline class="w-full h-full object-contain bg-black"></video>
+                <video id="co-webrtc-remote" autoplay playsinline webkit-playsinline class="w-full h-full object-contain bg-black"></video>
                 <span id="co-webrtc-remote-label" class="hidden absolute top-4 left-4 text-xs font-bold text-white bg-black/60 backdrop-blur-xs px-3 py-1 rounded-xl border border-white/15">Participante</span>
                 <span id="co-webrtc-audio-only-badge" class="hidden absolute top-4 right-4 text-[11px] font-bold text-amber-200 bg-amber-950/80 border border-amber-400/30 px-3 py-1 rounded-xl">Sin cámara disponible · Solo audio</span>
+                <button type="button" id="co-btn-unmute-remote" onclick="unmuteCoRemoteVideo()"
+                    class="hidden absolute top-14 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xl flex items-center gap-2 cursor-pointer">
+                    <i class="ph-bold ph-speaker-high text-base"></i> Activar sonido
+                </button>
 
                 <div id="co-webrtc-waiting" class="absolute inset-0 flex flex-col items-center justify-center text-center px-6 bg-[#14110f]/85">
                     <div class="w-16 h-16 rounded-full bg-olive/20 border border-olive/40 flex items-center justify-center mb-4">
@@ -47991,7 +48135,7 @@
 
                 <!-- Vista propia en esquina (PiP) -->
                 <div class="absolute bottom-20 right-4 w-32 sm:w-48 aspect-video rounded-2xl overflow-hidden border-2 border-white/25 shadow-2xl bg-black z-10">
-                    <video id="co-webrtc-local" autoplay muted playsinline class="w-full h-full object-cover -scale-x-100"></video>
+                    <video id="co-webrtc-local" autoplay muted playsinline webkit-playsinline class="w-full h-full object-cover -scale-x-100"></video>
                     <span id="co-webrtc-local-label" class="absolute bottom-1.5 left-2 text-[10px] font-bold text-white bg-black/55 px-2 py-0.5 rounded-md">Tú</span>
                 </div>
 

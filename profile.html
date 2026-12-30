@@ -3257,7 +3257,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v20.0.0</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v20.0.1</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </aside>
     <a href="#auth-container" style="position:absolute;left:-9999px;top:auto;width:44px;height:44px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -7926,7 +7926,7 @@
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_legal">Aviso Legal</a> • <a
                                 href="politica-privacidad.html"
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_privacy">Política de Privacidad</a></span>
-                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v20.0.0 | &copy; 2026 Gen Yoga</span>
+                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v20.0.1 | &copy; 2026 Gen Yoga</span>
                     </div>
                 </div>
             </footer>
@@ -15438,11 +15438,11 @@
                     const btnInfo = document.getElementById('header-btn-info-bonos');
                     if (btnInfo) btnInfo.classList.add('hidden');
 
-                    ['nav-public-inicio', 'nav-public-psicologia', 'nav-public-nutricion', 'nav-public-profesores', 'nav-public-comunidad'].forEach(id => {
+                    ['nav-public-inicio', 'nav-public-psicologia', 'nav-public-nutricion', 'nav-public-profesores'].forEach(id => {
                         const el = document.getElementById(id);
                         if (el) el.classList.add('hidden');
                     });
-                    ['nav-public-profesor-calendario', 'nav-public-mis-clases', 'nav-public-horarios', 'nav-public-especiales'].forEach(id => {
+                    ['nav-public-profesor-calendario', 'nav-public-mis-clases', 'nav-public-horarios', 'nav-public-especiales', 'nav-public-comunidad'].forEach(id => {
                         const el = document.getElementById(id);
                         if (el) el.classList.remove('hidden');
                     });
@@ -15459,9 +15459,9 @@
                         adminBar.classList.add('hidden');
                     }
 
-                    // Forzar vista de profesor inmediatamente
+                    // Forzar vista de profesor inmediatamente (permitiendo mantener mis-clases o comunidad)
                     const savedView = safeGetItem('activePublicView');
-                    const targetView = (savedView === 'mis-clases') ? 'mis-clases' : 'profesor-calendario';
+                    const targetView = (savedView === 'mis-clases' || savedView === 'comunidad') ? savedView : 'profesor-calendario';
                     switchPublicView(targetView);
 
                 } else {
@@ -36515,11 +36515,11 @@
                 setBtnState(btnNl, true);
                 setBtnState(btnFarm, false);
                 await cargarNewslettersAdmin();
-                await switchNewsletterSubTab(activeNewsletterSubTab || 'campanas');
                 if (window.GENComunidad && typeof window.GENComunidad.initAdmin === 'function') {
                     const autorNombre = `${currentProfileFields?.nombre || currentUserProfile?.nombre || ''} ${currentProfileFields?.apellidos || currentUserProfile?.apellidos || ''}`.trim() || 'Equipo GEN Yoga';
                     void window.GENComunidad.initAdmin({ client, user: currentUser, autorNombre });
                 }
+                await switchNewsletterSubTab(activeNewsletterSubTab || 'campanas');
             }
         }
         window.switchAdminPublicacionesSubTab = switchAdminPublicacionesSubTab;
@@ -36544,9 +36544,17 @@
             });
 
             if (target === 'corcho') {
-                void window.GENComunidad?.cargarCorcho?.('admin-com-corcho-host');
+                void window.GENComunidad?.cargarCorcho?.('admin-com-corcho-host', {
+                    client,
+                    userId: currentUser?.id,
+                    isAdmin: true
+                });
             } else if (target === 'foro') {
-                void window.GENComunidad?.cargarForo?.('admin-com-foro-host');
+                void window.GENComunidad?.cargarForo?.('admin-com-foro-host', {
+                    client,
+                    userId: currentUser?.id,
+                    isAdmin: true
+                });
             } else if (target === 'destinatarios') {
                 await cargarDestinatariosNewsletterAdmin();
             } else if (target === 'config') {
@@ -38095,7 +38103,7 @@
             if (requestedConsultationSubTab) viewName = 'psicologia';
 
             const allowedViews = esTrabajador()
-                ? new Set(['profesor-calendario', 'mis-clases', 'horarios', 'especiales'])
+                ? new Set(['profesor-calendario', 'mis-clases', 'horarios', 'especiales', 'comunidad'])
                 : new Set(['inicio', 'horarios', 'especiales', 'psicologia', 'profesores', 'comunidad']);
             if (Array.isArray(userDashboardScopes) && userDashboardScopes.length > 0) {
                 allowedViews.add('cuadros');
@@ -49178,7 +49186,7 @@
         </div>
     </div>
 
-    <script src="comunidad.js?v=20.0"></script>
+    <script src="comunidad.js?v=20.0&cb=2001"></script>
     <script src="live-broadcast.js?v=20.0"></script>
     <script src="version-badge.js?v=20.0" defer></script>
 </body>

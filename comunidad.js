@@ -1143,6 +1143,14 @@
     'Salud y Bienestar',
   ];
 
+  const CORK_STAGE_W = 1560;
+  const CORK_STAGE_H = 980;
+  const CORK_MIN_X = 2;
+  const CORK_MAX_X = 85;
+  const CORK_MIN_Y = 2;
+  const CORK_MAX_Y = 80;
+  const CORK_SELECT_FIELDS = 'id, user_id, autor_publico, autor_inicial, texto, imagen_url, imagen_path, color_papel, color_chincheta, pos_x, pos_y, rotacion, created_at, updated_at';
+
   const hubState = {
     subTab: 'notificaciones', // 'notificaciones' | 'corcho' | 'foro'
     supa: null,
@@ -1154,12 +1162,19 @@
     corchoPanX: 0,
     corchoPanY: 0,
     corchoContainerId: null,
+    corchoChannel: null,
+    corchoRealtimeStatus: 'idle',
+    corchoDraggingId: null,
+    corchoStatusTimer: null,
+    corchoVisibilityBound: false,
     foroTemas: [],
     foroCategoria: 'Todos',
     foroSearch: '',
     foroActiveTemaId: null,
     foroComentarios: [],
     foroContainerId: null,
+    foroChannel: null,
+    foroSyncTimer: null,
   };
 
   function avatarColorFor(nameOrInitial) {
@@ -1246,12 +1261,12 @@
         border-radius: 6px 6px 12px 6px;
         padding: 24px 14px 13px 14px;
         transform-origin: 50% 14px;
-        transition: transform 0.22s cubic-bezier(.22,.9,.32,1), box-shadow 0.22s ease;
+        transition: left 0.32s cubic-bezier(.22,.9,.32,1), top 0.32s cubic-bezier(.22,.9,.32,1), transform 0.22s cubic-bezier(.22,.9,.32,1), box-shadow 0.22s ease;
         box-shadow:
           0 14px 26px rgba(34, 18, 8, 0.32),
           0 4px 8px rgba(34, 18, 8, 0.20),
           inset 0 -10px 18px rgba(38, 22, 12, 0.04);
-        cursor: pointer;
+        cursor: grab;
         box-sizing: border-box;
       }
       .gy-cork-note:hover {
@@ -1259,6 +1274,58 @@
         box-shadow:
           0 22px 38px rgba(34, 18, 8, 0.40),
           0 8px 14px rgba(34, 18, 8, 0.24);
+      }
+      .gy-cork-note.is-dragging {
+        transition: none !important;
+        cursor: grabbing !important;
+        z-index: 75 !important;
+        box-shadow:
+          0 26px 46px rgba(34, 18, 8, 0.46),
+          0 10px 18px rgba(34, 18, 8, 0.28);
+      }
+      .gy-cork-note-del {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        border: 1px solid rgba(190, 18, 60, 0.28);
+        background: rgba(255, 241, 242, 0.92);
+        color: #be123c;
+        font-size: 11px;
+        font-weight: 900;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        z-index: 6;
+        opacity: 0.78;
+        transition: opacity 0.15s, transform 0.15s, background 0.15s;
+      }
+      .gy-cork-note:hover .gy-cork-note-del,
+      .gy-cork-note-del:hover {
+        opacity: 1;
+        background: #ffe4e6;
+        transform: scale(1.08);
+      }
+      .gy-cork-live-dot {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: #22c55e;
+        box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
+        flex-shrink: 0;
+      }
+      .gy-cork-live-dot.is-syncing {
+        background: #f59e0b;
+        box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+      }
+      .gy-cork-live-dot.is-error {
+        background: #ef4444;
+        box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25);
       }
       .gy-cork-note.is-polaroid {
         width: 235px;
@@ -1399,14 +1466,38 @@
     });
   }
 
+  function clampCorkCoords(xPct, yPct) {
+    return {
+      pos_x: Number(Math.max(CORK_MIN_X, Math.min(CORK_MAX_X, Number(xPct) || 50)).toFixed(2)),
+      pos_y: Number(Math.max(CORK_MIN_Y, Math.min(CORK_MAX_Y, Number(yPct) || 50)).toFixed(2)),
+    };
+  }
+
+  function noteLeftPx(posX) {
+    return Math.round((Number(posX ?? 50) / 100) * CORK_STAGE_W);
+  }
+
+  function noteTopPx(posY) {
+    return Math.round((Number(posY ?? 50) / 100) * CORK_STAGE_H);
+  }
+
+  function sortCorkNotes(notes) {
+    return (Array.isArray(notes) ? notes : []).slice().sort((a, b) => {
+      const ta = Date.parse(a?.updated_at || a?.created_at || 0) || 0;
+      const tb = Date.parse(b?.updated_at || b?.created_at || 0) || 0;
+      if (ta !== tb) return ta - tb;
+      return String(a?.id || '').localeCompare(String(b?.id || ''));
+    });
+  }
+
   function pickFreeCorkSpot(existingNotes) {
     // Rejilla orgánica de 5 x 3 zonas dentro del corcho grande (1560x980)
     const slots = [];
     for (let row = 0; row < 3; row++) {
       for (let col = 0; col < 5; col++) {
         slots.push({
-          x: 13 + col * 18.5 + (Math.random() * 4 - 2),
-          y: 16 + row * 31 + (Math.random() * 5 - 2.5),
+          x: 11 + col * 18 + (Math.random() * 4 - 2),
+          y: 12 + row * 30 + (Math.random() * 5 - 2.5),
         });
       }
     }
@@ -1426,9 +1517,10 @@
       }
     }
     const rot = Number(((Math.random() * 7) - 3.5).toFixed(2));
+    const clamped = clampCorkCoords(best.x, best.y);
     return {
-      pos_x: Number(Math.min(86, Math.max(10, best.x)).toFixed(2)),
-      pos_y: Number(Math.min(80, Math.max(12, best.y)).toFixed(2)),
+      pos_x: clamped.pos_x,
+      pos_y: clamped.pos_y,
       rotacion: rot,
     };
   }
@@ -1451,9 +1543,235 @@
     // Escala inicial cómoda (en móvil ~0.62 para abarcar varias notas; en desktop ~0.85)
     const idealZoom = vw < 640 ? 0.65 : Math.min(0.95, Math.max(0.72, vw / 1280));
     hubState.corchoZoom = Number(idealZoom.toFixed(2));
-    hubState.corchoPanX = Math.round((vw - 1560 * hubState.corchoZoom) / 2);
-    hubState.corchoPanY = Math.round((vh - 980 * hubState.corchoZoom) / 2);
+    hubState.corchoPanX = Math.round((vw - CORK_STAGE_W * hubState.corchoZoom) / 2);
+    hubState.corchoPanY = Math.round((vh - CORK_STAGE_H * hubState.corchoZoom) / 2);
     applyCorkTransform(viewportId);
+  }
+
+  function setCorchoHudStatus(text, tone = 'live', revertMs = 0) {
+    const containerId = hubState.corchoContainerId;
+    if (!containerId) return;
+    const pill = document.getElementById(`${containerId}-status-pill`);
+    if (!pill) return;
+    if (hubState.corchoStatusTimer) {
+      clearTimeout(hubState.corchoStatusTimer);
+      hubState.corchoStatusTimer = null;
+    }
+    const dotClass = tone === 'error'
+      ? 'gy-cork-live-dot is-error'
+      : (tone === 'syncing' ? 'gy-cork-live-dot is-syncing' : 'gy-cork-live-dot');
+    pill.innerHTML = `<span class="${dotClass}"></span><span>${esc(text)}</span>`;
+    if (revertMs > 0) {
+      hubState.corchoStatusTimer = setTimeout(() => {
+        hubState.corchoStatusTimer = null;
+        const defaultLabel = hubState.corchoRealtimeStatus === 'live'
+          ? 'En vivo · Corcho común'
+          : 'Corcho común';
+        setCorchoHudStatus(defaultLabel, 'live', 0);
+      }, revertMs);
+    }
+  }
+
+  function updateCorchoHeaderCount() {
+    const containerId = hubState.corchoContainerId;
+    if (!containerId) return;
+    const el = document.getElementById(`${containerId}-count`);
+    if (!el) return;
+    const n = hubState.corchoNotas.length;
+    el.textContent = `Corcho de la Comunidad · ${n} ${n === 1 ? 'nota' : 'notas'}`;
+  }
+
+  function buildSingleCorkNoteHtml(n, idx, uid) {
+    const paper = PAPER_STYLES[n.color_papel] || PAPER_STYLES.crema;
+    const pin = PIN_STYLES[n.color_chincheta] || PIN_STYLES.terracota;
+    const isPolaroid = Boolean(n.imagen_url);
+    const leftPx = noteLeftPx(n.pos_x);
+    const topPx = noteTopPx(n.pos_y);
+    const rot = Number(n.rotacion || 0);
+    // Corcho común: cualquier usuario autenticado puede mover cualquier nota
+    const canMove = Boolean(uid);
+    const pinGrad = `radial-gradient(circle at 35% 30%, ${pin.top}, ${pin.base})`;
+
+    return `
+      <div class="gy-cork-note ${isPolaroid ? 'is-polaroid' : ''}"
+           data-note-id="${esc(n.id)}"
+           data-can-move="${canMove ? '1' : '0'}"
+           onclick="if(this.dataset.justDragged==='1') return; GENComunidad.abrirDetalleNotaCorcho('${esc(n.id)}')"
+           style="left:${leftPx}px;top:${topPx}px;background:${isPolaroid ? '#FFFFFF' : paper.bg};border:1px solid ${isPolaroid ? 'rgba(60,42,33,0.16)' : paper.border};color:${paper.text};transform:rotate(${rot}deg);z-index:${10 + idx};">
+        <div class="gy-cork-pin" style="background:${pinGrad};"></div>
+        ${hubState.isAdmin ? `<button type="button" class="gy-cork-note-del" title="Eliminar post-it (Moderación)" aria-label="Eliminar post-it" onclick="event.stopPropagation(); GENComunidad.eliminarNotaCorcho('${esc(n.id)}')">✕</button>` : ''}
+        ${isPolaroid ? `
+          <div style="width:100%;aspect-ratio:4/3;border-radius:3px;overflow:hidden;background:#f3ede3;margin-bottom:9px;box-shadow:inset 0 0 0 1px rgba(0,0,0,0.06);">
+            <img src="${esc(n.imagen_url)}" alt="Foto en el corcho" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;">
+          </div>` : ''}
+        ${n.texto ? `
+          <p style="margin:0 0 10px 0;font-size:${isPolaroid ? '12.5px' : '13.5px'};line-height:1.45;font-family:Georgia,'Times New Roman',serif;color:${paper.text};word-break:break-word;display:-webkit-box;-webkit-line-clamp:${isPolaroid ? '4' : '6'};-webkit-box-orient:vertical;overflow:hidden;">
+            ${esc(n.texto)}
+          </p>` : ''}
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:7px;border-top:1px dashed ${isPolaroid ? 'rgba(60,42,33,0.14)' : paper.border};">
+          <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+            ${renderAvatarCircle(n.autor_inicial, n.autor_publico, 22)}
+            <span style="font-size:10.5px;font-weight:800;color:${paper.text};opacity:0.86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">${esc(n.autor_publico)}</span>
+          </div>
+          <span style="font-size:9.5px;color:${paper.text};opacity:0.55;white-space:nowrap;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">${esc(relativeTimeEs(n.created_at))}</span>
+        </div>
+        ${!isPolaroid ? '<div class="gy-cork-note-corner"></div>' : ''}
+      </div>
+    `;
+  }
+
+  function buildEmptyCorkPlaceholderHtml() {
+    return `
+      <div class="gy-cork-note" data-empty-placeholder="1" onclick="GENComunidad.abrirModalNuevaNotaCorcho()"
+           style="left:650px;top:350px;width:260px;background:#FFFBF0;border:1px solid #E8D9B8;color:#3C2A21;transform:rotate(-2deg);z-index:20;">
+        <div class="gy-cork-pin" style="background:radial-gradient(circle at 35% 30%, #999463, #4E4B2B);"></div>
+        <div style="text-align:center;margin-bottom:8px;">
+          <img src="img/logo1.webp" alt="GEN Yoga" style="height:30px;width:auto;margin:0 auto;filter:brightness(0);opacity:0.8;">
+        </div>
+        <p style="margin:0 0 8px 0;font-size:14px;line-height:1.5;font-family:Georgia,serif;text-align:center;font-weight:700;">
+          ¡Estrena el Corcho de la Comunidad!
+        </p>
+        <p style="margin:0;font-size:12px;line-height:1.45;text-align:center;opacity:0.8;">
+          Pulsa <strong>"+ Pegar nota"</strong> para colgar un mensaje, recomendación o foto de tu práctica con una chincheta.
+        </p>
+        <div class="gy-cork-note-corner"></div>
+      </div>
+    `;
+  }
+
+  function reconcileCorkStageInPlace() {
+    const containerId = hubState.corchoContainerId;
+    if (!containerId) return;
+    const vp = document.getElementById(`${containerId}-vp`);
+    const stage = vp?.querySelector('.gy-cork-stage');
+    if (!stage) return;
+
+    const uid = getHubUserId();
+    hubState.corchoNotas = sortCorkNotes(hubState.corchoNotas);
+    updateCorchoHeaderCount();
+
+    if (hubState.corchoNotas.length === 0) {
+      stage.innerHTML = buildEmptyCorkPlaceholderHtml();
+      return;
+    }
+
+    const emptyEl = stage.querySelector('[data-empty-placeholder="1"]');
+    if (emptyEl) emptyEl.remove();
+
+    const validIds = new Set(hubState.corchoNotas.map((n) => String(n.id)));
+    stage.querySelectorAll('.gy-cork-note[data-note-id]').forEach((el) => {
+      if (!validIds.has(el.dataset.noteId)) {
+        el.remove();
+      }
+    });
+
+    hubState.corchoNotas.forEach((n, idx) => {
+      const idStr = String(n.id);
+      const existing = stage.querySelector(`.gy-cork-note[data-note-id="${idStr}"]`);
+      if (existing) {
+        if (hubState.corchoDraggingId !== idStr) {
+          existing.style.left = `${noteLeftPx(n.pos_x)}px`;
+          existing.style.top = `${noteTopPx(n.pos_y)}px`;
+          existing.style.zIndex = String(10 + idx);
+        }
+      } else {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = buildSingleCorkNoteHtml(n, idx, uid).trim();
+        const node = tmp.firstElementChild;
+        if (node) stage.appendChild(node);
+      }
+    });
+  }
+
+  function applyRealtimeCorchoEvent(payload) {
+    if (!payload) return;
+    const evType = payload.eventType;
+    if (evType === 'INSERT' && payload.new) {
+      const incoming = payload.new;
+      const idx = hubState.corchoNotas.findIndex((x) => x.id === incoming.id);
+      if (idx >= 0) hubState.corchoNotas[idx] = { ...hubState.corchoNotas[idx], ...incoming };
+      else hubState.corchoNotas.push(incoming);
+      reconcileCorkStageInPlace();
+      setCorchoHudStatus('Nueva nota en el corcho', 'live', 2200);
+    } else if (evType === 'UPDATE' && payload.new) {
+      const incoming = payload.new;
+      const idx = hubState.corchoNotas.findIndex((x) => x.id === incoming.id);
+      if (idx >= 0) hubState.corchoNotas[idx] = { ...hubState.corchoNotas[idx], ...incoming };
+      else hubState.corchoNotas.push(incoming);
+      reconcileCorkStageInPlace();
+      if (hubState.corchoDraggingId !== incoming.id) {
+        setCorchoHudStatus('Corcho actualizado en vivo', 'live', 1800);
+      }
+    } else if (evType === 'DELETE' && payload.old?.id) {
+      const delId = payload.old.id;
+      hubState.corchoNotas = hubState.corchoNotas.filter((x) => x.id !== delId);
+      reconcileCorkStageInPlace();
+      setCorchoHudStatus('Corcho actualizado en vivo', 'live', 1800);
+    }
+  }
+
+  async function syncCorchoSilent(showFeedback = false) {
+    const supa = getHubClient();
+    const targetId = hubState.corchoContainerId;
+    if (!supa || !targetId) return;
+    const vp = document.getElementById(`${targetId}-vp`);
+    if (!vp) return;
+    if (showFeedback) setCorchoHudStatus('Actualizando corcho…', 'syncing', 0);
+    try {
+      const { data, error } = await supa
+        .from('comunidad_corcho_notas')
+        .select(CORK_SELECT_FIELDS)
+        .order('updated_at', { ascending: false })
+        .limit(200);
+      if (error) throw error;
+      hubState.corchoNotas = sortCorkNotes(Array.isArray(data) ? data : []);
+      reconcileCorkStageInPlace();
+      if (showFeedback) setCorchoHudStatus('Corcho sincronizado ✓', 'live', 1800);
+    } catch (err) {
+      console.warn('Error sincronizando corcho:', err);
+      if (showFeedback) setCorchoHudStatus('Error al sincronizar', 'error', 2600);
+    }
+  }
+
+  function suscribirCorchoRealtime(supa) {
+    if (!supa || typeof supa.channel !== 'function') return;
+    if (hubState.corchoChannel) {
+      try {
+        void supa.removeChannel(hubState.corchoChannel);
+      } catch (_) {}
+      hubState.corchoChannel = null;
+    }
+
+    const ch = supa
+      .channel(`gy-corcho-comun-${Date.now()}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'comunidad_corcho_notas' },
+        (payload) => applyRealtimeCorchoEvent(payload),
+      )
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          hubState.corchoRealtimeStatus = 'live';
+          setCorchoHudStatus('En vivo · Corcho común', 'live', 0);
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          hubState.corchoRealtimeStatus = 'syncing';
+          setCorchoHudStatus('Reconectando…', 'syncing', 0);
+        }
+      });
+
+    hubState.corchoChannel = ch;
+
+    if (!hubState.corchoVisibilityBound) {
+      hubState.corchoVisibilityBound = true;
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && hubState.corchoContainerId) {
+          const vp = document.getElementById(`${hubState.corchoContainerId}-vp`);
+          if (vp && vp.offsetParent !== null) {
+            void syncCorchoSilent(false);
+          }
+        }
+      });
+    }
   }
 
   function bindCorkPanAndDrag(viewportId) {
@@ -1462,6 +1780,8 @@
     vp.dataset.bound = '1';
 
     let mode = null; // 'pan' | 'drag-note'
+    let activePointerId = null;
+    let pointerCaptured = false;
     let startClientX = 0;
     let startClientY = 0;
     let startPanX = 0;
@@ -1471,40 +1791,64 @@
     let dragNoteId = null;
     let dragStartLeft = 0;
     let dragStartTop = 0;
+    let dragPrevPosX = 50;
+    let dragPrevPosY = 50;
+
+    const minLeftPx = (CORK_MIN_X / 100) * CORK_STAGE_W;
+    const maxLeftPx = (CORK_MAX_X / 100) * CORK_STAGE_W;
+    const minTopPx = (CORK_MIN_Y / 100) * CORK_STAGE_H;
+    const maxTopPx = (CORK_MAX_Y / 100) * CORK_STAGE_H;
 
     vp.addEventListener('pointerdown', (ev) => {
-      if (ev.target.closest('.gy-cork-hud')) return;
+      if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+      if (ev.target.closest('.gy-cork-hud, .gy-cork-note-del')) return;
       const noteEl = ev.target.closest('.gy-cork-note');
+      activePointerId = ev.pointerId;
+      pointerCaptured = false;
       startClientX = ev.clientX;
       startClientY = ev.clientY;
       moved = false;
 
-      if (noteEl && noteEl.dataset.canMove === '1') {
+      if (noteEl && noteEl.dataset.canMove === '1' && noteEl.dataset.noteId) {
         mode = 'drag-note';
         dragNoteEl = noteEl;
         dragNoteId = noteEl.dataset.noteId;
         dragStartLeft = parseFloat(noteEl.style.left) || 0;
         dragStartTop = parseFloat(noteEl.style.top) || 0;
+        const localNote = hubState.corchoNotas.find((n) => n.id === dragNoteId);
+        dragPrevPosX = Number(localNote?.pos_x ?? ((dragStartLeft / CORK_STAGE_W) * 100));
+        dragPrevPosY = Number(localNote?.pos_y ?? ((dragStartTop / CORK_STAGE_H) * 100));
       } else {
         mode = 'pan';
         startPanX = hubState.corchoPanX;
         startPanY = hubState.corchoPanY;
       }
-      vp.setPointerCapture?.(ev.pointerId);
     });
 
     vp.addEventListener('pointermove', (ev) => {
-      if (!mode) return;
+      if (!mode || ev.pointerId !== activePointerId) return;
       const dx = ev.clientX - startClientX;
       const dy = ev.clientY - startClientY;
-      if (Math.hypot(dx, dy) > 6) moved = true;
+      if (!moved && Math.hypot(dx, dy) > 6) {
+        moved = true;
+        if (!pointerCaptured) {
+          try {
+            vp.setPointerCapture?.(ev.pointerId);
+            pointerCaptured = true;
+          } catch (_) {}
+        }
+        if (mode === 'drag-note' && dragNoteEl && dragNoteId) {
+          hubState.corchoDraggingId = dragNoteId;
+          dragNoteEl.classList.add('is-dragging');
+        }
+      }
       if (!moved) return;
 
       if (mode === 'pan') {
         const vw = vp.clientWidth || 360;
         const vh = vp.clientHeight || 460;
-        const sw = 1560 * hubState.corchoZoom;
-        const sh = 980 * hubState.corchoZoom;
+        const sw = CORK_STAGE_W * hubState.corchoZoom;
+        const sh = CORK_STAGE_H * hubState.corchoZoom;
         const minX = Math.min(80, vw - sw - 80);
         const maxX = Math.max(80, (vw - sw) / 2 + 120);
         const minY = Math.min(80, vh - sh - 80);
@@ -1513,40 +1857,91 @@
         hubState.corchoPanY = Math.max(minY, Math.min(maxY, startPanY + dy));
         applyCorkTransform(viewportId);
       } else if (mode === 'drag-note' && dragNoteEl) {
-        const newLeft = Math.max(40, Math.min(1320, dragStartLeft + dx / hubState.corchoZoom));
-        const newTop = Math.max(40, Math.min(780, dragStartTop + dy / hubState.corchoZoom));
+        const newLeft = Math.max(minLeftPx, Math.min(maxLeftPx, dragStartLeft + dx / hubState.corchoZoom));
+        const newTop = Math.max(minTopPx, Math.min(maxTopPx, dragStartTop + dy / hubState.corchoZoom));
         dragNoteEl.style.left = `${Math.round(newLeft)}px`;
         dragNoteEl.style.top = `${Math.round(newTop)}px`;
-        dragNoteEl.style.zIndex = '75';
       }
     });
 
-    const finishPointer = async () => {
+    const finishPointer = async (ev) => {
       if (!mode) return;
+      if (ev && activePointerId !== null && ev.pointerId !== activePointerId) return;
+
       const prevMode = mode;
+      const wasMoved = moved;
       const noteEl = dragNoteEl;
       const noteId = dragNoteId;
+      const prevX = dragPrevPosX;
+      const prevY = dragPrevPosY;
+      const pid = activePointerId;
+
       mode = null;
+      activePointerId = null;
       dragNoteEl = null;
       dragNoteId = null;
 
-      if (prevMode === 'drag-note' && noteEl && noteId) {
-        if (moved) {
-          noteEl.dataset.justDragged = '1';
-          setTimeout(() => { delete noteEl.dataset.justDragged; }, 220);
-          const posX = Number(((parseFloat(noteEl.style.left) / 1560) * 100).toFixed(2));
-          const posY = Number(((parseFloat(noteEl.style.top) / 980) * 100).toFixed(2));
-          const clampedX = Math.max(4, Math.min(92, posX));
-          const clampedY = Math.max(6, Math.min(88, posY));
-          const supa = getHubClient();
-          const localNote = hubState.corchoNotas.find((n) => n.id === noteId);
-          if (localNote) { localNote.pos_x = clampedX; localNote.pos_y = clampedY; }
-          if (supa) {
-            void supa
-              .from('comunidad_corcho_notas')
-              .update({ pos_x: clampedX, pos_y: clampedY })
-              .eq('id', noteId);
+      if (pointerCaptured && pid !== null) {
+        try { vp.releasePointerCapture?.(pid); } catch (_) {}
+      }
+      pointerCaptured = false;
+
+      if (noteEl) noteEl.classList.remove('is-dragging');
+      if (hubState.corchoDraggingId === noteId) hubState.corchoDraggingId = null;
+
+      if (prevMode === 'drag-note' && noteEl && noteId && wasMoved) {
+        noteEl.dataset.justDragged = '1';
+        setTimeout(() => { delete noteEl.dataset.justDragged; }, 260);
+
+        const rawPosX = (parseFloat(noteEl.style.left) / CORK_STAGE_W) * 100;
+        const rawPosY = (parseFloat(noteEl.style.top) / CORK_STAGE_H) * 100;
+        const clamped = clampCorkCoords(rawPosX, rawPosY);
+
+        // Ajustar al píxel exacto que se guardará para que no haya salto al recargar
+        noteEl.style.left = `${noteLeftPx(clamped.pos_x)}px`;
+        noteEl.style.top = `${noteTopPx(clamped.pos_y)}px`;
+
+        const localNote = hubState.corchoNotas.find((n) => n.id === noteId);
+        if (localNote) {
+          localNote.pos_x = clamped.pos_x;
+          localNote.pos_y = clamped.pos_y;
+          localNote.updated_at = new Date().toISOString();
+          reconcileCorkStageInPlace();
+        }
+
+        const supa = getHubClient();
+        if (!supa) return;
+        setCorchoHudStatus('Guardando posición…', 'syncing', 0);
+
+        try {
+          const { data, error } = await supa.rpc('mover_nota_corcho', {
+            p_nota_id: noteId,
+            p_pos_x: clamped.pos_x,
+            p_pos_y: clamped.pos_y,
+          });
+          if (error) throw error;
+          const savedRow = Array.isArray(data) ? data[0] : data;
+          if (!savedRow || !savedRow.id) {
+            throw new Error('No se confirmó el guardado de coordenadas.');
           }
+          if (localNote) {
+            localNote.pos_x = Number(savedRow.pos_x);
+            localNote.pos_y = Number(savedRow.pos_y);
+            localNote.updated_at = savedRow.updated_at || localNote.updated_at;
+            reconcileCorkStageInPlace();
+          }
+          setCorchoHudStatus('Posición guardada ✓', 'live', 1800);
+        } catch (err) {
+          console.error('Error guardando coordenadas de la nota en el corcho:', err);
+          if (localNote) {
+            localNote.pos_x = prevX;
+            localNote.pos_y = prevY;
+            reconcileCorkStageInPlace();
+          } else {
+            noteEl.style.left = `${noteLeftPx(prevX)}px`;
+            noteEl.style.top = `${noteTopPx(prevY)}px`;
+          }
+          setCorchoHudStatus('Error al guardar posición', 'error', 2800);
         }
       }
     };
@@ -1563,67 +1958,20 @@
     const vpId = `${containerId}-vp`;
     const uid = getHubUserId();
 
-    const notesHtml = hubState.corchoNotas.length > 0
-      ? hubState.corchoNotas
-          .map((n, idx) => {
-            const paper = PAPER_STYLES[n.color_papel] || PAPER_STYLES.crema;
-            const pin = PIN_STYLES[n.color_chincheta] || PIN_STYLES.terracota;
-            const isPolaroid = Boolean(n.imagen_url);
-            const leftPx = Math.round((Number(n.pos_x || 50) / 100) * 1560);
-            const topPx = Math.round((Number(n.pos_y || 50) / 100) * 980);
-            const rot = Number(n.rotacion || 0);
-            const canMove = (uid && n.user_id === uid) || hubState.isAdmin;
-            const pinGrad = `radial-gradient(circle at 35% 30%, ${pin.top}, ${pin.base})`;
+    hubState.corchoNotas = sortCorkNotes(hubState.corchoNotas);
 
-            return `
-              <div class="gy-cork-note ${isPolaroid ? 'is-polaroid' : ''}"
-                   data-note-id="${esc(n.id)}"
-                   data-can-move="${canMove ? '1' : '0'}"
-                   onclick="if(this.dataset.justDragged==='1') return; GENComunidad.abrirDetalleNotaCorcho('${esc(n.id)}')"
-                   style="left:${leftPx}px;top:${topPx}px;background:${isPolaroid ? '#FFFFFF' : paper.bg};border:1px solid ${isPolaroid ? 'rgba(60,42,33,0.16)' : paper.border};color:${paper.text};transform:rotate(${rot}deg);z-index:${10 + idx};">
-                <div class="gy-cork-pin" style="background:${pinGrad};"></div>
-                ${isPolaroid ? `
-                  <div style="width:100%;aspect-ratio:4/3;border-radius:3px;overflow:hidden;background:#f3ede3;margin-bottom:9px;box-shadow:inset 0 0 0 1px rgba(0,0,0,0.06);">
-                    <img src="${esc(n.imagen_url)}" alt="Foto en el corcho" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;">
-                  </div>` : ''}
-                ${n.texto ? `
-                  <p style="margin:0 0 10px 0;font-size:${isPolaroid ? '12.5px' : '13.5px'};line-height:1.45;font-family:Georgia,'Times New Roman',serif;color:${paper.text};word-break:break-word;display:-webkit-box;-webkit-line-clamp:${isPolaroid ? '4' : '6'};-webkit-box-orient:vertical;overflow:hidden;">
-                    ${esc(n.texto)}
-                  </p>` : ''}
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:7px;border-top:1px dashed ${isPolaroid ? 'rgba(60,42,33,0.14)' : paper.border};">
-                  <div style="display:flex;align-items:center;gap:6px;min-width:0;">
-                    ${renderAvatarCircle(n.autor_inicial, n.autor_publico, 22)}
-                    <span style="font-size:10.5px;font-weight:800;color:${paper.text};opacity:0.86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">${esc(n.autor_publico)}</span>
-                  </div>
-                  <span style="font-size:9.5px;color:${paper.text};opacity:0.55;white-space:nowrap;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">${esc(relativeTimeEs(n.created_at))}</span>
-                </div>
-                ${!isPolaroid ? '<div class="gy-cork-note-corner"></div>' : ''}
-              </div>
-            `;
-          })
-          .join('')
-      : `
-        <div class="gy-cork-note" onclick="GENComunidad.abrirModalNuevaNotaCorcho()"
-             style="left:650px;top:350px;width:260px;background:#FFFBF0;border:1px solid #E8D9B8;color:#3C2A21;transform:rotate(-2deg);z-index:20;">
-          <div class="gy-cork-pin" style="background:radial-gradient(circle at 35% 30%, #999463, #4E4B2B);"></div>
-          <div style="text-align:center;margin-bottom:8px;">
-            <img src="img/logo1.webp" alt="GEN Yoga" style="height:30px;width:auto;margin:0 auto;filter:brightness(0);opacity:0.8;">
-          </div>
-          <p style="margin:0 0 8px 0;font-size:14px;line-height:1.5;font-family:Georgia,serif;text-align:center;font-weight:700;">
-            ¡Estrena el Corcho de la Comunidad!
-          </p>
-          <p style="margin:0;font-size:12px;line-height:1.45;text-align:center;opacity:0.8;">
-            Pulsa <strong>"+ Pegar nota"</strong> para colgar un mensaje, recomendación o foto de tu práctica con una chincheta.
-          </p>
-          <div class="gy-cork-note-corner"></div>
-        </div>
-      `;
+    const notesHtml = hubState.corchoNotas.length > 0
+      ? hubState.corchoNotas.map((n, idx) => buildSingleCorkNoteHtml(n, idx, uid)).join('')
+      : buildEmptyCorkPlaceholderHtml();
 
     host.innerHTML = `
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
         <div>
-          <div style="font-size:13px;font-weight:800;color:#3C2A21;">Corcho de la Comunidad · ${hubState.corchoNotas.length} ${hubState.corchoNotas.length === 1 ? 'nota' : 'notas'}</div>
-          <div style="font-size:11px;color:#5a3b30;opacity:0.72;">Arrastra el corcho para explorarlo, toca cualquier nota para leerla o mueve las tuyas donde quieras.</div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+            <div id="${containerId}-count" style="font-size:13px;font-weight:800;color:#3C2A21;">Corcho de la Comunidad · ${hubState.corchoNotas.length} ${hubState.corchoNotas.length === 1 ? 'nota' : 'notas'}</div>
+            ${hubState.isAdmin ? `<span style="font-size:10px;font-weight:900;padding:2px 8px;border-radius:999px;background:#fff1f2;color:#be123c;border:1px solid #fecdd3;">🛡️ Modo moderación</span>` : ''}
+          </div>
+          <div style="font-size:11px;color:#5a3b30;opacity:0.76;">${hubState.isAdmin ? 'Corcho común en vivo: puedes pegar notas, mover cualquier post-it y borrar cualquiera pulsando ✕ o desde su detalle.' : 'Corcho común en vivo: todos vemos todas las notas. Arrastra cualquier post-it para dejarlo donde quieras o tócalo para leerlo.'}</div>
         </div>
         <button type="button" onclick="GENComunidad.abrirModalNuevaNotaCorcho()"
           style="display:inline-flex;align-items:center;gap:7px;padding:10px 18px;border-radius:14px;border:none;background:linear-gradient(135deg,#6F6A44,#4E342E);color:#fff;font-size:12.5px;font-weight:800;letter-spacing:0.03em;box-shadow:0 6px 16px rgba(78,52,46,0.25);cursor:pointer;">
@@ -1634,16 +1982,23 @@
       <div class="gy-cork-frame">
         <div id="${vpId}" class="gy-cork-viewport">
           <!-- Placa decorativa grabada en la parte superior del corcho -->
-          <div class="gy-cork-hud" style="top:12px;left:12px;pointer-events:none;background:rgba(250,247,242,0.9);color:#3C2A21;border-color:rgba(60,42,33,0.16);padding:5px 12px;">
+          <div class="gy-cork-hud" style="top:12px;left:12px;pointer-events:none;background:rgba(250,247,242,0.92);color:#3C2A21;border-color:rgba(60,42,33,0.16);padding:5px 12px;">
             <span style="font-size:10px;font-weight:900;letter-spacing:0.14em;text-transform:uppercase;">CORCHO GEN YOGA</span>
           </div>
 
-          <!-- Controles de Zoom y Centrado -->
+          <!-- Estado en vivo / guardado -->
+          <div id="${containerId}-status-pill" class="gy-cork-hud" style="top:12px;right:12px;pointer-events:none;padding:5px 11px;font-size:10.5px;font-weight:800;gap:7px;">
+            <span class="gy-cork-live-dot ${hubState.corchoRealtimeStatus === 'live' ? '' : 'is-syncing'}"></span>
+            <span>${hubState.corchoRealtimeStatus === 'live' ? 'En vivo · Corcho común' : 'Conectando…'}</span>
+          </div>
+
+          <!-- Controles de Zoom, Centrado y Refresco -->
           <div class="gy-cork-hud" style="bottom:12px;right:12px;">
             <button type="button" onclick="GENComunidad.zoomCorcho('${vpId}', -0.15)" aria-label="Alejar">−</button>
             <span id="${vpId}-zoom-lbl" style="font-size:11px;font-weight:800;min-width:40px;text-align:center;">100%</span>
             <button type="button" onclick="GENComunidad.zoomCorcho('${vpId}', 0.15)" aria-label="Acercar">+</button>
             <button type="button" onclick="GENComunidad.centrarCorcho('${vpId}')">Centrar</button>
+            <button type="button" onclick="GENComunidad.refrescarCorcho()" aria-label="Actualizar corcho" title="Actualizar corcho">↻</button>
           </div>
 
           <div class="gy-cork-stage">
@@ -1657,7 +2012,12 @@
     centerCorkViewport(vpId);
   }
 
-  async function cargarCorcho(containerId) {
+  async function cargarCorcho(containerId, ctx) {
+    if (ctx && typeof ctx === 'object') {
+      if (ctx.client) hubState.supa = ctx.client;
+      if (ctx.userId) hubState.userId = ctx.userId;
+      if (typeof ctx.isAdmin === 'boolean') hubState.isAdmin = ctx.isAdmin;
+    }
     const supa = getHubClient();
     const targetId = containerId || hubState.corchoContainerId;
     const host = document.getElementById(targetId);
@@ -1668,12 +2028,13 @@
     try {
       const { data, error } = await supa
         .from('comunidad_corcho_notas')
-        .select('id, user_id, autor_publico, autor_inicial, texto, imagen_url, imagen_path, color_papel, color_chincheta, pos_x, pos_y, rotacion, created_at')
-        .order('created_at', { ascending: true })
-        .limit(80);
+        .select(CORK_SELECT_FIELDS)
+        .order('updated_at', { ascending: false })
+        .limit(200);
       if (error) throw error;
-      hubState.corchoNotas = Array.isArray(data) ? data : [];
+      hubState.corchoNotas = sortCorkNotes(Array.isArray(data) ? data : []);
       renderCorchoBoard(targetId);
+      suscribirCorchoRealtime(supa);
     } catch (err) {
       console.error('Error cargando corcho:', err);
       host.innerHTML = `<div style="padding:28px;text-align:center;font-size:12px;color:#b91c1c;">No se pudo cargar el corcho (${esc(err?.message || 'error')}).</div>`;
@@ -1884,7 +2245,7 @@
         }
 
         const spot = pickFreeCorkSpot(hubState.corchoNotas);
-        const { error: insErr } = await supa
+        const { data: insertedNote, error: insErr } = await supa
           .from('comunidad_corcho_notas')
           .insert({
             user_id: uid,
@@ -1896,11 +2257,21 @@
             pos_x: spot.pos_x,
             pos_y: spot.pos_y,
             rotacion: spot.rotacion,
-          });
+          })
+          .select(CORK_SELECT_FIELDS)
+          .single();
         if (insErr) throw insErr;
 
         overlay.style.display = 'none';
-        await cargarCorcho(hubState.corchoContainerId);
+        if (insertedNote) {
+          const existsIdx = hubState.corchoNotas.findIndex((x) => x.id === insertedNote.id);
+          if (existsIdx >= 0) hubState.corchoNotas[existsIdx] = insertedNote;
+          else hubState.corchoNotas.push(insertedNote);
+          reconcileCorkStageInPlace();
+          setCorchoHudStatus('Nota clavada ✓', 'live', 2000);
+        } else {
+          await syncCorchoSilent(false);
+        }
       } catch (err) {
         console.error('Error publicando en corcho:', err);
         if (errBox) { errBox.textContent = err?.message || 'No se pudo publicar la nota. Inténtalo de nuevo.'; errBox.style.display = 'block'; }
@@ -1912,11 +2283,33 @@
     overlay.style.display = 'flex';
   }
 
+  async function confirmarModeracion(titulo, texto, confirmText = 'Sí, eliminar') {
+    if (typeof Swal !== 'undefined' && typeof Swal.fire === 'function') {
+      const res = await Swal.fire({
+        icon: 'warning',
+        title: titulo,
+        text: texto,
+        showCancelButton: true,
+        confirmButtonText: confirmText,
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#be123c',
+        cancelButtonColor: '#6b7280',
+      });
+      return Boolean(res.isConfirmed);
+    }
+    return window.confirm(`${titulo}\n\n${texto}`);
+  }
+
   async function eliminarNotaCorcho(noteId) {
     const supa = getHubClient();
     const note = hubState.corchoNotas.find((n) => n.id === noteId);
     if (!supa || !note) return;
-    if (!window.confirm('¿Quitar esta nota del corcho de la comunidad?')) return;
+    const ok = await confirmarModeracion(
+      '¿Quitar este post-it del corcho?',
+      `Se eliminará definitivamente del corcho común para todos los usuarios (autor: ${note.autor_publico || 'Miembro GEN'}).`,
+      'Sí, quitar nota',
+    );
+    if (!ok) return;
     try {
       const { error } = await supa.from('comunidad_corcho_notas').delete().eq('id', noteId);
       if (error) throw error;
@@ -1925,7 +2318,9 @@
       }
       const overlay = document.getElementById('gy-comunidad-modal-overlay');
       if (overlay) overlay.style.display = 'none';
-      await cargarCorcho(hubState.corchoContainerId);
+      hubState.corchoNotas = hubState.corchoNotas.filter((x) => x.id !== noteId);
+      reconcileCorkStageInPlace();
+      setCorchoHudStatus('Nota retirada ✓', 'live', 1800);
     } catch (err) {
       alert(err?.message || 'No se pudo eliminar la nota.');
     }
@@ -1939,6 +2334,11 @@
     if (!host) return;
     hubState.foroContainerId = host.id;
     const uid = getHubUserId();
+
+    // Preservar borrador de respuesta si el usuario está escribiendo cuando entra una actualización en vivo
+    const prevReplyEl = document.getElementById('gy-foro-reply-input');
+    const prevReplyDraft = prevReplyEl ? prevReplyEl.value : '';
+    const prevReplyFocused = prevReplyEl && document.activeElement === prevReplyEl;
 
     // Vista detalle de un tema abierto
     if (hubState.foroActiveTemaId) {
@@ -1961,7 +2361,7 @@
                           <div style="font-size:10px;color:#5a3b30;opacity:0.58;">${esc(relativeTimeEs(c.created_at))}</div>
                         </div>
                       </div>
-                      ${canDelC ? `<button type="button" onclick="GENComunidad.eliminarComentarioForo('${esc(c.id)}')" style="border:none;background:none;color:#be123c;font-size:11px;font-weight:700;cursor:pointer;">Eliminar</button>` : ''}
+                      ${canDelC ? `<button type="button" onclick="GENComunidad.eliminarComentarioForo('${esc(c.id)}')" style="padding:4px 9px;border-radius:8px;border:1px solid #fecdd3;background:#fff1f2;color:#be123c;font-size:11px;font-weight:800;cursor:pointer;">🗑️ Eliminar</button>` : ''}
                     </div>
                     <div style="font-size:13.5px;line-height:1.58;color:#3C2A21;white-space:pre-wrap;word-break:break-word;">${esc(c.cuerpo)}</div>
                   </div>
@@ -1973,13 +2373,20 @@
         host.innerHTML = `
           <div style="max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:14px;">
             <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-              <button type="button" onclick="GENComunidad.volverListaForo()"
-                style="display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:12px;border:1px solid rgba(78,52,46,0.18);background:#fff;color:#3C2A21;font-size:12px;font-weight:800;cursor:pointer;">
-                ← Volver al foro
-              </button>
-              <div style="display:flex;gap:6px;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <button type="button" onclick="GENComunidad.volverListaForo()"
+                  style="display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:12px;border:1px solid rgba(78,52,46,0.18);background:#fff;color:#3C2A21;font-size:12px;font-weight:800;cursor:pointer;">
+                  ← Volver al foro
+                </button>
+                <button type="button" onclick="GENComunidad.refrescarForo()" title="Actualizar hilo"
+                  style="padding:8px 11px;border-radius:12px;border:1px solid rgba(78,52,46,0.16);background:#fff;color:#3C2A21;font-size:12px;font-weight:800;cursor:pointer;">
+                  ↻
+                </button>
+                ${hubState.isAdmin ? `<span style="font-size:10px;font-weight:900;padding:3px 9px;border-radius:999px;background:#fff1f2;color:#be123c;border:1px solid #fecdd3;">🛡️ Modo moderación</span>` : ''}
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 ${hubState.isAdmin ? `<button type="button" onclick="GENComunidad.toggleFijarTemaForo('${esc(tema.id)}', ${!tema.fijado})" style="padding:7px 11px;border-radius:10px;border:1px solid rgba(111,106,68,0.3);background:#f5f4ea;color:#5c5834;font-size:11px;font-weight:800;cursor:pointer;">${tema.fijado ? 'Desfijar' : '📌 Fijar arriba'}</button>` : ''}
-                ${canDeleteTema ? `<button type="button" onclick="GENComunidad.eliminarTemaForo('${esc(tema.id)}')" style="padding:7px 11px;border-radius:10px;border:1px solid #fecdd3;background:#fff1f2;color:#be123c;font-size:11px;font-weight:800;cursor:pointer;">Eliminar tema</button>` : ''}
+                ${canDeleteTema ? `<button type="button" onclick="GENComunidad.eliminarTemaForo('${esc(tema.id)}')" style="padding:7px 11px;border-radius:10px;border:1px solid #fecdd3;background:#fff1f2;color:#be123c;font-size:11px;font-weight:800;cursor:pointer;">🗑️ Eliminar tema</button>` : ''}
               </div>
             </div>
 
@@ -2016,6 +2423,13 @@
             </form>
           </div>
         `;
+        if (prevReplyDraft) {
+          const nextReplyEl = document.getElementById('gy-foro-reply-input');
+          if (nextReplyEl) {
+            nextReplyEl.value = prevReplyDraft;
+            if (prevReplyFocused) nextReplyEl.focus();
+          }
+        }
         return;
       }
     }
@@ -2058,6 +2472,17 @@
                   <div style="font-size:9px;font-weight:800;text-transform:uppercase;color:#6F6A44;">resp.</div>
                 </div>
               </div>
+              ${hubState.isAdmin ? `
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;margin-top:10px;padding-top:9px;border-top:1px dashed rgba(78,52,46,0.12);" onclick="event.stopPropagation();">
+                  <button type="button" onclick="GENComunidad.toggleFijarTemaForo('${esc(t.id)}', ${!t.fijado})"
+                    style="padding:5px 10px;border-radius:9px;border:1px solid rgba(111,106,68,0.3);background:#f5f4ea;color:#5c5834;font-size:11px;font-weight:800;cursor:pointer;">
+                    ${t.fijado ? 'Desfijar' : '📌 Fijar'}
+                  </button>
+                  <button type="button" onclick="GENComunidad.eliminarTemaForo('${esc(t.id)}')"
+                    style="padding:5px 10px;border-radius:9px;border:1px solid #fecdd3;background:#fff1f2;color:#be123c;font-size:11px;font-weight:800;cursor:pointer;">
+                    🗑️ Eliminar tema
+                  </button>
+                </div>` : ''}
             </div>
           `)
           .join('')
@@ -2071,14 +2496,24 @@
 
     host.innerHTML = `
       <div style="max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:12px;">
+        ${hubState.isAdmin ? `
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:9px 13px;border-radius:14px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;font-size:11.5px;font-weight:800;">
+            <span>🛡️ Modo moderación activo · Puedes participar en el foro, fijar hilos, eliminar temas enteros y borrar cualquier comentario.</span>
+          </div>` : ''}
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
           <input type="search" value="${esc(hubState.foroSearch)}" oninput="GENComunidad.setForoSearch(this.value)"
             placeholder="Buscar temas en el foro…"
             style="flex:1;min-width:190px;padding:10px 14px;border-radius:14px;border:1px solid rgba(78,52,46,0.18);background:#fff;font-size:13px;color:#3C2A21;">
-          <button type="button" onclick="GENComunidad.abrirModalNuevoTemaForo()"
-            style="display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:14px;border:none;background:linear-gradient(135deg,#4E342E,#6F6A44);color:#fff;font-size:12.5px;font-weight:800;box-shadow:0 5px 14px rgba(78,52,46,0.22);cursor:pointer;">
-            ✍️ + Nuevo tema
-          </button>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" onclick="GENComunidad.refrescarForo()" title="Actualizar foro"
+              style="padding:10px 12px;border-radius:14px;border:1px solid rgba(78,52,46,0.18);background:#fff;color:#3C2A21;font-size:13px;font-weight:800;cursor:pointer;">
+              ↻
+            </button>
+            <button type="button" onclick="GENComunidad.abrirModalNuevoTemaForo()"
+              style="display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:14px;border:none;background:linear-gradient(135deg,#4E342E,#6F6A44);color:#fff;font-size:12.5px;font-weight:800;box-shadow:0 5px 14px rgba(78,52,46,0.22);cursor:pointer;">
+              ✍️ + Nuevo tema
+            </button>
+          </div>
         </div>
 
         <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;">${catPills}</div>
@@ -2088,7 +2523,68 @@
     `;
   }
 
-  async function cargarForo(containerId) {
+  async function syncForoSilent() {
+    const supa = getHubClient();
+    const targetId = hubState.foroContainerId;
+    if (!supa || !targetId) return;
+    const host = document.getElementById(targetId);
+    if (!host) return;
+    try {
+      const { data, error } = await supa
+        .from('comunidad_foro_temas')
+        .select('id, user_id, autor_publico, autor_inicial, categoria, titulo, cuerpo, fijado, respuestas_count, ultima_actividad_at, created_at')
+        .order('fijado', { ascending: false })
+        .order('ultima_actividad_at', { ascending: false })
+        .limit(80);
+      if (error) throw error;
+      hubState.foroTemas = Array.isArray(data) ? data : [];
+      if (hubState.foroActiveTemaId) {
+        const stillExists = hubState.foroTemas.some((t) => t.id === hubState.foroActiveTemaId);
+        if (!stillExists) {
+          hubState.foroActiveTemaId = null;
+          hubState.foroComentarios = [];
+        } else {
+          const { data: comms } = await supa
+            .from('comunidad_foro_comentarios')
+            .select('id, tema_id, user_id, autor_publico, autor_inicial, cuerpo, created_at')
+            .eq('tema_id', hubState.foroActiveTemaId)
+            .order('created_at', { ascending: true })
+            .limit(200);
+          if (Array.isArray(comms)) hubState.foroComentarios = comms;
+        }
+      }
+      renderForo(targetId);
+    } catch (err) {
+      console.warn('Error sincronizando foro:', err);
+    }
+  }
+
+  function suscribirForoRealtime(supa) {
+    if (!supa || typeof supa.channel !== 'function') return;
+    if (hubState.foroChannel) {
+      try { void supa.removeChannel(hubState.foroChannel); } catch (_) {}
+      hubState.foroChannel = null;
+    }
+    const scheduleSync = () => {
+      if (hubState.foroSyncTimer) clearTimeout(hubState.foroSyncTimer);
+      hubState.foroSyncTimer = setTimeout(() => {
+        hubState.foroSyncTimer = null;
+        void syncForoSilent();
+      }, 220);
+    };
+    hubState.foroChannel = supa
+      .channel(`gy-foro-comun-${Date.now()}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'comunidad_foro_temas' }, scheduleSync)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'comunidad_foro_comentarios' }, scheduleSync)
+      .subscribe();
+  }
+
+  async function cargarForo(containerId, ctx) {
+    if (ctx && typeof ctx === 'object') {
+      if (ctx.client) hubState.supa = ctx.client;
+      if (ctx.userId) hubState.userId = ctx.userId;
+      if (typeof ctx.isAdmin === 'boolean') hubState.isAdmin = ctx.isAdmin;
+    }
     const supa = getHubClient();
     const targetId = containerId || hubState.foroContainerId;
     const host = document.getElementById(targetId);
@@ -2102,10 +2598,11 @@
         .select('id, user_id, autor_publico, autor_inicial, categoria, titulo, cuerpo, fijado, respuestas_count, ultima_actividad_at, created_at')
         .order('fijado', { ascending: false })
         .order('ultima_actividad_at', { ascending: false })
-        .limit(60);
+        .limit(80);
       if (error) throw error;
       hubState.foroTemas = Array.isArray(data) ? data : [];
       renderForo(targetId);
+      suscribirForoRealtime(supa);
     } catch (err) {
       console.error('Error cargando foro:', err);
       host.innerHTML = `<div style="padding:24px;text-align:center;font-size:12px;color:#b91c1c;">No se pudo cargar el foro (${esc(err?.message || 'error')}).</div>`;
@@ -2234,12 +2731,21 @@
   async function eliminarTemaForo(temaId) {
     const supa = getHubClient();
     if (!supa || !temaId) return;
-    if (!window.confirm('¿Eliminar este tema y todas sus respuestas?')) return;
+    const tema = hubState.foroTemas.find((t) => t.id === temaId);
+    const ok = await confirmarModeracion(
+      '¿Eliminar este tema entero del foro?',
+      `Se borrará el post${tema?.titulo ? ` «${tema.titulo}»` : ''} junto con todas sus respuestas para toda la comunidad.`,
+      'Sí, eliminar tema',
+    );
+    if (!ok) return;
     try {
       const { error } = await supa.from('comunidad_foro_temas').delete().eq('id', temaId);
       if (error) throw error;
-      hubState.foroActiveTemaId = null;
-      await cargarForo(hubState.foroContainerId);
+      if (hubState.foroActiveTemaId === temaId) {
+        hubState.foroActiveTemaId = null;
+        hubState.foroComentarios = [];
+      }
+      await syncForoSilent();
     } catch (err) {
       alert(err?.message || 'No se pudo eliminar el tema.');
     }
@@ -2248,11 +2754,16 @@
   async function eliminarComentarioForo(commentId) {
     const supa = getHubClient();
     if (!supa || !commentId) return;
-    if (!window.confirm('¿Eliminar este comentario?')) return;
+    const ok = await confirmarModeracion(
+      '¿Eliminar este comentario?',
+      'La respuesta se eliminará definitivamente del hilo para todos los usuarios.',
+      'Sí, eliminar comentario',
+    );
+    if (!ok) return;
     try {
       const { error } = await supa.from('comunidad_foro_comentarios').delete().eq('id', commentId);
       if (error) throw error;
-      if (hubState.foroActiveTemaId) await abrirTemaForo(hubState.foroActiveTemaId);
+      await syncForoSilent();
     } catch (err) {
       alert(err?.message || 'No se pudo eliminar el comentario.');
     }
@@ -2267,8 +2778,7 @@
         .update({ fijado: Boolean(nextFijado) })
         .eq('id', temaId);
       if (error) throw error;
-      await cargarForo(hubState.foroContainerId);
-      await abrirTemaForo(temaId);
+      await syncForoSilent();
     } catch (err) {
       alert(err?.message || 'No se pudo actualizar.');
     }
@@ -2428,6 +2938,9 @@
     montarHubAlumno,
     switchSubTabAlumno,
     cargarCorcho,
+    refrescarCorcho: function () {
+      void syncCorchoSilent(true);
+    },
     zoomCorcho: function (vpId, delta) {
       hubState.corchoZoom = Number(Math.max(0.45, Math.min(1.6, hubState.corchoZoom + delta)).toFixed(2));
       applyCorkTransform(vpId);
@@ -2437,6 +2950,9 @@
     abrirDetalleNotaCorcho,
     eliminarNotaCorcho,
     cargarForo,
+    refrescarForo: function () {
+      void syncForoSilent();
+    },
     abrirTemaForo,
     volverListaForo: function () {
       hubState.foroActiveTemaId = null;

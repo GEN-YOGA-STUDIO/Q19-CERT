@@ -3254,7 +3254,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.0</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.1</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </aside>
     <a href="#auth-container" style="position:absolute;left:-9999px;top:auto;width:44px;height:44px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -3775,12 +3775,6 @@
                         <button type="button" onclick="switchTab('dashboard')" id="tab-dashboard"
                             class="px-7 py-4 border-b-2 border-transparent text-sand/70 hover:text-white hover:bg-cocoa transition flex items-center gap-2">
                             <i class="ph-bold ph-chart-line-up text-sand"></i> Dashboard
-                        </button>
-                        <button type="button" onclick="switchTab('admin-avisos')" id="tab-admin-avisos"
-                            class="px-7 py-4 border-b-2 border-transparent text-sand/70 hover:text-white hover:bg-cocoa transition flex items-center gap-2">
-                            <i class="ph-bold ph-bell-ringing text-sand"></i> Avisos
-                            <span id="tab-admin-avisos-badge"
-                                class="hidden ml-0.5 px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black leading-none">0</span>
                         </button>
                         <button type="button" onclick="switchTab('configuracion')" id="tab-configuracion"
                             class="px-7 py-4 border-b-2 border-transparent text-sand/70 hover:text-white hover:bg-cocoa transition flex items-center gap-2">
@@ -7508,7 +7502,7 @@
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_legal">Aviso Legal</a> • <a
                                 href="politica-privacidad.html"
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_privacy">Política de Privacidad</a></span>
-                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.0 | &copy; 2026 Gen Yoga</span>
+                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.1 | &copy; 2026 Gen Yoga</span>
                     </div>
                 </div>
             </footer>
@@ -14870,7 +14864,7 @@
                     if (vInicio) vInicio.classList.add('hidden');
 
                     // Mostrar todos los tabs
-                    ['tab-crear', 'tab-usuarios', 'tab-admin-profesores', 'tab-admin-clases-online', 'tab-admin-newsletter', 'tab-dashboard', 'tab-admin-avisos', 'tab-configuracion'].forEach(id => {
+                    ['tab-crear', 'tab-usuarios', 'tab-admin-profesores', 'tab-admin-clases-online', 'tab-admin-newsletter', 'tab-dashboard', 'tab-configuracion'].forEach(id => {
                         const el = document.getElementById(id);
                         if (el) el.classList.remove('hidden');
                     });
@@ -19083,7 +19077,7 @@
                 'admin-clases-online': { tab: 'tab-admin-clases-online', view: 'view-admin-clases-online' },
                 'admin-publicaciones': { tab: 'tab-admin-newsletter', view: 'view-admin-newsletter' },
                 'dashboard': { tab: 'tab-dashboard', view: 'view-dashboard' },
-                'admin-avisos': { tab: 'tab-admin-avisos', view: 'view-admin-avisos' }
+                'admin-avisos': { tab: null, view: 'view-admin-avisos' }
             };
             if (!Object.prototype.hasOwnProperty.call(tabs, tabName)) tabName = 'crear';
             safeSetItem('activeAdminTab', tabName);
@@ -19091,7 +19085,7 @@
 
             // Hide all views and deactivate all tabs
             Object.values(tabs).forEach(item => {
-                const tEl = document.getElementById(item.tab);
+                const tEl = item.tab ? document.getElementById(item.tab) : null;
                 const vEl = document.getElementById(item.view);
                 if (vEl) vEl.classList.add('hidden');
                 if (tEl) {
@@ -19099,6 +19093,13 @@
                     tEl.classList.remove('border-sand', 'bg-cocoa/80', 'text-white');
                 }
             });
+            // Feedback visual en la campanita superior cuando Avisos está abierto
+            const bellBtn = document.getElementById('header-btn-admin-avisos');
+            if (bellBtn) {
+                bellBtn.classList.toggle('ring-2', tabName === 'admin-avisos');
+                bellBtn.classList.toggle('ring-amber-500/60', tabName === 'admin-avisos');
+                bellBtn.classList.toggle('bg-amber-50', tabName === 'admin-avisos');
+            }
             // Vistas legacy y nuevas que ahora se muestran dentro de "Crear"
             ['view-horarios', 'view-admin-todas', 'view-admin-consultas', 'view-admin-talleres', 'view-admin-psicologia', 'view-admin-nutricion', 'view-inicio', 'view-especiales', 'view-profesores', 'view-psicologia', 'view-nutricion', 'view-admin-farmacia', 'view-admin-consultas-online-piloto'].forEach(id => {
                 const el = document.getElementById(id);
@@ -19107,7 +19108,7 @@
 
             // Activate the selected tab/view
             if (active) {
-                const tEl = document.getElementById(active.tab);
+                const tEl = active.tab ? document.getElementById(active.tab) : null;
                 const vEl = document.getElementById(active.view);
                 if (vEl) vEl.classList.remove('hidden');
                 if (tEl) {
@@ -28471,7 +28472,7 @@
         window.abrirModalDuplicadosDescartados = abrirModalDuplicadosDescartados;
 
         // =====================================================================
-        // CENTRO DE AVISOS AUTOMÁTICOS PARA ADMINISTRACIÓN (CAMPANITA + PESTAÑA)
+        // CENTRO DE AVISOS AUTOMÁTICOS PARA ADMINISTRACIÓN (CAMPANITA SUPERIOR)
         // =====================================================================
         let adminAvisosProfilesCache = [];
         let adminAvisosRaw = [];          // Todos los avisos generados por los chequeos activos
@@ -28560,7 +28561,6 @@
             const headerBtn = document.getElementById('header-btn-admin-avisos');
             const headerIcon = document.getElementById('header-admin-avisos-icon');
             const headerBadge = document.getElementById('header-admin-avisos-badge');
-            const tabBadge = document.getElementById('tab-admin-avisos-badge');
 
             if (headerBtn) {
                 headerBtn.classList.toggle('has-alerts', count > 0);
@@ -28576,10 +28576,6 @@
             if (headerBadge) {
                 headerBadge.textContent = count > 99 ? '99+' : String(count);
                 headerBadge.classList.toggle('hidden', count === 0);
-            }
-            if (tabBadge) {
-                tabBadge.textContent = count > 99 ? '99+' : String(count);
-                tabBadge.classList.toggle('hidden', count === 0);
             }
         }
 

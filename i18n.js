@@ -3,14 +3,19 @@
 // Loaded by public pages and client profile.
 (function() {
     // Calendario oficial de cierre del Bono de Bienvenida (hora peninsular Europe/Madrid):
-    // - Hasta 31/01/2027 23:59:59 Madrid ('active'): captación y canje activos.
-    // - 01/02/2027 00:00:00 – 28/02/2027 23:59:59 Madrid ('grace'): fin de captación y
-    //   desaparición de toda promoción pública; clientes antiguos pueden gastar su bono hasta 28/02.
-    // - Desde 01/03/2027 00:00:00 Madrid ('retired'): caducidad total (histórico solo en BD).
+    // - Hasta 31/12/2026 23:59:59 Madrid ('active'): captación y canje activos (solo clases < 01/02/2027).
+    // - 01/01/2027 00:00:00 – 31/01/2027 23:59:59 Madrid ('last_month'): último mes del bono de bienvenida;
+    //   aviso "Aprovecha esta oportunidad", nuevas altas siguen recibiendo bono, pero todos caducan el 31/01/2027.
+    // - Desde 01/02/2027 00:00:00 Madrid ('retired'): desaparición total (0 saldos, 0 menciones, 0 notificaciones).
+    // - Desde hoy mismo: ninguna clase con fecha_inicio >= 01/02/2027 00:00 Madrid puede reservarse con bono de bienvenida.
+    var NOTICE_START_ISO = '2026-12-31T23:00:00Z';
     var SIGNUP_CUTOFF_ISO = '2027-01-31T23:00:00Z';
-    var REDEEM_CUTOFF_ISO = '2027-02-28T23:00:00Z';
+    var REDEEM_CUTOFF_ISO = '2027-01-31T23:00:00Z';
+    var CLASS_CUTOFF_ISO = '2027-01-31T23:00:00Z';
+    var NOTICE_START_MS = Date.parse(NOTICE_START_ISO);
     var SIGNUP_CUTOFF_MS = Date.parse(SIGNUP_CUTOFF_ISO);
     var REDEEM_CUTOFF_MS = Date.parse(REDEEM_CUTOFF_ISO);
+    var CLASS_CUTOFF_MS = Date.parse(CLASS_CUTOFF_ISO);
 
     function getNowMs() {
         if (typeof window.__GEN_YOGA_SIM_NOW_MS === 'number' && isFinite(window.__GEN_YOGA_SIM_NOW_MS)) {
@@ -21,9 +26,30 @@
 
     function getPhase(customNowMs) {
         var now = (typeof customNowMs === 'number' && isFinite(customNowMs)) ? customNowMs : getNowMs();
-        if (now < SIGNUP_CUTOFF_MS) return 'active';
-        if (now < REDEEM_CUTOFF_MS) return 'grace';
+        if (now < NOTICE_START_MS) return 'active';
+        if (now < REDEEM_CUTOFF_MS) return 'last_month';
         return 'retired';
+    }
+
+    function parseClassDateMs(classDateOrIso) {
+        if (classDateOrIso == null || classDateOrIso === '') return NaN;
+        if (typeof classDateOrIso === 'number') return isFinite(classDateOrIso) ? classDateOrIso : NaN;
+        if (classDateOrIso instanceof Date) {
+            var t = classDateOrIso.getTime();
+            return isFinite(t) ? t : NaN;
+        }
+        if (typeof classDateOrIso === 'object' && classDateOrIso.fecha_inicio) {
+            return parseClassDateMs(classDateOrIso.fecha_inicio);
+        }
+        var parsed = Date.parse(String(classDateOrIso));
+        return isFinite(parsed) ? parsed : NaN;
+    }
+
+    function canRedeemForClass(classDateOrIso, customNowMs) {
+        if (getPhase(customNowMs) === 'retired') return false;
+        var classMs = parseClassDateMs(classDateOrIso);
+        if (isFinite(classMs) && classMs >= CLASS_CUTOFF_MS) return false;
+        return true;
     }
 
     function applyDom() {
@@ -31,10 +57,31 @@
             var phase = getPhase();
             var rootEl = document.documentElement;
             if (rootEl) {
-                rootEl.classList.toggle('welcome-promo-ended', phase !== 'active');
+                rootEl.classList.toggle('welcome-promo-last-month', phase === 'last_month');
+                rootEl.classList.toggle('welcome-promo-ended', phase === 'retired');
                 rootEl.classList.toggle('welcome-promo-retired', phase === 'retired');
             }
-            if (phase === 'active') return;
+            if (phase === 'retired' && document.head && !document.getElementById('gy-welcome-retired-style')) {
+                var st = document.createElement('style');
+                st.id = 'gy-welcome-retired-style';
+                st.textContent = 'html.welcome-promo-retired #flash-welcome-modal,html.welcome-promo-retired #tab-ofertas,html.welcome-promo-retired #section-ofertas,html.welcome-promo-retired #register-welcome-bonus-banner,html.welcome-promo-retired [data-welcome-promo-only],html.welcome-promo-retired [data-welcome-last-month-only]{display:none!important}';
+                document.head.appendChild(st);
+            }
+
+            // Bloques de aviso exclusivos del último mes (01/01/2027 - 31/01/2027)
+            document.querySelectorAll('[data-welcome-last-month-only]').forEach(function(el) {
+                if (phase === 'last_month') {
+                    el.classList.remove('hidden');
+                    el.style.display = '';
+                    el.removeAttribute('aria-hidden');
+                } else {
+                    el.classList.add('hidden');
+                    el.style.display = 'none';
+                    el.setAttribute('aria-hidden', 'true');
+                }
+            });
+
+            if (phase !== 'retired') return;
 
             // 1. Ocultar modal flash de bienvenida en index.html
             var flashModal = document.getElementById('flash-welcome-modal');
@@ -45,9 +92,10 @@
             }
 
             // 2. Ocultar cualquier bloque marcado exclusivamente para la promo de bienvenida
-            document.querySelectorAll('[data-welcome-promo-only], #register-welcome-bonus-banner').forEach(function(el) {
+            document.querySelectorAll('[data-welcome-promo-only], [data-welcome-last-month-only], #register-welcome-bonus-banner').forEach(function(el) {
                 el.classList.add('hidden');
                 el.style.display = 'none';
+                el.setAttribute('aria-hidden', 'true');
             });
 
             // 3. Ocultar pestaña y sección de Ofertas (Bono de Bienvenida) en tarifas/ofertas/clases_yoga/consultas/eventos
@@ -83,13 +131,19 @@
     }
 
     window.GEN_WELCOME_SUNSET = {
+        NOTICE_START_ISO: NOTICE_START_ISO,
         SIGNUP_CUTOFF_ISO: SIGNUP_CUTOFF_ISO,
         REDEEM_CUTOFF_ISO: REDEEM_CUTOFF_ISO,
+        CLASS_CUTOFF_ISO: CLASS_CUTOFF_ISO,
+        NOTICE_START_MS: NOTICE_START_MS,
         SIGNUP_CUTOFF_MS: SIGNUP_CUTOFF_MS,
         REDEEM_CUTOFF_MS: REDEEM_CUTOFF_MS,
+        CLASS_CUTOFF_MS: CLASS_CUTOFF_MS,
         getPhase: getPhase,
-        isPromoPublicActive: function(nowMs) { return getPhase(nowMs) === 'active'; },
+        isNoticeActive: function(nowMs) { return getPhase(nowMs) === 'last_month'; },
+        isPromoPublicActive: function(nowMs) { return getPhase(nowMs) !== 'retired'; },
         canRedeemExisting: function(nowMs) { return getPhase(nowMs) !== 'retired'; },
+        canRedeemForClass: canRedeemForClass,
         isFullyRetired: function(nowMs) { return getPhase(nowMs) === 'retired'; },
         applyDom: applyDom
     };
@@ -3068,8 +3122,81 @@ function setLanguage(lang) {
 }
 
 function t(key, fallback = '') {
-    if (window.GEN_WELCOME_SUNSET && !window.GEN_WELCOME_SUNSET.isPromoPublicActive()) {
-        const isEn = currentLang === 'en';
+    const sunsetPhase = window.GEN_WELCOME_SUNSET ? window.GEN_WELCOME_SUNSET.getPhase() : 'active';
+    const isEn = currentLang === 'en';
+    if (sunsetPhase === 'last_month') {
+        if (key === 'marquee_text') {
+            return isEn
+                ? 'TAKE THIS OPPORTUNITY · LAST MONTH OF THE WELCOME PASS (UNTIL JAN 31) · DISAPPEARS ON FEB 1 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 1ST YOGA CLASS FREE (0 €) VALID UNTIL 31/01/2027 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; INTEGRATIVE HEALTH ECOSYSTEM &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; IN PARTNERSHIP WITH PHARMACY Q19 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ALBACETE'
+                : 'APROVECHA ESTA OPORTUNIDAD · ÚLTIMO MES DE REGISTRO DE PRUEBAS · BONO DE BIENVENIDA HASTA EL 31 DE ENERO (A PARTIR DEL 1 DE FEBRERO DESAPARECERÁ) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 1ª CLASE DE YOGA GRATIS (0 €) VÁLIDA HASTA EL 31/01/2027 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ECOSISTEMA DE SALUD INTEGRATIVA &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; EN ALIANZA CON FARMACIA Q19 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ALBACETE';
+        }
+        if (key === 'flash_badge') {
+            return isEn ? '⏳ Take this opportunity · Last month' : '⏳ Aprovecha esta oportunidad · Último mes';
+        }
+        if (key === 'flash_title') {
+            return isEn ? 'Last trial month: Your 1st Yoga Class is Free!' : 'Último mes de pruebas: ¡Tu 1ª Clase es Gratis!';
+        }
+        if (key === 'flash_price_note') {
+            return isEn ? 'valid until Jan 31, 2027 · disappears on Feb 1' : 'válido hasta el 31/01/2027 · a partir del 1 de febrero desaparecerá';
+        }
+        if (key === 'flash_lead') {
+            return isEn
+                ? '<strong>Take this opportunity!</strong> January is the last month for trial registrations with the <strong>Welcome Pass</strong>. From <strong>February 1 it will disappear</strong>. Use it before <strong>31/01/2027</strong>:'
+                : '<strong>¡Aprovecha esta oportunidad!</strong> Enero es el último mes de registro de pruebas con <strong>Bono de Bienvenida</strong>. A partir del <strong>1 de febrero desaparecerá</strong>. Último día de uso: <strong>31/01/2027</strong>:';
+        }
+        if (key === 'flash_benefit_valid') {
+            return isEn
+                ? 'Valid for any regular yoga class until January 31, 2027 (excludes workshops, specials, and classes from February 1 onwards).'
+                : 'Válida para cualquier horario regular de yoga hasta el 31/01/2027 (excluye talleres, especiales y clases a partir del 1 de febrero).';
+        }
+        if (key === 'flash_benefit_instant') {
+            return isEn
+                ? 'Available immediately after sign-up. Deadline to use any Welcome Pass (new or existing): January 31, 2027.'
+                : 'Disponible al instante tras registrarte. Fecha límite para usar cualquier bono de bienvenida (nuevo o anterior): 31 de enero de 2027.';
+        }
+        if (key === 'register_welcome_bonus_title') {
+            return isEn ? 'Take this opportunity · Last month' : 'Aprovecha esta oportunidad · Último mes';
+        }
+        if (key === 'register_welcome_bonus_headline') {
+            return isEn ? 'Last trial registration month · 1st class FREE (0 €)' : 'Último mes de registro de pruebas · 1ª clase GRATIS (0 €)';
+        }
+        if (key === 'register_welcome_bonus_desc') {
+            return isEn
+                ? 'Get your Welcome Pass when registering in January. Last day to use it (new and existing passes): Jan 31, 2027. Disappears on Feb 1.'
+                : 'Obtén tu Bono de Bienvenida al registrarte en enero. Último día para usarlo (bonos nuevos y antiguos): 31/01/2027. A partir del 1 de febrero desaparecerá.';
+        }
+        if (key === 'rates_welcome_badge') {
+            return isEn ? '⏳ Last month · Until Jan 31' : '⏳ Último mes · Hasta 31/01';
+        }
+        if (key === 'rates_welcome_price_note') {
+            return isEn ? 'take this opportunity · disappears Feb 1' : 'aprovecha esta oportunidad · a partir del 1 de febrero desaparecerá';
+        }
+        if (key === 'rates_welcome_description') {
+            return isEn
+                ? 'Take this opportunity! January is the last month of the Welcome Pass (it disappears on February 1). Create your account and use your pass by January 31, 2027:'
+                : '¡Aprovecha esta oportunidad! Enero es el último mes de registro de pruebas con Bono de Bienvenida (a partir del 1 de febrero desaparecerá). Crea tu cuenta y úsalo hasta el 31 de enero de 2027:';
+        }
+        if (key === 'rates_welcome_instant_text') {
+            return isEn
+                ? 'Available right after sign-up. Both new and existing Welcome Passes must be used by January 31, 2027.'
+                : 'Disponible en tu perfil nada más registrarte. Fecha límite para usar cualquier bono de bienvenida (nuevo o anterior): 31 de enero de 2027.';
+        }
+        if (key === 'profile_welcome_bonus_no_expiry') {
+            return isEn
+                ? '1 free class · last day to use: Jan 31, 2027'
+                : '1 clase gratis · último día de uso: 31/01/2027';
+        }
+        if (key === 'profile_welcome_bonus_desc') {
+            return isEn
+                ? 'Take this opportunity! January is the last month of the Welcome Pass. Use your free class in any regular January slot before Jan 31, 2027 (disappears Feb 1).'
+                : '¡Aprovecha esta oportunidad! Enero es el último mes del Bono de Bienvenida. Úsalo en cualquier clase regular antes del 31/01/2027 (a partir del 1 de febrero desaparecerá).';
+        }
+        if (key === 'profile_welcome_bonus_item_desc') {
+            return isEn
+                ? 'Valid only for regular yoga classes up to Jan 31, 2027 (excludes workshops, specials, and classes from Feb 1, 2027 onwards).'
+                : 'Válido solo para clases regulares de yoga hasta el 31/01/2027 (excluye talleres, especiales y clases a partir del 01/02/2027).';
+        }
+    } else if (sunsetPhase === 'retired') {
         if (key === 'marquee_text') {
             return isEn
                 ? 'INTEGRATIVE HEALTH ECOSYSTEM &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; IN PARTNERSHIP WITH PHARMACY Q19 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ALBACETE &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; CENTER LED BY HEALTHCARE PROFESSIONALS &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; YOGA, MEDITATION &amp; CONSULTATIONS &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; FLEXIBLE PASSES'
@@ -3080,20 +3207,10 @@ function t(key, fallback = '') {
                 ? 'We use this privately to personalize your GEN Yoga profile.'
                 : 'Lo usamos de forma privada para personalizar tu perfil en GEN Yoga.';
         }
-        if (key === 'profile_welcome_bonus_no_expiry') {
+        if (key === 'profile_free_session_no_bono_text') {
             return isEn
-                ? '1 free class · valid until Feb 28, 2027'
-                : '1 clase gratis · válida hasta el 28/02/2027';
-        }
-        if (key === 'profile_welcome_bonus_desc') {
-            return isEn
-                ? 'Enjoy your remaining welcome class at any regular time before February 28, 2027.'
-                : 'Disfruta de tu clase gratuita de bienvenida en cualquier horario regular antes del 28 de febrero de 2027.';
-        }
-        if (key === 'profile_welcome_bonus_item_desc') {
-            return isEn
-                ? 'Valid for any regular weekly yoga class until Feb 28, 2027 (excludes workshops and special classes).'
-                : 'Válido para cualquier clase regular de yoga hasta el 28/02/2027 (excluye talleres y especiales).';
+                ? 'You have no available classes for this booking.<br><br>Choose a single class, a 4 or 10-class pack, or a monthly pass to confirm your spot.'
+                : 'No tienes clases disponibles para esta reserva.<br><br>Elige una clase suelta, un pack de 4 o 10 clases o un bono mensual para confirmar tu plaza.';
         }
     }
     if (translations[currentLang]?.[key] !== undefined && translations[currentLang][key] !== '') {
@@ -3337,7 +3454,7 @@ function applyTranslations() {
     // 3. Translate day headers
     translateDayHeaders();
 
-    // 4. Aplicar reglas de cierre programado del Bono de Bienvenida (01/02/2027 y 01/03/2027)
+    // 4. Aplicar reglas de cierre programado del Bono de Bienvenida (aviso 01/01/2027, retirada total 01/02/2027)
     if (window.GEN_WELCOME_SUNSET && typeof window.GEN_WELCOME_SUNSET.applyDom === 'function') {
         window.GEN_WELCOME_SUNSET.applyDom();
     }

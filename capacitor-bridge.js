@@ -1659,10 +1659,10 @@
       var name = String(profile.primer_nombre || '').trim();
       var nameSuffix = name ? (', ' + name) : '';
       var totalClases = Number(profile.total_clases || 0);
-      var soloBienvenida = profile.solo_bienvenida === true;
       var sunsetApi = (typeof window !== 'undefined' && window.GEN_WELCOME_SUNSET) ? window.GEN_WELCOME_SUNSET : null;
       var welcomeRetired = sunsetApi ? sunsetApi.isFullyRetired(nowMs) : false;
-      var welcomeGrace = sunsetApi ? (sunsetApi.getPhase(nowMs) === 'grace') : false;
+      var welcomeLastMonth = sunsetApi ? sunsetApi.isNoticeActive(nowMs) : false;
+      var soloBienvenida = !welcomeRetired && profile.solo_bienvenida === true;
       var bienvenidaPendiente = !welcomeRetired && profile.tiene_bienvenida_pendiente === true;
       var tieneIlimitado = profile.tiene_ilimitado === true;
       var planMensual = String(profile.plan_mensual_activo || '').trim();
@@ -1751,24 +1751,24 @@
       var msg2 = { title: '', body: '' };
 
       if (persona === 'welcome_unused') {
-        if (welcomeGrace) {
-          msg1.title = en ? ('Your welcome class expires on Feb 28' + nameSuffix) : ('Tu bono de bienvenida caduca el 28 de febrero' + nameSuffix);
+        if (welcomeLastMonth) {
+          msg1.title = en ? ('Take this opportunity · Last month' + nameSuffix) : ('Aprovecha esta oportunidad: último mes' + nameSuffix);
           msg1.body = en
-            ? ('Use your free welcome class before February 28. Book ' + recNombre + ' in seconds.')
-            : ('Aprovéchalo antes del 28 de febrero. Reserva ' + recNombre + ' en segundos desde la app.');
-          msg2.title = en ? 'Last days for your welcome class' : 'Últimos días para tu clase de bienvenida';
+            ? ('Your Welcome Pass expires on January 31 (disappears Feb 1). Book ' + recNombre + ' before Jan 31.')
+            : ('Tu bono de bienvenida caduca el 31 de enero (el 1 de febrero desaparece). Reserva ' + recNombre + ' antes del 31/01.');
+          msg2.title = en ? 'Last days for your Welcome Pass (Jan 31)' : 'Últimos días de tu Bono de Bienvenida (31/01)';
           msg2.body = en
-            ? ('Remember your welcome pass is valid until February 28, 2027.')
-            : ('Recuerda que tu bono de bienvenida es válido hasta el 28 de febrero de 2027.');
+            ? ('Remember: January 31, 2027 is the last day to use your Welcome Pass. From Feb 1 it disappears.')
+            : ('Recuerda: el 31 de enero es el último día para usar tu bono de bienvenida. A partir del 1 de febrero desaparecerá.');
         } else {
           msg1.title = en ? ('Your free welcome class is waiting' + nameSuffix) : ('Tu clase de bienvenida te espera' + nameSuffix);
           msg1.body = en
-            ? ('You still have your free welcome session available. Book ' + recNombre + ' and try GEN Yoga.')
-            : ('Aún tienes tu clase gratuita disponible. Reserva ' + recNombre + ' y ven a probar GEN Yoga.');
+            ? ('You still have your free welcome session available (valid for classes up to Jan 31, 2027). Book ' + recNombre + ' and try GEN Yoga.')
+            : ('Aún tienes tu clase gratuita disponible (válida para clases hasta el 31/01/2027). Reserva ' + recNombre + ' y ven a probar GEN Yoga.');
           msg2.title = en ? 'Ready for your first yoga session?' : '¿Te apuntas a tu primera clase?';
           msg2.body = en
-            ? ('Your welcome pass is ready whenever you want to join us at GEN Yoga.')
-            : ('Tu bono de bienvenida sigue activo para cuando quieras reservar tu primera esterilla.');
+            ? ('Your welcome pass is ready for any regular class up to Jan 31, 2027.')
+            : ('Tu bono de bienvenida sigue activo para reservar tu primera esterilla hasta el 31/01/2027.');
         }
       } else if (persona === 'welcome_followup') {
         msg1.title = en ? ('Shall we repeat on the mat' + nameSuffix + '?') : ('¿Repetimos en la esterilla' + nameSuffix + '?');
@@ -1827,8 +1827,11 @@
       }
 
       var uid = String(profile.user_id || activeUserId || 'me');
-      return [
-        {
+      var isWelcomePersona = (persona === 'welcome_unused' || persona === 'welcome_followup');
+      var welcomeCutoffMs = (sunsetApi && typeof sunsetApi.REDEEM_CUTOFF_MS === 'number') ? sunsetApi.REDEEM_CUTOFF_MS : Date.parse('2027-01-31T23:00:00Z');
+      var plan = [];
+      if (!isWelcomePersona || fire1Ms < welcomeCutoffMs) {
+        plan.push({
           id: hashPositiveInt('smart_comeback:1:' + uid),
           title: msg1.title,
           body: msg1.body,
@@ -1845,8 +1848,10 @@
             persona: persona,
             step: 1
           }
-        },
-        {
+        });
+      }
+      if (!isWelcomePersona || fire2Ms < welcomeCutoffMs) {
+        plan.push({
           id: hashPositiveInt('smart_comeback:2:' + uid),
           title: msg2.title,
           body: msg2.body,
@@ -1863,8 +1868,9 @@
             persona: persona,
             step: 2
           }
-        }
-      ];
+        });
+      }
+      return plan;
     }
 
     async function cancelSmartComebackReminders() {

@@ -2756,7 +2756,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.12</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.13</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </aside>
     <a href="#web-marketing-view" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[99999] focus:bg-white focus:text-cocoa focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg focus:outline-2 focus:outline-cocoa" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -2951,7 +2951,7 @@
                             Política de privacidad
                         </a>
                     </div>
-                    <span id="app-version-label-mobile" class="opacity-90 text-[12px]">v19.15.12 | &copy; 2026 Gen Yoga</span>
+                    <span id="app-version-label-mobile" class="opacity-90 text-[12px]">v19.15.13 | &copy; 2026 Gen Yoga</span>
                 </div>
             </div>
         </div>
@@ -3051,7 +3051,7 @@
                             class="hover:text-sand transition underline decoration-transparent hover:decoration-sand inline-flex items-center py-2 min-h-[44px]"
                             data-i18n="footer_privacy">Política de privacidad</a>
                     </div>
-                    <span id="app-version-label" class="opacity-90 text-[12px]">v19.15.12 | &copy; 2026 Gen Yoga</span>
+                    <span id="app-version-label" class="opacity-90 text-[12px]">v19.15.13 | &copy; 2026 Gen Yoga</span>
                 </div>
             </div>
         </footer>
@@ -5086,7 +5086,7 @@
 
             function isNativeFreeWelcomeEligible(cl) {
                 if (!cl || isNativeRestrictedClass(cl)) return false;
-                if (window.GEN_WELCOME_SUNSET && !window.GEN_WELCOME_SUNSET.canRedeemExisting()) return false;
+                if (window.GEN_WELCOME_SUNSET && !window.GEN_WELCOME_SUNSET.canRedeemForClass(cl.fecha_inicio)) return false;
                 return Number(userProfile?.saldo_clases_gratis || 0) >= 1;
             }
 
@@ -5524,7 +5524,7 @@
                     const bonos = getNativeAvailableClassCredits();
                     const isBonoMensualVigente = isNativeRecurringCoverForDate(new Date());
                     const canRedeemWelcome = !window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.canRedeemExisting();
-                    const isWelcomeGrace = window.GEN_WELCOME_SUNSET?.getPhase?.() === 'grace';
+                    const isWelcomeLastMonth = !!(window.GEN_WELCOME_SUNSET && window.GEN_WELCOME_SUNSET.isNoticeActive && window.GEN_WELCOME_SUNSET.isNoticeActive());
                     const gratisDisponible = canRedeemWelcome ? Number(userProfile?.saldo_clases_gratis || 0) : 0;
                     const balanceTitle = isBonoMensualVigente
                         ? nTr('activeMonthlyPass')
@@ -5535,11 +5535,28 @@
                         ? `${nTr('validUntil')} ${formatMadridDateDisplay(userProfile.bono_mensual_fin)}`
                         : (userProfile?.bonos_caducidad && bonos > 0
                             ? `${nTr('expires')} ${formatMadridDateDisplay(userProfile.bono_caducidad)}`
-                            : (gratisDisponible > 0 && isWelcomeGrace
-                                ? (lang === 'en' ? 'Valid until Feb 28, 2027' : 'Válido hasta el 28/02/2027')
+                            : (gratisDisponible > 0 && isWelcomeLastMonth
+                                ? (lang === 'en' ? 'Last day to use: Jan 31, 2027' : 'Último día de uso: 31/01/2027')
                                 : ''));
+                    const welcomeLastMonthNoticeHtml = isWelcomeLastMonth ? `
+                        <div class="native-balance-card" style="background:linear-gradient(135deg,#fffbeb,#fef3c7);border:1.5px solid #f59e0b;margin-bottom:10px;align-items:flex-start;flex-direction:column;gap:6px">
+                            <div style="font-size:0.75rem;font-weight:900;letter-spacing:0.06em;text-transform:uppercase;color:#92400e">
+                                ⏳ ${lang === 'en' ? 'Take this opportunity · Last month' : 'Aprovecha esta oportunidad · Último mes'}
+                            </div>
+                            <div style="font-size:0.84rem;font-weight:700;color:#78350f;line-height:1.35">
+                                ${gratisDisponible > 0
+                                    ? (lang === 'en'
+                                        ? 'Your Welcome Pass expires on January 31, 2027. From February 1 it will disappear — book your January class now.'
+                                        : 'Tu Bono de Bienvenida tiene como último día de uso el 31 de enero de 2027. A partir del 1 de febrero desaparecerá.')
+                                    : (lang === 'en'
+                                        ? 'January is the last month of the Welcome Pass. All welcome passes (new and existing) expire on January 31 and disappear on February 1.'
+                                        : 'Enero es el último mes de registro de pruebas con Bono de Bienvenida. Todos los bonos (nuevos y antiguos) caducan el 31 de enero y desaparecerán el 1 de febrero.')}
+                            </div>
+                            ${gratisDisponible > 0 ? `<button type="button" onclick="nativeGo('clases')" style="background:#b45309;color:#fff;border:none;border-radius:12px;padding:8px 12px;font-size:0.78rem;font-weight:800;cursor:pointer">${lang === 'en' ? 'Book January class →' : 'Reservar clase en enero →'}</button>` : ''}
+                        </div>
+                    ` : '';
 
-                    balanceWidgetHtml = `
+                    balanceWidgetHtml = `${welcomeLastMonthNoticeHtml}
                         <div class="native-balance-card" style="background:var(--card);border:1px solid rgba(78,52,46,0.1)">
                             <div style="min-width:0;flex:1 1 170px">
                                 <div style="font-size:1.0625rem;font-weight:700;color:var(--ink);overflow-wrap:anywhere">${balanceTitle}</div>
@@ -5571,11 +5588,13 @@
                     `;
                 } else {
                     const welcomePromoActive = !window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.isPromoPublicActive();
+                    const isWelcomeLastMonthGuest = !!(window.GEN_WELCOME_SUNSET && window.GEN_WELCOME_SUNSET.isNoticeActive && window.GEN_WELCOME_SUNSET.isNoticeActive());
                     balanceWidgetHtml = welcomePromoActive ? `
-                        <div class="native-balance-card" style="background:linear-gradient(135deg,#fffdf8,#f4eee5);border:1px solid rgba(78,52,46,0.12)">
+                        <div class="native-balance-card" style="background:${isWelcomeLastMonthGuest ? 'linear-gradient(135deg,#fffbeb,#fef3c7)' : 'linear-gradient(135deg,#fffdf8,#f4eee5)'};border:${isWelcomeLastMonthGuest ? '1.5px solid #f59e0b' : '1px solid rgba(78,52,46,0.12)'}">
                             <div style="min-width:0;flex:1 1 170px">
+                                ${isWelcomeLastMonthGuest ? `<div style="font-size:0.7rem;font-weight:900;text-transform:uppercase;letter-spacing:0.06em;color:#92400e;margin-bottom:2px">⏳ ${lang === 'en' ? 'Take this opportunity · Last month' : 'Aprovecha esta oportunidad · Último mes'}</div>` : ''}
                                 <div style="font-size:1.0625rem;font-weight:700;color:var(--ink)">${nTr('promoTitle')}</div>
-                                <small style="font-size:0.78rem;opacity:.75;display:block;margin-top:2px">${nTr('promoSub')}</small>
+                                <small style="font-size:0.78rem;opacity:.85;display:block;margin-top:2px">${isWelcomeLastMonthGuest ? (lang === 'en' ? 'Valid until Jan 31, 2027 · Disappears on Feb 1' : 'Último día de uso: 31/01/2027 · Desaparece el 1 de febrero') : nTr('promoSub')}</small>
                             </div>
                             <button type="button" onclick="nativeGo('perfil')" style="background:var(--p);color:#fff;border:none;border-radius:14px;padding:10px 14px;min-height:44px;font-size:0.8125rem;font-weight:700;cursor:pointer;flex-shrink:0;margin-left:auto">
                                 ${nTr('tryFreeBtn')}
@@ -6496,7 +6515,7 @@
                     const email = currentUser.email || '';
                     const bonos = getNativeAvailableClassCredits();
                     const canRedeemWelcomeP = !window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.canRedeemExisting();
-                    const isWelcomeGraceP = window.GEN_WELCOME_SUNSET?.getPhase?.() === 'grace';
+                    const isWelcomeLastMonthP = !!(window.GEN_WELCOME_SUNSET && window.GEN_WELCOME_SUNSET.isNoticeActive && window.GEN_WELCOME_SUNSET.isNoticeActive());
                     const gratisDisponible = canRedeemWelcomeP ? Number(userProfile?.saldo_clases_gratis || 0) : 0;
                     const isBonoMensualVigente = isNativeRecurringCoverForDate(new Date());
                     const bonoMensual = isBonoMensualVigente
@@ -6510,8 +6529,8 @@
                         caducidadHtml = `<small style="display:block;margin-top:4px;opacity:.7">${nTr('validUntil')} ${formatMadridDateDisplay(userProfile.bono_mensual_fin)}</small>`;
                     } else if (userProfile?.bonos_caducidad && bonos > 0) {
                         caducidadHtml = `<small style="display:block;margin-top:4px;opacity:.7">${nTr('expires')} ${formatMadridDateDisplay(userProfile.bonos_caducidad)}</small>`;
-                    } else if (gratisDisponible > 0 && isWelcomeGraceP) {
-                        caducidadHtml = `<small style="display:block;margin-top:4px;color:#b45309;font-weight:700">${lang === 'en' ? 'Valid until Feb 28, 2027' : 'Válido hasta el 28/02/2027'}</small>`;
+                    } else if (gratisDisponible > 0 && isWelcomeLastMonthP) {
+                        caducidadHtml = `<small style="display:block;margin-top:4px;color:#b45309;font-weight:700">${lang === 'en' ? 'Last day to use: Jan 31, 2027 (disappears Feb 1)' : 'Último día de uso: 31/01/2027 (desaparece el 1 de febrero)'}</small>`;
                     }
 
                     const digitalHasta = userProfile?.bono_digital_hasta && Number.isFinite(Date.parse(userProfile.bono_digital_hasta)) && Date.parse(userProfile.bono_digital_hasta) > Date.now()
@@ -6703,18 +6722,21 @@
                 }
 
                 const showWelcomeAuthPromo = !window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.isPromoPublicActive();
+                const isWelcomeLastMonthAuth = !!(window.GEN_WELCOME_SUNSET && window.GEN_WELCOME_SUNSET.isNoticeActive && window.GEN_WELCOME_SUNSET.isNoticeActive());
                 const authSubLine = showWelcomeAuthPromo
-                    ? nTr('authSub')
+                    ? (isWelcomeLastMonthAuth
+                        ? (lang === 'en' ? 'Take this opportunity: last trial month (until Jan 31, 2027).' : 'Aprovecha esta oportunidad: último mes de registro de pruebas (hasta el 31/01/2027).')
+                        : nTr('authSub'))
                     : (lang === 'en' ? 'Log in or create your GEN Yoga account.' : 'Inicia sesión o crea tu cuenta en GEN Yoga.');
                 return `
                     <div class="ami-title">${nTr('authTitle')}</div>
                     <p class="a-sub">${authSubLine}</p>
 
                     ${showWelcomeAuthPromo ? `
-                    <div class="ami-coming">
-                        <small>${nTr('authPromoBadge')}</small>
-                        <b>${nTr('authPromoTitle')}</b>
-                        <span>${nTr('authPromoSub')}</span>
+                    <div class="ami-coming"${isWelcomeLastMonthAuth ? ' style="border:1.5px solid #f59e0b;background:rgba(254,243,199,0.55)"' : ''}>
+                        <small>${isWelcomeLastMonthAuth ? (lang === 'en' ? '⏳ Take this opportunity · Last month' : '⏳ Aprovecha esta oportunidad · Último mes') : nTr('authPromoBadge')}</small>
+                        <b>${isWelcomeLastMonthAuth ? (lang === 'en' ? '1st class 0 € · Until Jan 31' : '1ª clase 0 € · Hasta el 31 de enero') : nTr('authPromoTitle')}</b>
+                        <span>${isWelcomeLastMonthAuth ? (lang === 'en' ? 'Last day to use your Welcome Pass: Jan 31, 2027 (disappears Feb 1)' : 'Último día para usarlo: 31/01/2027 · A partir del 1 de febrero desaparecerá') : nTr('authPromoSub')}</span>
                     </div>` : ''}
 
                     <!-- Selector de Idioma para usuario no autenticado -->
@@ -6896,9 +6918,12 @@
                         await loadNativeUserData();
                         updateNativeAvatar();
                         const promoStillActive = !window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.isPromoPublicActive();
+                        const isLastMonthReg = !!(window.GEN_WELCOME_SUNSET && window.GEN_WELCOME_SUNSET.isNoticeActive && window.GEN_WELCOME_SUNSET.isNoticeActive());
                         showNativeToast(
                             promoStillActive
-                                ? (lang === 'en' ? 'Welcome! Your 1st class is active for 0 €.' : '¡Bienvenido/a! Tu 1ª clase está activa por 0 €.')
+                                ? (isLastMonthReg
+                                    ? (lang === 'en' ? 'Welcome! Your 1st class is active for 0 € — use it by Jan 31, 2027.' : '¡Bienvenido/a! Tu 1ª clase está activa por 0 € (último día de uso: 31/01/2027).')
+                                    : (lang === 'en' ? 'Welcome! Your 1st class is active for 0 €.' : '¡Bienvenido/a! Tu 1ª clase está activa por 0 €.'))
                                 : (lang === 'en' ? 'Welcome to GEN Yoga! Your account is ready.' : '¡Bienvenido/a a GEN Yoga! Tu cuenta ya está lista.'),
                             'success',
                             4000

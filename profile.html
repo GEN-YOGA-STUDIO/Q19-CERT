@@ -3254,7 +3254,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.12</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v19.15.13</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </aside>
     <a href="#auth-container" style="position:absolute;left:-9999px;top:auto;width:44px;height:44px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -3834,6 +3834,29 @@
 
                 <!-- 1. VISTA INICIO -->
                 <div id="view-inicio" class="fade-in">
+                    <!-- Aviso Último Mes del Bono de Bienvenida (visible solo 01/01/2027 – 31/01/2027) -->
+                    <div id="welcome-last-month-banner" data-welcome-last-month-only="true" class="hidden client-only mb-5 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 via-orange-50/85 to-amber-50 p-4 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-start gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-amber-100 border border-amber-300 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
+                                    <i class="ph-fill ph-hourglass-high text-xl"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-[11px] font-black uppercase tracking-wider text-amber-900">⏳ Aprovecha esta oportunidad · Último mes</p>
+                                    <p id="welcome-last-month-banner-title" class="text-sm font-extrabold text-cocoa mt-0.5 leading-snug">
+                                        Enero es el último mes del Bono de Bienvenida (desaparece el 1 de febrero)
+                                    </p>
+                                    <p id="welcome-last-month-banner-desc" class="text-xs text-cocoa/80 mt-0.5 leading-relaxed">
+                                        Todos los bonos de bienvenida (tanto los nuevos registrados en enero como los anteriores) tienen como último día de uso el <strong>31 de enero de 2027</strong>. A partir del 1 de febrero desaparecerán y solo pueden usarse en clases de enero.
+                                    </p>
+                                </div>
+                            </div>
+                            <button id="welcome-last-month-banner-cta" type="button" onclick="switchPublicView('horarios')" class="hidden shrink-0 px-4 py-2.5 rounded-xl text-white text-xs font-black uppercase tracking-wider shadow-sm transition hover:scale-[1.02] active:scale-95 cursor-pointer" style="background: linear-gradient(135deg, #d97706 0%, #b45309 100%);">
+                                Usar antes del 31/01 →
+                            </button>
+                        </div>
+                    </div>
+
                     <!-- Layout 50/50: Izquierda Calendario, Derecha 1º Reservas Activas y 2º Bonos y Saldos -->
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                         
@@ -7574,7 +7597,7 @@
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_legal">Aviso Legal</a> • <a
                                 href="politica-privacidad.html"
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_privacy">Política de Privacidad</a></span>
-                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.12 | &copy; 2026 Gen Yoga</span>
+                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v19.15.13 | &copy; 2026 Gen Yoga</span>
                     </div>
                 </div>
             </footer>
@@ -13043,9 +13066,10 @@
             // 3. CLASES SUELTAS Y OTROS BONOS (Saldo de clases sueltas y Bienvenida)
             const filasOtros = [];
             if (toSafeNumber(userSaldoClasesGratis) > 0 && (!window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.canRedeemExisting())) {
-                const welcomeExpiryText = (window.GEN_WELCOME_SUNSET && window.GEN_WELCOME_SUNSET.getPhase() === 'grace')
-                    ? profileT('profile_welcome_bonus_no_expiry', '1 clase gratis · válida hasta el 28/02/2027')
-                    : profileT('profile_welcome_bonus_no_expiry', '1 clase gratis · sin fecha de caducidad');
+                const isLastMonthWelcome = !!(window.GEN_WELCOME_SUNSET && window.GEN_WELCOME_SUNSET.isNoticeActive && window.GEN_WELCOME_SUNSET.isNoticeActive());
+                const welcomeExpiryText = isLastMonthWelcome
+                    ? profileT('profile_welcome_bonus_no_expiry', '1 clase gratis · último día de uso: 31/01/2027')
+                    : profileT('profile_welcome_bonus_no_expiry', '1 clase gratis · válida hasta el 31/01/2027');
                 filasOtros.push(`<div class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-2 text-left">
                     <div><p class="text-[11px] font-bold text-emerald-900">${escapeHtml(profileT('profile_welcome_bonus_title', 'Bono de Bienvenida'))}</p>
                     <p class="text-[10px] text-emerald-700/80 mt-0.5">${escapeHtml(welcomeExpiryText)}</p></div>
@@ -13234,7 +13258,7 @@
             if (userBonoMensualActivo) return true;
             if (toSafeNumber(userSpecialBonosMes) > 0) return true;
             if (Array.isArray(userSpecialBonos) && userSpecialBonos.some(b => toSafeNumber(b.saldo) > 0)) return true;
-            if (toSafeNumber(userSaldoClasesGratis) > 0) return true;
+            if (toSafeNumber(userSaldoClasesGratis) > 0 && (!window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.canRedeemExisting())) return true;
             if (toSafeNumber(userSaldoYogaCompania) > 0) return true;
             const talleresCreds = (userCreditosReprogramacion || []).filter(c => (c.tipo === 'taller' || c.tipo === 'credito_taller') && c.estado === 'disponible').length;
             const saldoTall = toSafeNumber(currentUserProfile?.saldo_talleres) || 0;
@@ -14125,7 +14149,7 @@
                 (userSaldoPsicologia > 0 ? 1 : 0) +
                 (userSaldoNutricion > 0 ? 1 : 0) +
                 (userCreditosReprogConsulta > 0 ? 1 : 0) +
-                (userSaldoClasesGratis > 0 ? 1 : 0);
+                ((userSaldoClasesGratis > 0 && (!window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.canRedeemExisting())) ? 1 : 0);
 
             const bPad = 'px-3 py-1.5';
             const bGap = 'gap-2';
@@ -14385,16 +14409,44 @@
 
             ${(userSaldoClasesGratis > 0 && (!window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.canRedeemExisting())) ? `
             <!-- 6. BONO BIENVENIDA -->
-            <div role="button" tabindex="0" onclick="switchPublicView('horarios')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" class="flex items-center ${bGap} ${bPad} bg-white/95 border border-emerald-300 bg-emerald-50/50 hover:border-emerald-400 rounded-xl shadow-2xs transition cursor-pointer group hover:scale-[1.02] shrink-0" title="${window.GEN_WELCOME_SUNSET?.getPhase?.() === 'grace' ? 'Bono de bienvenida válido hasta el 28/02/2027' : 'Bono de bienvenida disponible'}">
+            <div role="button" tabindex="0" onclick="switchPublicView('horarios')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" class="flex items-center ${bGap} ${bPad} bg-white/95 border border-emerald-300 bg-emerald-50/50 hover:border-emerald-400 rounded-xl shadow-2xs transition cursor-pointer group hover:scale-[1.02] shrink-0" title="${window.GEN_WELCOME_SUNSET?.isNoticeActive?.() ? 'Bono de bienvenida · último día de uso: 31/01/2027' : 'Bono de bienvenida disponible'}">
                 <div class="${iconBox} flex items-center justify-center bg-emerald-100 text-emerald-700 shrink-0">
                     <i class="ph-fill ph-sparkle"></i>
                 </div>
                 <div class="flex flex-col text-left leading-none">
                     <span class="${titleTxt} font-bold uppercase tracking-wider text-emerald-800">${escapeHtml(profileT('profile_balance_welcome', 'Bienvenida'))}</span>
-                    <span class="${countTxt} font-black text-emerald-700 mt-0.5">${userSaldoClasesGratis} ${availableLabel}${window.GEN_WELCOME_SUNSET?.getPhase?.() === 'grace' ? ' · 28/02' : ''}</span>
+                    <span class="${countTxt} font-black text-emerald-700 mt-0.5">${userSaldoClasesGratis} ${availableLabel}${window.GEN_WELCOME_SUNSET?.isNoticeActive?.() ? ' · hasta 31/01' : ''}</span>
                 </div>
             </div>` : ''}`;
             }
+
+            // Actualizar banner del último mes del Bono de Bienvenida (01/01/2027 - 31/01/2027)
+            try {
+                const lmBanner = document.getElementById('welcome-last-month-banner');
+                if (lmBanner) {
+                    const isNotice = !!(window.GEN_WELCOME_SUNSET && window.GEN_WELCOME_SUNSET.isNoticeActive && window.GEN_WELCOME_SUNSET.isNoticeActive());
+                    const showClientBanner = isNotice && !isAdmin && !STAFF_ROLES.includes(currentUserRole);
+                    if (showClientBanner) {
+                        lmBanner.classList.remove('hidden');
+                        lmBanner.style.display = '';
+                        const lmTitle = document.getElementById('welcome-last-month-banner-title');
+                        const lmDesc = document.getElementById('welcome-last-month-banner-desc');
+                        const lmCta = document.getElementById('welcome-last-month-banner-cta');
+                        if (userSaldoClasesGratis > 0) {
+                            if (lmTitle) lmTitle.textContent = 'Tienes tu Bono de Bienvenida pendiente: último día de uso el 31 de enero';
+                            if (lmDesc) lmDesc.innerHTML = 'A partir del <strong>1 de febrero de 2027 desaparecerá</strong>. Reserva cualquier clase regular de enero antes del <strong>31/01/2027</strong> (no es válido para clases a partir del 1 de febrero).';
+                            if (lmCta) lmCta.classList.remove('hidden');
+                        } else {
+                            if (lmTitle) lmTitle.textContent = 'Enero es el último mes de registro de pruebas con Bono de Bienvenida';
+                            if (lmDesc) lmDesc.innerHTML = 'A partir del <strong>1 de febrero de 2027 desaparecerá</strong>. Todos los bonos de bienvenida (nuevos y antiguos) tienen como fecha límite el <strong>31 de enero de 2027</strong>.';
+                            if (lmCta) lmCta.classList.add('hidden');
+                        }
+                    } else {
+                        lmBanner.classList.add('hidden');
+                        lmBanner.style.display = 'none';
+                    }
+                }
+            } catch (_) {}
 
             // Renderizar widget de bono recurrente
             renderWidgetBonoRecurrente();
@@ -14513,9 +14565,9 @@
             const yaCanjeoCompania = userOfertasCanjeadasCache.includes('compania') || !!(currentProfileFields?.oferta_compania_canjeada) || (userSaldoYogaCompania > 0);
             const yaCanjeoConsultas = userOfertasCanjeadasCache.includes('consultas') || !!(currentProfileFields?.oferta_consultas_canjeada) || (userSaldoConsultasGratis > 0);
 
-            // Regla v19.15 + cierre 2027: Solo mostrar Bono Bienvenida si tiene saldo > 0 y sigue dentro de vigencia (hasta 28/02/2027)
+            // Regla v19.15 + cierre 2027: Solo mostrar Bono Bienvenida si tiene saldo > 0 y sigue dentro de vigencia (hasta 31/01/2027)
             const showBonoBienvenida = userSaldoClasesGratis > 0 && (!window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.canRedeemExisting());
-            const isWelcomeGracePhase = window.GEN_WELCOME_SUNSET?.getPhase?.() === 'grace';
+            const isWelcomeLastMonthPhase = !!(window.GEN_WELCOME_SUNSET && window.GEN_WELCOME_SUNSET.isNoticeActive && window.GEN_WELCOME_SUNSET.isNoticeActive());
 
             let freeBalancesCard = '';
             if (showBonoBienvenida) {
@@ -14539,7 +14591,7 @@
                         <div>
                             <div class="flex items-center gap-1.5 flex-wrap mb-0.5">
                                 <span class="text-[9px] font-black uppercase tracking-wider bg-emerald-700 text-white px-2 py-0.5 rounded-full shadow-2xs animate-pulse">${escapeHtml(profileT('profile_welcome_bonus_badge', '🎁 Bono Disponible'))}</span>
-                                ${isWelcomeGracePhase ? '<span class="text-[9px] font-black uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full">Válido hasta 28/02/2027</span>' : ''}
+                                ${isWelcomeLastMonthPhase ? '<span class="text-[9px] font-black uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full">⏳ Último día: 31/01/2027 · Desaparece el 1 de feb</span>' : ''}
                             </div>
                             <p class="text-xs font-bold text-cocoa mt-1">${escapeHtml(profileT('profile_welcome_bonus_item', '🧘 Bono Bienvenida (1 Clase Regular · 0 €)'))}</p>
                             <p class="text-[11px] text-cocoa/70 mt-0.5">${escapeHtml(profileT('profile_welcome_bonus_item_desc', 'Válido para cualquier clase regular de yoga de la semana (excluye talleres y especiales).'))}</p>
@@ -15685,7 +15737,7 @@
                     return;
                 }
 
-                if (targetClase.es_gratuita || /introductor/i.test(targetClase.nombre || '') || introParam || (ofertaParam === 'gratis' && (!window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.canRedeemExisting()))) {
+                if (targetClase.es_gratuita || /introductor/i.test(targetClase.nombre || '') || introParam || (ofertaParam === 'gratis' && (!window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.canRedeemForClass(targetClase.fecha_inicio)))) {
                     const isExplicitIntroModal = targetClase.es_gratuita || /introductor/i.test(targetClase.nombre || '');
                     const introBadgeText = isExplicitIntroModal ? '🎁 Sesión Introductoria Gratuita' : '🎁 Sesión Gratuita de Bienvenida';
                     setTimeout(() => {
@@ -16308,10 +16360,12 @@
                 desc.innerHTML = 'Mostrando únicamente las clases disponibles de esta modalidad, reservables con tu bono de Yoga en Compañía.';
                 banner.classList.remove('hidden');
             } else if (tipo === 'gratis' && (!window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.canRedeemExisting())) {
-                titulo.innerHTML = window.GEN_WELCOME_SUNSET?.getPhase?.() === 'grace'
-                    ? '🎁 Bono de Bienvenida Activo (hasta el 28/02/2027)'
+                titulo.innerHTML = window.GEN_WELCOME_SUNSET?.isNoticeActive?.()
+                    ? '🎁 Aprovecha esta oportunidad · Bono de Bienvenida (hasta el 31/01/2027)'
                     : '🎁 Bono de Bienvenida Activo: Clases Gratuitas';
-                desc.innerHTML = 'Mostrando sesiones de prueba e introductorias 100% gratuitas.';
+                desc.innerHTML = window.GEN_WELCOME_SUNSET?.isNoticeActive?.()
+                    ? 'Último mes para canjear tu Bono de Bienvenida en clases regulares de enero (el 1 de febrero desaparecerá).'
+                    : 'Mostrando sesiones de prueba e introductorias 100% gratuitas.';
                 banner.classList.remove('hidden');
             } else {
                 banner.classList.add('hidden');
@@ -17700,7 +17754,7 @@
                     const companionBadgeTitle = '';
 
                     const isEligibleFree = esClaseElegibleBonoGratis(c);
-                    const hasFreeCredit = userSaldoClasesGratis >= 1;
+                    const hasFreeCredit = userSaldoClasesGratis >= 1 && (!window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.canRedeemForClass(c.fecha_inicio));
                     const isFree = false;
                     let btnAction = '';
                     if (isAdmin) {
@@ -18239,7 +18293,8 @@
             const modalityCompania = '';
             const esCompania = false;
             const isExplicitFreeClass = !esEspecial && (clase.es_gratuita === true || clase.es_gratis === true || /introductor/i.test(clase.nombre || ''));
-            const tieneBonoBienvenida = userSaldoClasesGratis >= 1;
+            const welcomeEligibleForClassDate = !window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.canRedeemForClass(fechaClase);
+            const tieneBonoBienvenida = userSaldoClasesGratis >= 1 && welcomeEligibleForClassDate;
             const tieneBonoCompania = false;
             // v19.15: El bono de bienvenida permite reservar cualquier clase regular normal de yoga (nunca talleres/especiales/masterclasses/intensivos)
             const esSesionGratuita = !esEspecial;
@@ -18719,7 +18774,10 @@
                             : profileT('profile_plan_monthly_week', 'Bono Mensual (8 clases/mes)');
                         modalHtml = profileTReplace('profile_weekly_quota_single_text', 'Ya has reservado el cupo máximo de {limit} clases de este mes permitido por tu {plan}.<br><br>Para reservar clases adicionales en este mes, puedes adquirir una clase suelta (15 €) o un pack de clases.', { limit: `<strong>${limiteMensual}</strong>`, plan: `<strong>${escapeHtml(nombrePlan)}</strong>` });
                     }
-                } else if (esSesionGratuita) {
+                } else if (userSaldoClasesGratis >= 1 && !welcomeEligibleForClassDate && (!window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.canRedeemExisting())) {
+                    modalTitle = 'Bono de Bienvenida válido hasta el 31/01/2027';
+                    modalHtml = 'El Bono de Bienvenida solo se puede utilizar para clases hasta el <strong>31 de enero de 2027</strong>.<br><br>Para reservar clases a partir del <strong>1 de febrero de 2027</strong> necesitas una clase suelta, un pack de clases o un bono mensual.';
+                } else if (esSesionGratuita && (!window.GEN_WELCOME_SUNSET || !window.GEN_WELCOME_SUNSET.isFullyRetired())) {
                     modalHtml = profileT('profile_free_session_no_bono_text', 'No dispones de un bono de clase gratuita activo ni de un pack de clases.<br><br>Elige una opción para poder confirmar tu plaza.');
                 } else {
                     modalHtml = profileT('profile_no_classes_for_booking_text', 'No tienes clases disponibles para esta reserva.<br><br>Elige una clase suelta, un pack de 4 o 10 clases o bono mensual para reservar este horario.');
@@ -23786,7 +23844,9 @@
             // v19.15: «bienvenida» honesta: cuántos clientes la tienen todavía
             // disponible (antes contaba como «usada» a todo el que no la tenía,
             // incluidos los que nunca la recibieron).
-            const clientesBienvenidaPendiente = clients.filter(u => toSafeNumber(u.saldo_clases_gratis) > 0).length;
+            const clientesBienvenidaPendiente = (window.GEN_WELCOME_SUNSET && window.GEN_WELCOME_SUNSET.isFullyRetired())
+                ? 0
+                : clients.filter(u => toSafeNumber(u.saldo_clases_gratis) > 0).length;
             const tasaBienvenidaPendiente = clients.length > 0 ? Math.round((clientesBienvenidaPendiente / clients.length) * 100) : 0;
 
             const kpiOccupancyRateEl = document.getElementById('kpi-occupancy-rate');
@@ -26504,10 +26564,10 @@
                     : `<span class="bg-olive/15 text-olive text-[10px] font-bold px-2 py-0.5 rounded-md border border-olive/30 flex items-center gap-1"><i class="ph-bold ph-ticket"></i> ${bonos} clase${bonos > 1 ? 's' : ''}</span>`);
             }
 
-            // 4. Bono Bienvenida (desaparece completamente a partir del 01/03/2027)
+            // 4. Bono Bienvenida (desaparece completamente a partir del 01/02/2027)
             if (bienvenida > 0 && (!window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.canRedeemExisting())) {
-                const isGraceAdm = window.GEN_WELCOME_SUNSET?.getPhase?.() === 'grace';
-                badges.push(`<span class="bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-md border border-emerald-200 flex items-center gap-1" title="${isGraceAdm ? 'Caduca el 28/02/2027' : 'Bono de Bienvenida'}"><i class="ph-bold ph-sparkle"></i> ${bienvenida} Bienvenida${isGraceAdm ? ' (hasta 28/02)' : ''}</span>`);
+                const isLastMonthAdm = !!(window.GEN_WELCOME_SUNSET && window.GEN_WELCOME_SUNSET.isNoticeActive && window.GEN_WELCOME_SUNSET.isNoticeActive());
+                badges.push(`<span class="bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-md border border-emerald-200 flex items-center gap-1" title="${isLastMonthAdm ? 'Último día de uso: 31/01/2027' : 'Bono de Bienvenida'}"><i class="ph-bold ph-sparkle"></i> ${bienvenida} Bienvenida${isLastMonthAdm ? ' (hasta 31/01)' : ''}</span>`);
             }
 
 
@@ -33757,13 +33817,13 @@
                     </div>
                 </div>
 
-                ${(!window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.isPromoPublicActive() || (window.GEN_WELCOME_SUNSET.canRedeemExisting() && bienvenidaActual > 0)) ? `
+                ${(!window.GEN_WELCOME_SUNSET || window.GEN_WELCOME_SUNSET.canRedeemExisting()) ? `
                 <!-- 3. Bono Bienvenida -->
                 <div class="flex items-center justify-between p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/60">
                     <div class="flex items-center gap-2">
                         <i class="ph-bold ph-sparkle text-emerald-700 text-lg"></i>
                         <div>
-                            <p class="text-xs font-bold text-cocoa">3. Bono Bienvenida${window.GEN_WELCOME_SUNSET?.getPhase?.() === 'grace' ? ' <span class="text-[10px] text-amber-800 font-bold">(caduca 28/02/2027)</span>' : ''}</p>
+                            <p class="text-xs font-bold text-cocoa">3. Bono Bienvenida${window.GEN_WELCOME_SUNSET?.isNoticeActive?.() ? ' <span class="text-[10px] text-amber-800 font-bold">(caduca 31/01/2027)</span>' : ''}</p>
                             <p class="text-[10px] text-emerald-800">Saldo: <strong id="modal-saldo-clases_gratis" class="text-emerald-700 font-black">${bienvenidaActual}</strong></p>
                         </div>
                     </div>

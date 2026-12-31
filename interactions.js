@@ -13,8 +13,8 @@
 (function () {
   'use strict';
 
-  var SUPA_RPC_URL = 'https://jkjifmrrlyncuwpjhxvk.supabase.co/rest/v1/rpc/report_app_interaction';
-  var SUPA_ANON_KEY = 'sb_publishable_xnIELom1ouXaBDJNYaWDAQ_VJNjlnIK';
+  var SUPA_RPC_URL = 'https://zythpafedmcujfqiqaco.supabase.co/rest/v1/rpc/report_app_interaction';
+  var SUPA_ANON_KEY = 'sb_publishable_HV7MHl0SWL7_luQ9nMTe7A_PNKnAff6';
   var QUEUE_KEY = 'gy_interactions_offline_queue';
   var SID_KEY = 'gy_ia_session_id';
   var MAX_EVENTS_PER_SESSION = 80;

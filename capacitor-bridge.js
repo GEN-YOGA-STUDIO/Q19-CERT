@@ -2235,8 +2235,8 @@
   // Observabilidad en producción (Privacidad estricta + Zero-Crash)
   // ---------------------------------------------------------------
   function initObservabilityBridge(native) {
-    var SUPA_RPC_URL = 'https://jkjifmrrlyncuwpjhxvk.supabase.co/rest/v1/rpc/report_app_telemetry';
-    var SUPA_ANON_KEY = 'sb_publishable_xnIELom1ouXaBDJNYaWDAQ_VJNjlnIK';
+    var SUPA_RPC_URL = 'https://zythpafedmcujfqiqaco.supabase.co/rest/v1/rpc/report_app_telemetry';
+    var SUPA_ANON_KEY = 'sb_publishable_HV7MHl0SWL7_luQ9nMTe7A_PNKnAff6';
     var QUEUE_KEY = 'gy_telemetry_offline_queue';
     var MAX_EVENTS_PER_SESSION = 18;
     var DEDUPE_MS = 15000;
@@ -2590,8 +2590,8 @@
   // Control de versión remota y modo mantenimiento (Android / iOS)
   // ---------------------------------------------------------------
   function initRemoteConfigBridge(native) {
-    var REMOTE_RPC_URL = 'https://jkjifmrrlyncuwpjhxvk.supabase.co/rest/v1/rpc/get_app_remote_config';
-    var REMOTE_ANON_KEY = 'sb_publishable_xnIELom1ouXaBDJNYaWDAQ_VJNjlnIK';
+    var REMOTE_RPC_URL = 'https://zythpafedmcujfqiqaco.supabase.co/rest/v1/rpc/get_app_remote_config';
+    var REMOTE_ANON_KEY = 'sb_publishable_HV7MHl0SWL7_luQ9nMTe7A_PNKnAff6';
     var CACHE_KEY = 'gy_remote_config_cache_v1';
     var DISMISSED_VER_KEY = 'gy_soft_update_dismissed_ver';
     var SESSION_SHOWN_KEY = 'gy_soft_update_shown_session';
@@ -2942,7 +2942,7 @@
         // En web usamos public.configuracion (tabla existente en producción) para consultar mantenimiento
         // sin generar 404 en consola antes de desplegar la RPC móvil; en Android/iOS consultamos get_app_remote_config.
         if (!native || platformKey === 'web') {
-          var webUrl = 'https://jkjifmrrlyncuwpjhxvk.supabase.co/rest/v1/configuracion?select=clave,valor&clave=in.(app_maintenance_mode,app_maintenance_message_es,app_maintenance_message_en)';
+          var webUrl = 'https://zythpafedmcujfqiqaco.supabase.co/rest/v1/configuracion?select=clave,valor&clave=in.(app_maintenance_mode,app_maintenance_message_es,app_maintenance_message_en)';
           var wRes = await rawFetch(webUrl, {
             method: 'GET',
             headers: { 'apikey': REMOTE_ANON_KEY },

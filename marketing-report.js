@@ -1084,6 +1084,8 @@
     sheetJsPromise = new Promise(function (resolve) {
       var script = document.createElement('script');
       script.src = SHEETJS_URL;
+      script.integrity = 'sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw';
+      script.crossOrigin = 'anonymous';
       script.async = true;
       script.onload = function () { resolve(true); };
       // Si la CDN falla, downloadExcel() hace su fallback a CSV.

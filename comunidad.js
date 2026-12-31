@@ -443,7 +443,7 @@
     }
   }
 
-  const CORCHO_STORAGE_PREFIX = 'https://jkjifmrrlyncuwpjhxvk.supabase.co/storage/v1/object/public/comunidad-corcho/';
+  const CORCHO_STORAGE_PREFIX = 'https://zythpafedmcujfqiqaco.supabase.co/storage/v1/object/public/comunidad-corcho/';
   function isSafeCorchoImageUrl(rawUrl) {
     if (!rawUrl || typeof rawUrl !== 'string') return false;
     return rawUrl.trim().startsWith(CORCHO_STORAGE_PREFIX);

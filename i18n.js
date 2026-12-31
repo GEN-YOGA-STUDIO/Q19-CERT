@@ -3524,20 +3524,25 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         
         // En pantallas estrechas la franja de pestañas de clases.html queda justo
-        // debajo: el pill no debe taparla (bloqueaba el toque en CONSULTAS).
+        // debajo: el pill no debe taparla ni caer encima de los dots (#slide-dots).
         if (!isNative && window.innerWidth < 720) {
-            const controles = ['#btn-cat-yoga', '#btn-cat-consultas', '#btn-cat-talleres']
-                .map(sel => document.querySelector(sel))
-                .filter(Boolean);
-            let limite = 0;
-            controles.forEach(el => {
-                const b = el.getBoundingClientRect().bottom;
-                if (b > limite) limite = b;
-            });
-            const actual = parseFloat(langDiv.style.top);
-            const deseado = limite > 0 ? Math.round(limite + 12) : 0;
-            if (deseado > 0 && (!Number.isFinite(actual) || deseado > actual)) {
-                langDiv.style.top = deseado + 'px';
+            if (document.getElementById('slide-dots')) {
+                langDiv.style.top = (certBannerHeight + 14) + 'px';
+                langDiv.style.right = '14px';
+            } else {
+                const controles = ['#btn-cat-yoga', '#btn-cat-consultas', '#btn-cat-talleres']
+                    .map(sel => document.querySelector(sel))
+                    .filter(Boolean);
+                let limite = 0;
+                controles.forEach(el => {
+                    const b = el.getBoundingClientRect().bottom;
+                    if (b > limite) limite = b;
+                });
+                const actual = parseFloat(langDiv.style.top);
+                const deseado = limite > 0 ? Math.round(limite + 12) : 0;
+                if (deseado > 0 && (!Number.isFinite(actual) || deseado > actual)) {
+                    langDiv.style.top = deseado + 'px';
+                }
             }
         }
         

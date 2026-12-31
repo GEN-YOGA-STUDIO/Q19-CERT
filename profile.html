@@ -3257,7 +3257,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v20.0.1</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v20.0.2</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </aside>
     <a href="#auth-container" style="position:absolute;left:-9999px;top:auto;width:44px;height:44px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -7926,7 +7926,7 @@
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_legal">Aviso Legal</a> • <a
                                 href="politica-privacidad.html"
                                 class="hover:underline hover:text-cocoa transition" data-i18n="profile_footer_privacy">Política de Privacidad</a></span>
-                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v20.0.1 | &copy; 2026 Gen Yoga</span>
+                        <span id="app-version-label" class="opacity-90 text-[10px] block mt-1">v20.0.2 | &copy; 2026 Gen Yoga</span>
                     </div>
                 </div>
             </footer>
@@ -9122,6 +9122,11 @@
             userAutoRenewBonos = true;
             initializedUserId = null;
             initAppPromise = null;
+            try {
+                if (typeof aplicarBloqueoRgpdUI === 'function') aplicarBloqueoRgpdUI(false);
+                if (typeof cerrarModalConsentimientoRgpd === 'function') cerrarModalConsentimientoRgpd(true);
+                currentRgpdState = null;
+            } catch (_) {}
         }
 
         let lastProfileLiveRefreshAt = 0;
@@ -11147,8 +11152,8 @@
                     await verificarConsentimientoRgpdUsuario();
                     if (!esClienteConRgpdPendiente()) {
                         void window.GENComunidad?.verificarPopupsComunidad?.(client, currentUser?.id);
+                        void sincronizarRecordatoriosInteligentesApp(false);
                     }
-                    void sincronizarRecordatoriosInteligentesApp(false);
                 }
             })().catch((error) => {
                 console.error('Error al inicializar la aplicación:', error);
@@ -11549,7 +11554,11 @@
                 console.warn('Error al desvincular token push:', e);
             }
             try {
-                await client.auth.signOut({ scope: 'local' });
+                try {
+                    await client.auth.signOut({ scope: 'global' });
+                } catch (_) {
+                    await client.auth.signOut({ scope: 'local' }).catch(() => {});
+                }
             } catch (e) {
                 console.warn('Error al limpiar sesión:', e);
             }
@@ -12143,7 +12152,18 @@
                 const urlParamsBooking = new URLSearchParams(window.location.search);
                 const isPaymentSuccess = urlParamsBooking.get('payment_success') === 'true';
                 const paymentSessionId = (urlParamsBooking.get('session_id') || '').trim();
-                const hasValidPaymentVerification = isPaymentSuccess && (!paymentSessionId || (paymentSessionId.startsWith('cs_live_') || paymentSessionId.startsWith('cs_cert_') || paymentSessionId.startsWith('cs_test_')) || paymentSessionId.startsWith('cs_cert_'));
+                const hasValidPaymentVerification = isPaymentSuccess && (!paymentSessionId || (paymentSessionId.startsWith('cs_live_') || paymentSessionId.startsWith('cs_cert_') || paymentSessionId.startsWith('cs_test_')) || paymentSessionId.startsWith('cs_test_') || paymentSessionId.startsWith('cs_cert_'));
+
+                const cleanPaymentParams = () => {
+                    try {
+                        const cleanUrl = new URL(window.location.href);
+                        cleanUrl.searchParams.delete('payment_success');
+                        cleanUrl.searchParams.delete('session_id');
+                        cleanUrl.searchParams.delete('auto_book');
+                        const newQuery = cleanUrl.searchParams.toString();
+                        window.history.replaceState({}, document.title, cleanUrl.pathname + (newQuery ? '?' + newQuery : ''));
+                    } catch (_) {}
+                };
 
                 const urlClaseId = safePositiveInteger(urlParamsBooking.get('clase'));
                 const pendingClaseRaw = safeGetItem('pending_booking_clase_id', '');
@@ -12157,93 +12177,112 @@
                         if (pendingConsultationRaw) safeRemoveItem('pending_consultation_booking');
                     }
                 } else {
+                    const refreshAndRetry = async (attemptFn, maxAttempts = 4) => {
+                        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+                            const done = await attemptFn(attempt, attempt === maxAttempts);
+                            if (done) return true;
+                            if (attempt < maxAttempts) {
+                                await new Promise(r => setTimeout(r, 1500));
+                                try { await checkProfile(); } catch (_) {}
+                            }
+                        }
+                        return false;
+                    };
+
                     if (pendingClaseId) {
-                        // NO borrar el pending antes de reservar: si el fulfillment
-                        // del webhook aún no ha reflejado el crédito, reservarInner
-                        // devuelve false y la clave debe sobrevivir para reintentar
-                        // en la siguiente carga (procesarReservaPendiente la usa).
                         setTimeout(async () => {
-                            const ok = await reservar(pendingClaseId, { automaticPostPayment: true, skipConfirmation: true });
+                            const ok = await refreshAndRetry(async () => {
+                                const booked = await reservar(pendingClaseId, { automaticPostPayment: true, skipConfirmation: true });
+                                return Boolean(booked);
+                            }, 3);
                             if (ok) safeRemoveItem('pending_booking_clase_id');
+                            cleanPaymentParams();
                         }, 800);
                     }
 
                     if (pendingConsultationRaw) {
                         try {
                             const pendingData = JSON.parse(pendingConsultationRaw);
-                            // Mantener el pending hasta confirmar la reserva: si falla
-                            // por saldo aún no consolidado, la recarga lo reintenta.
                             if (pendingData && pendingData.tipo) {
                                 setTimeout(async () => {
-                                    try {
-                                        if (pendingData.isVirtual && pendingData.profesor_id && pendingData.fecha && pendingData.hora) {
-                                            const [hhStr, mmStr] = String(pendingData.hora).split(':');
-                                            const madridUtcDate = madridDateTimeToUtc(pendingData.fecha, Number(hhStr) || 0, Number(mmStr) || 0);
-                                            const startIso = madridUtcDate ? madridUtcDate.toISOString() : new Date(`${pendingData.fecha}T${pendingData.hora}:00`).toISOString();
-                                            const { error: rpcVirtualErr } = await client.rpc('reservar_consulta_virtual', {
-                                                p_tipo: pendingData.tipo,
-                                                p_profesor_id: Number(pendingData.profesor_id),
-                                                p_fecha_inicio: startIso,
-                                                p_user_id: currentUser.id,
-                                                p_cobrar_saldo: true,
-                                                p_producto_contratado: pendingData.producto_contratado || null,
-                                                p_stripe_lookup_key: pendingData.lookup_key || null,
-                                                p_origen_pago: 'online'
-                                            });
-                                            if (rpcVirtualErr) throw rpcVirtualErr;
-                                        } else if (pendingData.clase_id) {
-                                            const numericClaseId = safePositiveInteger(pendingData.clase_id);
-                                            const { error: rpcAtomErr } = await client.rpc('reservar_consulta_atomica', {
-                                                p_tipo: pendingData.tipo,
-                                                p_clase_id: numericClaseId,
-                                                p_user_id: currentUser.id,
-                                                p_cobrar_saldo: true,
-                                                p_producto_contratado: pendingData.producto_contratado || null,
-                                                p_stripe_lookup_key: pendingData.lookup_key || null,
-                                                p_origen_pago: 'online'
-                                            });
-                                            if (rpcAtomErr) throw rpcAtomErr;
-                                        }
-                                        playYogaSound();
-                                        Swal.fire({
-                                            icon: 'success',
-                                            title: '¡Cita Reservada y Confirmada!',
-                                            html: `Tu reserva se ha completado correctamente.<br><span class="text-xs text-cocoa/70 mt-1 block"><b>Pagado online:</b> ${escapeHtml(pendingData.producto_contratado || 'Consulta')}</span>`,
-                                            showConfirmButton: false,
-                                            timer: 2500
-                                        });
-                                        await refrescarConsultas(pendingData.tipo);
-                                        safeRemoveItem('pending_consultation_booking');
-                                    } catch (err) {
-                                        console.warn('Error al auto-reservar consulta post-pago:', err);
-                                        const errMsg = err?.message || '';
-                                        if (errMsg.includes('credit') || errMsg.includes('saldo')) {
+                                    await refreshAndRetry(async (_attempt, isLast) => {
+                                        try {
+                                            if (pendingData.isVirtual && pendingData.profesor_id && pendingData.fecha && pendingData.hora) {
+                                                const [hhStr, mmStr] = String(pendingData.hora).split(':');
+                                                const madridUtcDate = madridDateTimeToUtc(pendingData.fecha, Number(hhStr) || 0, Number(mmStr) || 0);
+                                                const startIso = madridUtcDate ? madridUtcDate.toISOString() : new Date(`${pendingData.fecha}T${pendingData.hora}:00`).toISOString();
+                                                const { error: rpcVirtualErr } = await client.rpc('reservar_consulta_virtual', {
+                                                    p_tipo: pendingData.tipo,
+                                                    p_profesor_id: Number(pendingData.profesor_id),
+                                                    p_fecha_inicio: startIso,
+                                                    p_user_id: currentUser.id,
+                                                    p_cobrar_saldo: true,
+                                                    p_producto_contratado: pendingData.producto_contratado || null,
+                                                    p_stripe_lookup_key: pendingData.lookup_key || null,
+                                                    p_origen_pago: 'online'
+                                                });
+                                                if (rpcVirtualErr) throw rpcVirtualErr;
+                                            } else if (pendingData.clase_id) {
+                                                const numericClaseId = safePositiveInteger(pendingData.clase_id);
+                                                const { error: rpcAtomErr } = await client.rpc('reservar_consulta_atomica', {
+                                                    p_tipo: pendingData.tipo,
+                                                    p_clase_id: numericClaseId,
+                                                    p_user_id: currentUser.id,
+                                                    p_cobrar_saldo: true,
+                                                    p_producto_contratado: pendingData.producto_contratado || null,
+                                                    p_stripe_lookup_key: pendingData.lookup_key || null,
+                                                    p_origen_pago: 'online'
+                                                });
+                                                if (rpcAtomErr) throw rpcAtomErr;
+                                            }
+                                            playYogaSound();
                                             Swal.fire({
-                                                icon: 'error',
-                                                title: 'Pago no verificado',
-                                                text: 'No se ha detectado saldo suficiente para confirmar esta reserva. Si realizaste el pago en Stripe, el saldo puede tardar unos segundos en reflejarse; por favor recarga la página.',
-                                                confirmButtonColor: '#795244'
+                                                icon: 'success',
+                                                title: '¡Cita Reservada y Confirmada!',
+                                                html: `Tu reserva se ha completado correctamente.<br><span class="text-xs text-cocoa/70 mt-1 block"><b>Pagado online:</b> ${escapeHtml(pendingData.producto_contratado || 'Consulta')}</span>`,
+                                                showConfirmButton: false,
+                                                timer: 2500
                                             });
-                                        } else if (pendingData.profesor_id && pendingData.fecha && pendingData.hora) {
-                                            abrirConfirmacionReservaVirtual(pendingData.tipo, pendingData.profesor_id, pendingData.fecha, pendingData.hora);
+                                            await refrescarConsultas(pendingData.tipo);
+                                            safeRemoveItem('pending_consultation_booking');
+                                            cleanPaymentParams();
+                                            return true;
+                                        } catch (err) {
+                                            const errMsg = String(err?.message || '');
+                                            const isPendingBalance = /credit|saldo/i.test(errMsg);
+                                            if (isPendingBalance && !isLast) {
+                                                return false;
+                                            }
+                                            console.warn('Error al auto-reservar consulta post-pago:', err);
+                                            if (isPendingBalance) {
+                                                Swal.fire({
+                                                    icon: 'warning',
+                                                    title: 'Pago en verificación',
+                                                    text: 'No se ha detectado saldo suficiente todavía. Si realizaste el pago en Stripe, puede tardar unos segundos más; pulsa Recargar para volver a intentarlo.',
+                                                    confirmButtonColor: '#795244'
+                                                });
+                                            } else {
+                                                if (pendingData.profesor_id && pendingData.fecha && pendingData.hora) {
+                                                    abrirConfirmacionReservaVirtual(pendingData.tipo, pendingData.profesor_id, pendingData.fecha, pendingData.hora);
+                                                }
+                                                cleanPaymentParams();
+                                            }
+                                            return true;
                                         }
-                                    }
+                                    }, 4);
                                 }, 1000);
+                            } else {
+                                cleanPaymentParams();
                             }
                         } catch (_) {
                             safeRemoveItem('pending_consultation_booking');
+                            cleanPaymentParams();
                         }
                     }
 
-                    // Limpiar parámetros de la URL para evitar reintentos en futuras recargas de página
-                    try {
-                        const cleanUrl = new URL(window.location.href);
-                        cleanUrl.searchParams.delete('payment_success');
-                        cleanUrl.searchParams.delete('session_id');
-                        cleanUrl.searchParams.delete('auto_book');
-                        const newQuery = cleanUrl.searchParams.toString();
-                        window.history.replaceState({}, document.title, cleanUrl.pathname + (newQuery ? '?' + newQuery : ''));
-                    } catch (_) {}
+                    if (!pendingClaseId && !pendingConsultationRaw) {
+                        cleanPaymentParams();
+                    }
                 }
             } catch (e) {
                 console.warn('Error en auto-reserva post pago:', e);
@@ -13176,6 +13215,7 @@
                 </div>
             </div>
         `,
+                showCloseButton: true,
                 showCancelButton: true,
                 confirmButtonText: `<i class="ph-bold ph-arrow-square-out mr-1"></i> ${escapeHtml(btnRates)}`,
                 cancelButtonText: escapeHtml(btnClose),
@@ -15328,7 +15368,8 @@
                     document.body.classList.toggle('is-superadmin', isSuperAdmin);
                     document.body.classList.remove('is-profesor');
 
-                    if (configuracionesApp && (configuracionesApp['horas_limite_cancelacion'] === '2' || configuracionesApp['horas_limite_cancelacion'] === 2 || configuracionesApp['horas_limite_cancelacion'] !== '24')) {
+                    // No sobrescribir silenciosamente horas_limite_cancelacion si un admin lo personalizó.
+                    if (configuracionesApp && (configuracionesApp['horas_limite_cancelacion'] === '2' || configuracionesApp['horas_limite_cancelacion'] === 2)) {
                         actualizarConfigRapido('horas_limite_cancelacion', 24).catch(() => {});
                     }
 
@@ -15459,9 +15500,9 @@
                         adminBar.classList.add('hidden');
                     }
 
-                    // Forzar vista de profesor inmediatamente (permitiendo mantener mis-clases o comunidad)
+                    // Forzar vista de profesor inmediatamente (permitiendo mantener mis-clases, comunidad, horarios o especiales)
                     const savedView = safeGetItem('activePublicView');
-                    const targetView = (savedView === 'mis-clases' || savedView === 'comunidad') ? savedView : 'profesor-calendario';
+                    const targetView = (savedView === 'mis-clases' || savedView === 'comunidad' || savedView === 'horarios' || savedView === 'especiales') ? savedView : 'profesor-calendario';
                     switchPublicView(targetView);
 
                 } else {
@@ -16224,6 +16265,12 @@
             } catch (e) {
                 console.error('Error al iniciar reserva virtual:', e);
             } finally {
+                if (bookingBtn && !bookingSucceeded) {
+                    try {
+                        bookingBtn.disabled = false;
+                        bookingBtn.innerHTML = bookingBtnOrigHtml;
+                    } catch (_) {}
+                }
                 isReserving = false;
             }
         }
@@ -17302,7 +17349,7 @@
                     : (diasSinVenir != null ? `hace ${diasSinVenir}d` : '—');
                 const telClean = String(r.telefono || '').replace(/[^\d+]/g, '');
                 const waBtn = telClean
-                    ? `<a href="https://wa.me/${encodeURIComponent(telClean.replace(/^\+/, ''))}" target="_blank" rel="noopener" title="WhatsApp" class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 inline-flex items-center justify-center transition"><i class="ph-bold ph-whatsapp-logo text-xs"></i></a>`
+                    ? `<a href="https://wa.me/${encodeURIComponent(telClean.replace(/^\+/, ''))}" target="_blank" rel="noopener noreferrer" title="WhatsApp" class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 inline-flex items-center justify-center transition"><i class="ph-bold ph-whatsapp-logo text-xs"></i></a>`
                     : '';
                 const mailBtn = r.email
                     ? `<a href="mailto:${encodeURIComponent(r.email)}" title="Enviar email" class="w-6 h-6 rounded-lg bg-sand/30 text-cocoa hover:bg-sand/50 inline-flex items-center justify-center transition"><i class="ph-bold ph-envelope text-xs"></i></a>`
@@ -18412,6 +18459,12 @@
             try {
                 return await reservarInner(claseId, options);
             } finally {
+                if (bookingBtn && !bookingSucceeded) {
+                    try {
+                        bookingBtn.disabled = false;
+                        bookingBtn.innerHTML = bookingBtnOrigHtml;
+                    } catch (_) {}
+                }
                 isReserving = false;
             }
         }
@@ -19299,10 +19352,15 @@
 
             if (!confirmRes.isConfirmed) return false;
 
+            let bookingBtn = null;
+            let bookingBtnOrigHtml = '';
+            let bookingSucceeded = false;
             try {
                 isReserving = true;
                 const btn = document.activeElement;
                 if (btn && btn.tagName === 'BUTTON') {
+                    bookingBtn = btn;
+                    bookingBtnOrigHtml = btn.innerHTML;
                     btn.disabled = true;
                     btn.innerHTML = '<i class="ph-duotone ph-spinner animate-spin"></i>';
                 }
@@ -19332,6 +19390,7 @@
                     });
                     return false;
                 } else {
+                    bookingSucceeded = true;
                     playYogaSound();
                     if (!isExplicitFreeClass && canUseFree) {
                         userSaldoClasesGratis = Math.max(0, userSaldoClasesGratis - 1);
@@ -19393,6 +19452,12 @@
                 });
                 return false;
             } finally {
+                if (bookingBtn && !bookingSucceeded) {
+                    try {
+                        bookingBtn.disabled = false;
+                        bookingBtn.innerHTML = bookingBtnOrigHtml;
+                    } catch (_) {}
+                }
                 isReserving = false;
             }
         }
@@ -22666,17 +22731,25 @@
                     });
                     return;
                 }
-                const joinUrl = String(data.join_url || '');
+                const joinUrl = String(data.join_url || '').trim();
                 if (!joinUrl) return;
+                let safeJoinUrl = '';
+                try {
+                    const parsedJoin = new URL(joinUrl);
+                    if (parsedJoin.protocol === 'https:') safeJoinUrl = parsedJoin.toString();
+                } catch (_) {}
+                if (!safeJoinUrl) {
+                    throw new Error('La URL de la sala de videoconsulta no es válida.');
+                }
                 const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
                 if (isNative && window.Capacitor?.Plugins?.Browser?.open) {
-                    await window.Capacitor.Plugins.Browser.open({ url: joinUrl });
+                    await window.Capacitor.Plugins.Browser.open({ url: safeJoinUrl });
                     return;
                 }
                 if (data.embed_supported) {
-                    abrirUrlSalaEmbebida(joinUrl, `Proveedor: ${data.provider} · ${data.is_host ? 'Anfitrión' : 'Paciente'}`);
+                    abrirUrlSalaEmbebida(safeJoinUrl, `Proveedor: ${data.provider} · ${data.is_host ? 'Anfitrión' : 'Paciente'}`);
                 } else {
-                    window.open(joinUrl, '_blank', 'noopener,noreferrer');
+                    window.open(safeJoinUrl, '_blank', 'noopener,noreferrer');
                 }
             } catch (e) {
                 if (typeof Swal !== 'undefined') {
@@ -22969,15 +23042,20 @@
                 { video: { facingMode: 'user' }, audio: true },
                 { video: true, audio: true }
             ];
+            let permissionDenied = false;
             for (const constraints of mediaAttempts) {
                 try {
                     localStream = await navigator.mediaDevices.getUserMedia(constraints);
                     if (localStream && localStream.getVideoTracks().length > 0) break;
-                } catch (_) {
+                } catch (mediaErr) {
+                    if (mediaErr && (mediaErr.name === 'NotAllowedError' || mediaErr.name === 'PermissionDeniedError')) {
+                        permissionDenied = true;
+                        break;
+                    }
                     // Probar restricciones más permisivas en móviles iOS/Android
                 }
             }
-            if (!localStream) {
+            if (!localStream && !permissionDenied) {
                 try {
                     localStream = await navigator.mediaDevices.getUserMedia({
                         video: false,
@@ -42547,6 +42625,12 @@
                 console.error('Error fatal asignando consulta:', fatalErr);
                 Swal.fire('Error inesperado', fatalErr.message || 'No se pudo completar la asignación.', 'error');
             } finally {
+                if (bookingBtn && !bookingSucceeded) {
+                    try {
+                        bookingBtn.disabled = false;
+                        bookingBtn.innerHTML = bookingBtnOrigHtml;
+                    } catch (_) {}
+                }
                 isReserving = false;
             }
         }
@@ -47940,6 +48024,25 @@
                 }
                 if (error || !data) {
                     console.error('No se pudo verificar el estado RGPD obligatorio:', error);
+                    if (typeof Swal !== 'undefined') {
+                        const r = await Swal.fire({
+                            icon: 'warning',
+                            title: 'Verificación de Protección de Datos',
+                            text: 'No pudimos comprobar el estado de tu documento obligatorio DOC 10-G por un problema de conexión.',
+                            allowOutsideClick: false,
+                            allowEscapeKey: false,
+                            showCancelButton: true,
+                            confirmButtonText: 'Reintentar',
+                            cancelButtonText: 'Cerrar sesión',
+                            confirmButtonColor: '#8C8658',
+                            cancelButtonColor: '#795244'
+                        });
+                        if (r.isConfirmed) {
+                            return await verificarConsentimientoRgpdUsuario();
+                        } else if (typeof logout === 'function') {
+                            await logout();
+                        }
+                    }
                     return;
                 }
                 currentRgpdState = data;
@@ -48194,7 +48297,8 @@
                 return `<p style="margin:0 0 9px 0;text-align:justify;line-height:1.45;">${escapeHtml(p).replace(/\n/g, '<br>')}</p>`;
             }).join('');
 
-            const firmaBlock = doc.firma_imagen
+            const isSafeFirmaPng = typeof doc.firma_imagen === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(doc.firma_imagen);
+            const firmaBlock = isSafeFirmaPng
                 ? `<img src="${escapeHtml(doc.firma_imagen)}" alt="Firma" style="max-height:70px;max-width:260px;display:block;margin-top:6px;">`
                 : `<div style="margin-top:6px;padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;font-size:9.5pt;">${doc.canal === 'papel_estudio'
                     ? `Firmado presencialmente en papel en Gen Yoga S.L.${doc.registrado_por_nombre ? ` · Validado por ${escapeHtml(doc.registrado_por_nombre)}` : ''}`
@@ -48415,7 +48519,8 @@
                 const comTxt = doc.acepta_comunicaciones === false
                     ? '<span class="text-amber-800 font-bold">NO desea recibir comunicaciones comerciales (casilla marcada)</span>'
                     : '<span class="text-emerald-800 font-bold">Permite comunicaciones comerciales</span>';
-                const firmaHtml = doc.firma_imagen
+                const isSafeFirmaPngAdmin = typeof doc.firma_imagen === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(doc.firma_imagen);
+                const firmaHtml = isSafeFirmaPngAdmin
                     ? `<div class="mt-2 p-2 bg-white rounded-xl border border-cocoa/15 inline-block"><img src="${escapeHtml(doc.firma_imagen)}" alt="Firma manuscrita" class="max-h-20"></div>`
                     : `<div class="mt-1 text-[11px] text-cocoa/70 italic">${doc.canal === 'papel_estudio' ? 'Firmado presencialmente en papel en el centro' : 'Firma electrónica certificada (sin trazo manuscrito)'}</div>`;
 

@@ -376,7 +376,9 @@
         });
         el.viewport.addEventListener('pointerdown', event => {
             state.activePointerId = event.pointerId;
-            el.viewport.setPointerCapture?.(event.pointerId);
+            if (event.pointerType === 'mouse') {
+                el.viewport.setPointerCapture?.(event.pointerId);
+            }
             state.interactionPaused = true;
             stopAutoplay();
         }, { passive: true });

@@ -312,6 +312,12 @@
         window.closeTeacherModal({ syncUrl: false });
         return true;
       }
+      // Clases Online en Directo: cerrar vía hook limpio para liberar cámara/mic/WebRTC
+      var liveModal = document.getElementById('modal-clase-directo-room');
+      if (liveModal && !liveModal.classList.contains('hidden') && typeof window.cerrarClaseDirecto === 'function') {
+        void window.cerrarClaseDirecto();
+        return true;
+      }
       // Modales de perfil/gestión (profile.html) y diálogos visibles
       var openModals = document.querySelectorAll('div[id^="modal-"]:not(.hidden), .modal-backdrop:not(.hidden), [role="dialog"]:not(.hidden)');
       for (var i = openModals.length - 1; i >= 0; i--) {
@@ -584,26 +590,31 @@
   function watchConnectivity(native) {
     ensureOfflineBanner();
     var activeReason = 'offline';
-    var update = function (reason) {
+    var update = function (reason, fromNetworkEvent) {
       try {
         var offline = reason === 'network-error' || reason === 'offline' || navigator.onLine === false;
         activeReason = offline ? (reason || 'offline') : null;
         var previousOffline = wasOfflineState;
         setOffline(offline, activeReason);
         window.__gyConnectivityOffline = offline;
-        if (offline !== previousOffline) {
+        if (offline !== previousOffline && !fromNetworkEvent) {
           window.dispatchEvent(new CustomEvent(offline ? 'genyoga:network-error' : 'genyoga:network-restored', {
             detail: { reason: activeReason }
           }));
         }
       } catch (e) { console.warn('[capacitor-bridge] connectivity update failed:', e); }
     };
-    window.addEventListener('online', function () { update(null); });
-    window.addEventListener('offline', function () { update('offline'); });
+    window.addEventListener('online', function () { update(null, false); });
+    window.addEventListener('offline', function () { update('offline', false); });
     window.addEventListener('genyoga:network-error', function (event) {
-      update((event && event.detail && event.detail.reason) || 'network-error');
+      update((event && event.detail && event.detail.reason) || 'network-error', true);
     });
-    update(navigator.onLine === false ? 'offline' : null);
+    window.addEventListener('genyoga:network-ok', function () {
+      if (wasOfflineState && navigator.onLine !== false) {
+        update(null, false);
+      }
+    });
+    update(navigator.onLine === false ? 'offline' : null, false);
     try {
       var Network = native && window.Capacitor.Plugins && window.Capacitor.Plugins.Network;
       if (Network && typeof Network.getStatus === 'function') {
@@ -700,14 +711,25 @@
         }
       } catch (_) {}
 
-      // Evitar bucles por eventos repetidos sobre la misma URL en cold/warm start.
+      // Evitar bucles por eventos repetidos sobre la misma URL (sin guardar tokens sensibles en sessionStorage).
+      var safeDeeplinkKey = raw;
+      try {
+        var uClean = new URL(raw);
+        ['access_token', 'refresh_token', 'provider_token', 'code', 'token'].forEach(function (k) {
+          if (uClean.searchParams.has(k)) uClean.searchParams.set(k, '[redacted]');
+        });
+        if (uClean.hash && /access_token=|refresh_token=|provider_token=/i.test(uClean.hash)) {
+          uClean.hash = '#[redacted]';
+        }
+        safeDeeplinkKey = uClean.toString();
+      } catch (_) {}
       try {
         var lastHandled = sessionStorage.getItem('gy_last_deeplink') || '';
-        if (lastHandled === raw) return;
-        sessionStorage.setItem('gy_last_deeplink', raw);
+        if (lastHandled === safeDeeplinkKey) return;
+        sessionStorage.setItem('gy_last_deeplink', safeDeeplinkKey);
         setTimeout(function () {
           try {
-            if (sessionStorage.getItem('gy_last_deeplink') === raw) {
+            if (sessionStorage.getItem('gy_last_deeplink') === safeDeeplinkKey) {
               sessionStorage.removeItem('gy_last_deeplink');
             }
           } catch (_) {}
@@ -724,7 +746,8 @@
       var currentPath = '/' + (window.location.pathname || '/index.html').replace(/^\/+/, '');
       if (currentPath === '/') currentPath = '/index.html';
       var resolvedPath = resolved.norm.split('?')[0].split('#')[0];
-      var isPaymentDeepLinkOnSamePage = currentPath === resolvedPath && resolved.norm.indexOf('payment_status=') !== -1;
+      var isNativeSpa = !!document.getElementById('native-app-view');
+      var isPaymentDeepLinkOnSamePage = isNativeSpa && currentPath === resolvedPath && resolved.norm.indexOf('payment_status=') !== -1;
       if (!isPaymentDeepLinkOnSamePage && resolved.norm !== currentNorm) {
         window.location.href = resolved.href;
       }
@@ -953,19 +976,22 @@
           : (resource && resource.url ? resource.url : '');
         var method = ((init && init.method) || (resource && resource.method) || 'GET').toUpperCase();
 
-        // 1. Nativo + Edge Functions -> CapacitorHttp con timeout 25s
+        // 1. Nativo + Edge Functions -> CapacitorHttp con timeout 25s (no reenviar POST/PUT/PATCH/DELETE)
         if (native && url && url.indexOf('.supabase.co/functions/v1/') !== -1) {
+          var isSafeFnRead = (method === 'GET' || method === 'HEAD');
+          var dispatchedViaNative = false;
           try {
             var Http = (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp) || window.CapacitorHttp;
             if (Http && typeof Http.request === 'function') {
               var headers = {};
-              if (init && init.headers) {
-                if (typeof init.headers.forEach === 'function') {
-                  init.headers.forEach(function (v, k) { headers[k] = v; });
-                } else if (Array.isArray(init.headers)) {
-                  init.headers.forEach(function (pair) { headers[pair[0]] = pair[1]; });
+              var srcHeaders = (init && init.headers) || (resource && typeof resource === 'object' ? resource.headers : null);
+              if (srcHeaders) {
+                if (typeof srcHeaders.forEach === 'function') {
+                  srcHeaders.forEach(function (v, k) { headers[k] = v; });
+                } else if (Array.isArray(srcHeaders)) {
+                  srcHeaders.forEach(function (pair) { headers[pair[0]] = pair[1]; });
                 } else {
-                  Object.assign(headers, init.headers);
+                  Object.assign(headers, srcHeaders);
                 }
               }
               headers['Origin'] = 'https://gen-yoga-studio.github.io/GEN-YOGA-CERT';
@@ -974,17 +1000,22 @@
                 headers['Content-Type'] = 'application/json';
               }
 
-              var data = init && init.body;
+              var rawBody = (init && init.body !== undefined) ? init.body : undefined;
+              if (rawBody === undefined && resource && typeof resource === 'object' && typeof resource.clone === 'function' && !isSafeFnRead) {
+                try { rawBody = await resource.clone().text(); } catch (_) {}
+              }
+              var data = rawBody;
               if (typeof data === 'string') {
                 try {
                   data = JSON.parse(data);
                 } catch (jsonErr) {
-                  data = init && init.body;
+                  data = rawBody;
                 }
               }
 
               var timeoutMs = 25000;
               var timerId = null;
+              dispatchedViaNative = true;
               var reqPromise = Http.request({
                 url: url,
                 method: method,
@@ -997,14 +1028,15 @@
                 timerId = setTimeout(function () {
                   reject(new Error('Tiempo de espera agotado al conectar con el servidor.'));
                 }, timeoutMs);
-                if (init && init.signal) {
-                  if (init.signal.aborted) {
+                var sigObj = (init && init.signal) || (resource && typeof resource === 'object' ? resource.signal : null);
+                if (sigObj) {
+                  if (sigObj.aborted) {
                     clearTimeout(timerId);
                     reject(new Error('Solicitud cancelada.'));
                     return;
                   }
                   try {
-                    init.signal.addEventListener('abort', function () {
+                    sigObj.addEventListener('abort', function () {
                       clearTimeout(timerId);
                       reject(new Error('Solicitud cancelada.'));
                     }, { once: true });
@@ -1037,6 +1069,9 @@
               });
             }
           } catch (fetchBridgeErr) {
+            if (!isSafeFnRead && dispatchedViaNative) {
+              throw fetchBridgeErr;
+            }
             if (fetchBridgeErr && /Tiempo de espera|cancelada/i.test(String(fetchBridgeErr.message || ''))) {
               throw fetchBridgeErr;
             }
@@ -1068,6 +1103,8 @@
               }
               if (isRetryableStatus(response.status) && navigator.onLine !== false) {
                 window.dispatchEvent(new CustomEvent('genyoga:network-error', { detail: { reason: 'http-retryable' } }));
+              } else if (response.ok && window.__gyConnectivityOffline) {
+                window.dispatchEvent(new CustomEvent('genyoga:network-ok'));
               }
               return response;
             } catch (err) {
@@ -1198,7 +1235,7 @@
     //    nacen dentro de un contenedor desplazable se cancelan para que el
     //    fondo no se mueva ni en iOS.
     try {
-      var GY_FAST_SCROLLABLE = '.overflow-y-auto, .overflow-auto, .overflow-scroll, .native-content, .native-sheet-body, .swal2-html-container, .gy-calendar, .modal-content, .profile-table-scroll, .flatpickr-calendar';
+      var GY_FAST_SCROLLABLE = '.overflow-y-auto, .overflow-auto, .overflow-scroll, .native-content, .native-sheet-body, .swal2-html-container, .gy-calendar, .modal-content, .profile-table-scroll, .flatpickr-calendar, .gy-cork-viewport';
       function gyInScroller(el) {
         var node = el;
         var hops = 0;
@@ -2752,7 +2789,7 @@
             '<h2 id="gy-rbo-title" style="margin:0 0 10px;font-size:22px;font-weight:800;line-height:1.2;color:#26160c"></h2>' +
             '<p id="gy-rbo-desc" style="margin:0 0 18px;font-size:14px;line-height:1.5;color:rgba(60,42,33,0.82)"></p>' +
             '<div id="gy-rbo-meta" style="font-size:12px;font-weight:700;opacity:0.6;margin-bottom:18px"></div>' +
-            '<button id="gy-rbo-primary" type="button" style="width:100%;min-height:48px;border:none;border-radius:16px;background:#4e342e;color:#fff;font-size:14px;font-weight:800;padding:12px 16px;cursor:pointer"></button>' +
+            '<button data-rbo-primary="1" id="gy-rbo-primary" type="button" style="width:100%;min-height:48px;border:none;border-radius:16px;background:#4e342e;color:#fff;font-size:14px;font-weight:800;padding:12px 16px;cursor:pointer"></button>' +
           '</div>';
         if (document.body) document.body.appendChild(el);
         else document.addEventListener('DOMContentLoaded', function () {
@@ -2764,7 +2801,7 @@
       var titleEl = el.querySelector('#gy-rbo-title');
       var descEl = el.querySelector('#gy-rbo-desc');
       var metaEl = el.querySelector('#gy-rbo-meta');
-      var btnEl = el.querySelector('#gy-rbo-primary');
+      var btnEl = el.querySelector('[data-rbo-primary]');
 
       if (isMaint) {
         if (iconEl) iconEl.textContent = '🪷';
@@ -2772,16 +2809,19 @@
         if (descEl) descEl.textContent = evalRes.maintenanceMessage || '';
         if (metaEl) metaEl.textContent = 'GEN Yoga Studio';
         if (btnEl) {
-          btnEl.id = 'gy-maint-retry-btn';
+          btnEl.setAttribute('data-rbo-mode', 'maint');
           btnEl.textContent = en ? 'Try again' : 'Reintentar ahora';
           btnEl.style.background = '#4e342e';
           btnEl.disabled = false;
           btnEl.onclick = async function () {
             btnEl.disabled = true;
             btnEl.textContent = en ? 'Checking...' : 'Comprobando...';
-            await checkNow({ force: true, bypassCache: true });
-            btnEl.disabled = false;
-            btnEl.textContent = en ? 'Try again' : 'Reintentar ahora';
+            try {
+              await checkNow({ force: true, bypassCache: true });
+            } finally {
+              btnEl.disabled = false;
+              btnEl.textContent = en ? 'Try again' : 'Reintentar ahora';
+            }
           };
         }
       } else {
@@ -2797,7 +2837,7 @@
           metaEl.textContent = (en ? 'Installed: v' : 'Instalada: v') + evalRes.installedVersion + ' · ' + (en ? 'Required: v' : 'Requerida: v') + evalRes.minSupportedVersion;
         }
         if (btnEl) {
-          btnEl.id = 'gy-hard-update-btn';
+          btnEl.setAttribute('data-rbo-mode', 'hard-update');
           btnEl.textContent = en ? ('Update on ' + storeName) : ('Actualizar en ' + storeName);
           btnEl.style.background = '#ab593d';
           btnEl.disabled = false;

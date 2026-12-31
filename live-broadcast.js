@@ -417,7 +417,9 @@
 
         ch.on('broadcast', { event: 'viewer_reaction' }, ({ payload }) => {
             if (!payload) return;
-            pushReactionToast(payload.userName || 'Alumno', payload.icon || '✨', payload.label || '');
+            const found = QUICK_REACTIONS.find((r) => r.id === payload.reactionId);
+            if (!found) return;
+            pushReactionToast(String(payload.userName || 'Alumno').slice(0, 40), found.icon, found.label);
         });
 
         await new Promise((resolve, reject) => {
@@ -666,8 +668,9 @@
             }
         });
 
-        ch.on('broadcast', { event: 'broadcast_ended' }, () => {
+        ch.on('broadcast', { event: 'broadcast_ended' }, ({ payload }) => {
             if (!lbState.active || lbState.mode !== 'viewer') return;
+            if (lbState.viewerBroadcasterPeerId && payload?.from && payload.from !== lbState.viewerBroadcasterPeerId) return;
             void cerrarClaseDirecto();
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
@@ -869,9 +872,11 @@
         }
         try {
             lbState.recordedChunks = [];
-            const mimeCandidates = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+            const mimeCandidates = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
             const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
             const rec = new MediaRecorder(lbState.localStream, mimeType ? { mimeType } : undefined);
+            const isMp4 = /mp4/i.test(mimeType);
+            const fileExt = isMp4 ? 'mp4' : 'webm';
             rec.ondataavailable = (ev) => {
                 if (ev.data && ev.data.size > 0) lbState.recordedChunks.push(ev.data);
             };
@@ -879,12 +884,12 @@
                 lbState.isRecordingLocal = false;
                 updateBroadcasterControlsUi();
                 if (lbState.recordedChunks.length > 0) {
-                    const blob = new Blob(lbState.recordedChunks, { type: mimeType || 'video/webm' });
+                    const blob = new Blob(lbState.recordedChunks, { type: mimeType || (isMp4 ? 'video/mp4' : 'video/webm') });
                     const url = URL.createObjectURL(blob);
                     const a = document.createElement('a');
                     const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
                     a.href = url;
-                    a.download = `GEN-Yoga-Directo_${stamp}.webm`;
+                    a.download = `GEN-Yoga-Directo_${stamp}.${fileExt}`;
                     document.body.appendChild(a);
                     a.click();
                     a.remove();
@@ -925,11 +930,16 @@
 
     function toggleViewerFullscreen() {
         const stage = document.getElementById('lb-viewer-stage');
+        const video = document.getElementById('lb-viewer-video');
         if (!stage) return;
         if (document.fullscreenElement) {
             document.exitFullscreen?.().catch?.(() => { });
-        } else {
-            stage.requestFullscreen?.().catch?.(() => { });
+        } else if (typeof stage.requestFullscreen === 'function') {
+            stage.requestFullscreen().catch(() => {
+                try { video?.webkitEnterFullscreen?.(); } catch (_) { }
+            });
+        } else if (video && typeof video.webkitEnterFullscreen === 'function') {
+            try { video.webkitEnterFullscreen(); } catch (_) { }
         }
     }
 
@@ -938,9 +948,8 @@
         const found = QUICK_REACTIONS.find((r) => r.id === reactionId);
         if (!found) return;
         sendSignal('viewer_reaction', {
-            userName: lbState.userName || 'Alumno',
-            icon: found.icon,
-            label: found.label
+            reactionId: found.id,
+            userName: lbState.userName || 'Alumno'
         });
         pushReactionToast('Tú', found.icon, found.label);
     }
@@ -951,9 +960,11 @@
 
     async function abrirClaseDirecto(roomId, roleMode) {
         const supa = getSupa();
-        if (!supa || !roomId) return;
-        const action = roleMode === 'broadcaster' ? 'join_broadcaster' : 'join_viewer';
+        if (!supa || !roomId || lbState.joining) return;
+        lbState.joining = true;
         try {
+            if (lbState.active) await cerrarClaseDirecto();
+            const action = roleMode === 'broadcaster' ? 'join_broadcaster' : 'join_viewer';
             const { data, error } = await supa.functions.invoke('live-class-session', {
                 body: { action, room_id: String(roomId) }
             });
@@ -970,11 +981,18 @@
                 await startViewerFlow(data);
             }
         } catch (err) {
+            try { await cerrarClaseDirecto(); } catch (_) { }
             if (typeof Swal !== 'undefined') {
                 Swal.fire({ icon: 'error', title: 'Error de conexión', text: err?.message || 'Error inesperado.', confirmButtonColor: '#795244' });
             }
+        } finally {
+            lbState.joining = false;
         }
     }
+
+    window.addEventListener('pagehide', () => {
+        if (lbState.active) void cerrarClaseDirecto();
+    });
 
     async function crearNuevaSalaDirectoUI() {
         const supa = getSupa();

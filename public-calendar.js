@@ -1531,11 +1531,12 @@
                     return await fetchDirectWeek(weekStart, 'clases');
                 })(),
                 (async () => {
-                    const savedMode = state.mode;
-                    state.mode = 'consultas';
-                    const res = await fetchWeekData(weekStart);
-                    state.mode = savedMode;
-                    return res.classes || [];
+                    try {
+                        const res = await fetchDirectWeek(weekStart, 'consultas');
+                        return res || [];
+                    } catch (_) {
+                        return [];
+                    }
                 })()
             ]);
 
@@ -2274,7 +2275,7 @@
             loadWeek();
         });
         el.retry.addEventListener('click', () => loadWeek());
-        el.emptyNext.addEventListener('click', () => navigateWeek(7));
+        // el.emptyNext gestiona su acción en render() (evita doble disparo y salto de 2 semanas)
         el.clearFilters.addEventListener('click', () => {
             state.style = '';
             state.teacher = '';
@@ -2415,12 +2416,9 @@
             }
         });
         root.addEventListener('genyoga:network-error', () => {
-            if (!state.open) return;
+            // No reintentar en bucle cada 450ms mientras siga offline; esperar a genyoga:network-restored.
             clearTimeout(state.networkTimer);
-            state.networkTimer = setTimeout(() => {
-                state.networkTimer = null;
-                loadWeek({ silent: true });
-            }, OFFLINE_REFRESH_DEBOUNCE_MS);
+            state.networkTimer = null;
         });
     }
 
@@ -2449,7 +2447,7 @@
             })
             .subscribe();
 
-        root.addEventListener('beforeunload', () => {
+        root.addEventListener('pagehide', () => {
             clearTimeout(state.reloadTimer);
             stopPolling();
             if (state.realtimeChannel) state.client.removeChannel(state.realtimeChannel);

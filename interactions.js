@@ -92,7 +92,7 @@
         signal: ctrl ? ctrl.signal : undefined
       }).then(function (res) {
         if (tid) clearTimeout(tid);
-        if (!res || !res.ok) enqueueOffline(payload);
+        if (!res || (!res.ok && res.status >= 500)) enqueueOffline(payload);
       }).catch(function () {
         if (tid) clearTimeout(tid);
         enqueueOffline(payload);
@@ -182,6 +182,12 @@
     }
   }
 
+  function redactPii(text) {
+    return String(text || '')
+      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[email]')
+      .replace(/(?:\+?\d[\s\-().]?){7,15}\d/g, '[tel]');
+  }
+
   function elementSignature(el) {
     try {
       var parts = [];
@@ -189,7 +195,11 @@
       var cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).slice(0, 2).join('.') : '';
       if (cls) parts.push('.' + cls);
       var tag = el.tagName ? el.tagName.toLowerCase() : 'el';
-      var txt = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+      var isProfilePage = /profile\.html$/i.test((window.location && window.location.pathname) || '');
+      var rawTxt = isProfilePage
+        ? (el.getAttribute('data-track-label') || el.getAttribute('aria-label') || el.id || tag)
+        : (el.getAttribute('data-track-label') || el.textContent || '');
+      var txt = redactPii(rawTxt).trim().replace(/\s+/g, ' ').slice(0, 40);
       return tag + '|' + parts.join('') + '|' + txt;
     } catch (e) { return 'el'; }
   }
@@ -223,7 +233,11 @@
       var sig = elementSignature(el);
       if (alreadyClicked(sig)) return;
       var type = classifyClick(el, ev);
-      var label = (el.textContent || el.getAttribute('aria-label') || el.getAttribute('title') || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+      var isProfilePage = /profile\.html$/i.test((window.location && window.location.pathname) || '');
+      var rawLabel = isProfilePage
+        ? (el.getAttribute('data-track-label') || el.getAttribute('aria-label') || el.getAttribute('title') || el.id || '')
+        : (el.getAttribute('data-track-label') || el.textContent || el.getAttribute('aria-label') || el.getAttribute('title') || '');
+      var label = redactPii(rawLabel).trim().replace(/\s+/g, ' ').slice(0, 120);
       report(type, { element: label || sig });
     } catch (e) {}
   }

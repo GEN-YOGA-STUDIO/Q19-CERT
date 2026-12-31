@@ -264,7 +264,7 @@ QUALIFICATIONS:
 Master's degree in International Education (Framingham State College)
 Master's degree in Educational Leadership (George Mason University)
 Yoga Alliance certified yoga instructor (training at Down Dog Yoga in Georgetown, Washington, D. C.)
-Especializaciones en anatomía aplicada al yoga, yoga infantil, yoga y mindfulness
+Specializations in applied yoga anatomy, kids' yoga, yoga and mindfulness
 
 I SUPPORT YOU:
 Vinyasa Yoga (online and in-person classes)

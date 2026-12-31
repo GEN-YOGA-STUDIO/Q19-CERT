@@ -2756,7 +2756,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v20.0.1</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v20.0.2</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </aside>
     <a href="#web-marketing-view" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[99999] focus:bg-white focus:text-cocoa focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg focus:outline-2 focus:outline-cocoa" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;" onfocus="this.style.left='8px';this.style.top='8px';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';" onblur="this.style.left='-9999px';this.style.top='auto';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';">Saltar al contenido principal</a>
@@ -2951,7 +2951,7 @@
                             Política de privacidad
                         </a>
                     </div>
-                    <span id="app-version-label-mobile" class="opacity-90 text-[12px]">v20.0.1 | &copy; 2026 Gen Yoga</span>
+                    <span id="app-version-label-mobile" class="opacity-90 text-[12px]">v20.0.2 | &copy; 2026 Gen Yoga</span>
                 </div>
             </div>
         </div>
@@ -3051,7 +3051,7 @@
                             class="hover:text-sand transition underline decoration-transparent hover:decoration-sand inline-flex items-center py-2 min-h-[44px]"
                             data-i18n="footer_privacy">Política de privacidad</a>
                     </div>
-                    <span id="app-version-label" class="opacity-90 text-[12px]">v20.0.1 | &copy; 2026 Gen Yoga</span>
+                    <span id="app-version-label" class="opacity-90 text-[12px]">v20.0.2 | &copy; 2026 Gen Yoga</span>
                 </div>
             </div>
         </footer>
@@ -6475,7 +6475,7 @@
                         const horaStr = formatMadridTime(t.fecha_inicio);
                         const prof = indexTeacherName(t, 'Equipo GEN Yoga');
                         const dur = t.duracion_minutos || 120;
-                        const waMsg = encodeURIComponent(nTr('waWorkshopLead', { name: t.nombre || 'Taller', date: fechaStr, time: horaStr }));
+                        const waMsg = encodeURIComponent(nTr('waWorkshopLead', { name: t.nombre || 'Taller', date: fechaStr, time: horaStr })).replace(/'/g, '%27');
                         const desc = t.descripcion || (lang === 'en' ? 'Specialized practical session for deepening and postural alignment.' : 'Sesión práctica monográfica de profundización y ajuste postural.');
                         return `
                             <div class="ami-price" style="margin-top:10px">
@@ -6490,7 +6490,7 @@
                         `;
                     }).join('');
                 } else {
-                    const waTaller = waBase + encodeURIComponent(nTr('waAlignLead'));
+                    const waTaller = waBase + encodeURIComponent(nTr('waAlignLead')).replace(/'/g, '%27');
                     const workshopHeadline = lang === 'en' ? 'INTENSIVE WORKSHOPS →' : 'TALLERES INTENSIVOS →';
                     talleresListHtml = `
                         <div class="ami-foto" onclick="window.open('${waTaller}','_system')" style="background:linear-gradient(180deg,rgba(26,15,10,0.12) 25%,rgba(26,15,10,0.74) 100%),url('img/gen-talleres.webp') center 45%/cover no-repeat;min-height:160px">
@@ -8934,6 +8934,16 @@
                     }
 
                     if (data && data.url) {
+                        let safeCheckoutUrl = '';
+                        try {
+                            const parsedCheckout = new URL(String(data.url));
+                            if (parsedCheckout.protocol === 'https:' && parsedCheckout.hostname === 'checkout.stripe.com') {
+                                safeCheckoutUrl = parsedCheckout.toString();
+                            }
+                        } catch (_) {}
+                        if (!safeCheckoutUrl) {
+                            throw new Error('La URL de pago recibida no es válida.');
+                        }
                         lastNativeAttempt = { key: '', id: '', ts: 0 };
                         try {
                             localStorage.setItem('stripe_checkout_origin', 'native_app');
@@ -8950,16 +8960,16 @@
                         try {
                             if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser) {
                                 await window.Capacitor.Plugins.Browser.open({
-                                    url: data.url,
+                                    url: safeCheckoutUrl,
                                     toolbarColor: '#26160c',
                                     presentationStyle: 'popover'
                                 });
                             } else {
-                                window.open(data.url, '_system');
+                                window.open(safeCheckoutUrl, '_system');
                             }
                         } catch (browserErr) {
                             console.warn('Browser.open fallback a window.open:', browserErr);
-                            window.open(data.url, '_system');
+                            window.open(safeCheckoutUrl, '_system');
                         }
                     } else {
                         throw new Error('No se recibió la URL de Stripe.');

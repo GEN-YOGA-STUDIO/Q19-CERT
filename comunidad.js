@@ -157,6 +157,15 @@
         return `<p style="margin:0 0 12px 0;font-size:${bodySize};line-height:${lineHeight};color:${textColor};">${html}</p>`;
       })
       .join('');
+    if (!listEl.dataset.delegatedToggle) {
+      listEl.dataset.delegatedToggle = '1';
+      listEl.addEventListener('change', (ev) => {
+        const cb = ev.target && ev.target.closest ? ev.target.closest('input[data-com-recip-email]') : null;
+        if (!cb) return;
+        const email = cb.getAttribute('data-com-recip-email');
+        if (email) toggleDestinatario(email, cb.checked);
+      });
+    }
   }
 
   function normalizePopupTpl(raw) {
@@ -434,6 +443,12 @@
     }
   }
 
+  const CORCHO_STORAGE_PREFIX = 'https://jkjifmrrlyncuwpjhxvk.supabase.co/storage/v1/object/public/comunidad-corcho/';
+  function isSafeCorchoImageUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string') return false;
+    return rawUrl.trim().startsWith(CORCHO_STORAGE_PREFIX);
+  }
+
   function renderRecipientsList() {
     const listEl = document.getElementById('com-recipients-list');
     const countEl = document.getElementById('com-recipients-counter');
@@ -475,7 +490,7 @@
         return `
           <label class="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border ${checked ? 'border-olive/35 bg-olive/[0.06]' : 'border-cocoa/10 bg-white'} hover:bg-sand/15 cursor-pointer transition">
             <div class="flex items-center gap-2.5 min-w-0">
-              <input type="checkbox" ${checked ? 'checked' : ''} onchange="GENComunidad.toggleDestinatario('${esc(r.email)}', this.checked)"
+              <input type="checkbox" ${checked ? 'checked' : ''} data-com-recip-email="${esc(r.email)}"
                 class="w-4 h-4 rounded accent-olive shrink-0 cursor-pointer">
               <div class="min-w-0">
                 <div class="text-xs font-bold text-cocoa truncate">${esc(r.nombre)}</div>
@@ -487,6 +502,15 @@
         `;
       })
       .join('');
+    if (!listEl.dataset.delegatedToggle) {
+      listEl.dataset.delegatedToggle = '1';
+      listEl.addEventListener('change', (ev) => {
+        const cb = ev.target && ev.target.closest ? ev.target.closest('input[data-com-recip-email]') : null;
+        if (!cb) return;
+        const email = cb.getAttribute('data-com-recip-email');
+        if (email) toggleDestinatario(email, cb.checked);
+      });
+    }
   }
 
   async function cargarDestinatariosAdmin(force = false) {
@@ -1416,6 +1440,13 @@
         reject(new Error('Selecciona una imagen válida (JPG, PNG o WebP).'));
         return;
       }
+      if (file.size > 15 * 1024 * 1024) {
+        reject(new Error('La imagen seleccionada es demasiado grande (máx. 15 MB).'));
+        return;
+      }
+      const allowedExts = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif']);
+      const rawExt = String((file.name || '').split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const safeExt = allowedExts.has(rawExt) ? rawExt : 'jpg';
       const reader = new FileReader();
       reader.onerror = () => reject(new Error('No se pudo leer la imagen seleccionada.'));
       reader.onload = () => {
@@ -1423,7 +1454,7 @@
         img.onerror = () => {
           // Si el navegador no decodifica (ej. HEIC), subir original si pesa <= 4.5MB
           if (file.size <= 4.5 * 1024 * 1024) {
-            resolve({ blob: file, ext: (file.name.split('.').pop() || 'jpg').toLowerCase(), contentType: file.type });
+            resolve({ blob: file, ext: safeExt, contentType: file.type });
           } else {
             reject(new Error('La imagen supera el límite de 5 MB.'));
           }
@@ -1584,7 +1615,7 @@
   function buildSingleCorkNoteHtml(n, idx, uid) {
     const paper = PAPER_STYLES[n.color_papel] || PAPER_STYLES.crema;
     const pin = PIN_STYLES[n.color_chincheta] || PIN_STYLES.terracota;
-    const isPolaroid = Boolean(n.imagen_url);
+    const isPolaroid = isSafeCorchoImageUrl(n.imagen_url);
     const leftPx = noteLeftPx(n.pos_x);
     const topPx = noteTopPx(n.pos_y);
     const rot = Number(n.rotacion || 0);
@@ -1868,6 +1899,7 @@
       if (!mode) return;
       if (ev && activePointerId !== null && ev.pointerId !== activePointerId) return;
 
+      const isCanceled = ev && ev.type === 'pointercancel';
       const prevMode = mode;
       const wasMoved = moved;
       const noteEl = dragNoteEl;
@@ -1888,6 +1920,12 @@
 
       if (noteEl) noteEl.classList.remove('is-dragging');
       if (hubState.corchoDraggingId === noteId) hubState.corchoDraggingId = null;
+
+      if (isCanceled && prevMode === 'drag-note' && noteEl) {
+        noteEl.style.left = `${noteLeftPx(prevX)}px`;
+        noteEl.style.top = `${noteTopPx(prevY)}px`;
+        return;
+      }
 
       if (prevMode === 'drag-note' && noteEl && noteId && wasMoved) {
         noteEl.dataset.justDragged = '1';
@@ -2070,7 +2108,7 @@
         <div style="width:20px;height:20px;border-radius:999px;margin:0 auto 14px;background:radial-gradient(circle at 35% 30%, ${pin.top}, ${pin.base});box-shadow:0 4px 8px rgba(0,0,0,0.35);"></div>
         <button type="button" onclick="document.getElementById('gy-comunidad-modal-overlay').style.display='none'" aria-label="Cerrar"
           style="position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:999px;border:1px solid rgba(60,42,33,0.16);background:rgba(255,255,255,0.85);color:#3C2A21;font-weight:800;cursor:pointer;">✕</button>
-        ${n.imagen_url ? `
+        ${isSafeCorchoImageUrl(n.imagen_url) ? `
           <div style="margin-bottom:14px;border-radius:14px;overflow:hidden;background:#f5f0e6;border:1px solid rgba(60,42,33,0.1);">
             <img src="${esc(n.imagen_url)}" alt="Foto en el corcho" style="width:100%;max-height:360px;object-fit:contain;display:block;margin:0 auto;">
           </div>` : ''}
@@ -2193,19 +2231,22 @@
       });
     });
 
+    let lastPreviewUrl = null;
     fileInput?.addEventListener('change', () => {
+      if (lastPreviewUrl) { try { URL.revokeObjectURL(lastPreviewUrl); } catch (_) {} lastPreviewUrl = null; }
       const f = fileInput.files && fileInput.files[0];
       if (!f) return;
       selectedFile = f;
-      const url = URL.createObjectURL(f);
+      lastPreviewUrl = URL.createObjectURL(f);
       if (imgPrev) {
-        imgPrev.innerHTML = `<img src="${url}" alt="Previsualización" style="width:100%;max-height:165px;object-fit:contain;display:block;">`;
+        imgPrev.innerHTML = `<img src="${lastPreviewUrl}" alt="Previsualización" style="width:100%;max-height:165px;object-fit:contain;display:block;">`;
         imgPrev.style.display = 'block';
       }
       if (clearImgBtn) clearImgBtn.style.display = 'inline-block';
     });
 
     clearImgBtn?.addEventListener('click', () => {
+      if (lastPreviewUrl) { try { URL.revokeObjectURL(lastPreviewUrl); } catch (_) {} lastPreviewUrl = null; }
       selectedFile = null;
       if (fileInput) fileInput.value = '';
       if (imgPrev) { imgPrev.innerHTML = ''; imgPrev.style.display = 'none'; }
@@ -2228,9 +2269,9 @@
       if (errBox) errBox.style.display = 'none';
       if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Subiendo al corcho…'; }
 
+      let imagenPath = null;
       try {
         let imagenUrl = null;
-        let imagenPath = null;
 
         if (selectedFile) {
           const { blob, ext, contentType } = await compressImageToBlob(selectedFile);
@@ -2262,6 +2303,7 @@
           .single();
         if (insErr) throw insErr;
 
+        if (lastPreviewUrl) { try { URL.revokeObjectURL(lastPreviewUrl); } catch (_) {} lastPreviewUrl = null; }
         overlay.style.display = 'none';
         if (insertedNote) {
           const existsIdx = hubState.corchoNotas.findIndex((x) => x.id === insertedNote.id);
@@ -2273,6 +2315,9 @@
           await syncCorchoSilent(false);
         }
       } catch (err) {
+        if (imagenPath) {
+          try { await supa.storage.from('comunidad-corcho').remove([imagenPath]); } catch (_) {}
+        }
         console.error('Error publicando en corcho:', err);
         if (errBox) { errBox.textContent = err?.message || 'No se pudo publicar la nota. Inténtalo de nuevo.'; errBox.style.display = 'block'; }
       } finally {
@@ -2719,7 +2764,7 @@
         .insert({ tema_id: temaId, user_id: uid, cuerpo });
       if (error) throw error;
       if (input) input.value = '';
-      await cargarForo(hubState.foroContainerId);
+      await syncForoSilent();
       await abrirTemaForo(temaId);
     } catch (err) {
       alert(err?.message || 'No se pudo enviar tu respuesta.');

@@ -100,10 +100,11 @@
     var h = m.getHours();
     var min = m.getMinutes();
     var hourStr = String(h).padStart(2, '0') + ':' + String(min).padStart(2, '0');
-    var slot = 'Noche';
-    if (h >= 7 && h < 13) slot = 'Mañana (07:00 - 13:00)';
-    else if (h >= 13 && h < 16) slot = 'Mediodía (13:00 - 16:00)';
-    else if (h >= 16 && h < 19.5) slot = 'Tarde (16:00 - 19:30)';
+    var mins = h * 60 + min;
+    var slot = 'Noche (19:30 - 22:00)';
+    if (mins >= 420 && mins < 780) slot = 'Mañana (07:00 - 13:00)';
+    else if (mins >= 780 && mins < 960) slot = 'Mediodía (13:00 - 16:00)';
+    else if (mins >= 960 && mins < 1170) slot = 'Tarde (16:00 - 19:30)';
     else slot = 'Noche (19:30 - 22:00)';
     return { day: day, slot: slot, hour: hourStr, h: h };
   }
@@ -883,7 +884,7 @@
     // ----------------------------------------------------------------
     // DETALLE DE SESIONES DE CLASES
     // ----------------------------------------------------------------
-    var classDetailRows = [];
+    var classDetailItems = [];
     clases.forEach(function (c) {
       if (!c.fecha_inicio || new Date(c.fecha_inicio) > now) return;
       var v = verticalOfClase(c);
@@ -893,18 +894,22 @@
       var occ = cap > 0 ? Math.round((ocu / cap) * 100) : 0;
       var profe = (profMap[c.profesor_id] && profMap[c.profesor_id].nombre) || '—';
 
-      classDetailRows.push([
-        fmtDate(c.fecha_inicio),
-        fmtTime(c.fecha_inicio),
-        c.nombre || 'Sesión',
-        profe,
-        v,
-        cap,
-        ocu,
-        occ + ' %'
-      ]);
+      classDetailItems.push({
+        ts: new Date(c.fecha_inicio).getTime() || 0,
+        row: [
+          fmtDate(c.fecha_inicio),
+          fmtTime(c.fecha_inicio),
+          c.nombre || 'Sesión',
+          profe,
+          v,
+          cap,
+          ocu,
+          occ + ' %'
+        ]
+      });
     });
-    classDetailRows.sort(function (a, b) { return new Date(b[0] + ' ' + b[1]) - new Date(a[0] + ' ' + a[1]); });
+    classDetailItems.sort(function (a, b) { return b.ts - a.ts; });
+    var classDetailRows = classDetailItems.map(function (item) { return item.row; });
 
     // ----------------------------------------------------------------
     // AUDITORÍA DE FUENTES
@@ -1092,6 +1097,11 @@
   // ------------------------------------------------------------------
   // EXPORTACIÓN A EXCEL (.XLSX MULTI-HOJA CON SHEETJS)
   // ------------------------------------------------------------------
+  function sanitizeSpreadsheetCell(v) {
+    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(v)) return "'" + v;
+    return v;
+  }
+
   function downloadExcel(report) {
     var fname = 'GEN-Yoga-Informe-Direccion-' + fileStamp() + '.xlsx';
 
@@ -1099,7 +1109,8 @@
       var wb = window.XLSX.utils.book_new();
 
       report.sheets.forEach(function (sh) {
-        var ws = window.XLSX.utils.aoa_to_sheet([sh.head].concat(sh.rows));
+        var safeRows = sh.rows.map(function (row) { return row.map(sanitizeSpreadsheetCell); });
+        var ws = window.XLSX.utils.aoa_to_sheet([sh.head].concat(safeRows));
 
         // Auto-ancho de columnas optimizado
         ws['!cols'] = sh.head.map(function (h, i) {
@@ -1122,7 +1133,10 @@
     // Fallback CSV si SheetJS no estuviese cargado
     var sh0 = report.sheets[0];
     var csv = '\uFEFF' + [sh0.head].concat(sh0.rows).map(function (r) {
-      return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(';');
+      return r.map(function (c) {
+        var sv = sanitizeSpreadsheetCell(c == null ? '' : String(c));
+        return '"' + String(sv).replace(/"/g, '""') + '"';
+      }).join(';');
     }).join('\r\n');
 
     var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
@@ -1273,8 +1287,8 @@
 
       '<h2>2. ¿Quiénes nos compran? (Perfil Demográfico y Fidelización)</h2>' +
       '<div class="rpt-two-col">' +
-        tableHtml('Distribución por Edad de Compradores', ['Tramo de Edad', 'Compradores', '% Comp.', 'Ventas', 'Total Cobrado', 'Ticket Medio'], report.buyersAgeRows, 10, '¿Qué edades compran y cuánto gastan?') +
-        tableHtml('Distribución por Género de Compradores', ['Género Estimado', 'Compradores', '% Comp.', 'Ventas', 'Total Cobrado', 'Ticket Medio'], report.buyersGenderRows, 5, '¿Quién aporta más ingresos?') +
+        tableHtml('Distribución por Edad de Compradores', ['Tramo de Edad', 'Compradores', '% Comp.', 'Ventas', 'Total Cobrado', '% Facturación', 'Ticket Medio'], report.buyersAgeRows, 10, '¿Qué edades compran y cuánto gastan?') +
+        tableHtml('Distribución por Género de Compradores', ['Género Estimado', 'Compradores', '% Comp.', 'Ventas', 'Total Cobrado', '% Facturación', 'Ticket Medio'], report.buyersGenderRows, 5, '¿Quién aporta más ingresos?') +
       '</div>' +
 
       '<h2>3. ¿Qué compran más? (Productos, Bonos y Facturación)</h2>' +
@@ -1296,7 +1310,11 @@
       (charts ? '<h2>6. Gráficas del Dashboard Ejecutivo</h2>' + charts : '');
 
     document.body.appendChild(div);
-    window.print();
+    try {
+      window.print();
+    } finally {
+      setTimeout(function () { try { div.remove(); } catch (_) {} }, 1500);
+    }
     return { via: 'PDF (diálogo de impresión nativo del navegador)' };
   }
 
@@ -1311,12 +1329,16 @@
     if (window.__gyInformeBusy) return;
 
     try {
-      // eslint-disable-next-line no-undef
-      if (typeof isAdmin !== 'undefined' && !isAdmin) {
-        swalError('Sin permiso', 'El informe estratégico de dirección solo está disponible para administración.');
+      // Fail-closed: solo superadmin puede exportar el informe estratégico completo.
+      var _isSA = typeof isSuperAdmin !== 'undefined' && isSuperAdmin === true;
+      if (!_isSA) {
+        swalError('Sin permiso', 'El informe estratégico de dirección solo está disponible para superadministración.');
         return;
       }
-    } catch (_) { /* noop */ }
+    } catch (_) {
+      swalError('Sin permiso', 'No se pudo verificar el permiso de superadministración.');
+      return;
+    }
 
     if (!getClient()) {
       swalError('Sin conexión', 'No hay conexión con la base de datos Supabase. Revisa tu conexión.');
@@ -1350,7 +1372,7 @@
           title: formato === 'pdf' ? 'Informe listo para imprimir / PDF' : 'Informe Excel descargado',
           html: (formato === 'pdf'
             ? 'Se ha abierto la vista de impresión ejecutiva. Elige <strong>"Guardar como PDF"</strong> en la impresora.'
-            : 'Archivo <strong>' + escHtml(res.file) + '</strong> generado con 10 hojas de análisis.') +
+            : 'Archivo <strong>' + escHtml(res.file) + '</strong> generado con ' + report.sheets.length + ' hojas de análisis.') +
             (failed.length ? '<br><br><span style="font-size:11px;color:#c0392b;">Fuentes no disponibles: ' + escHtml(failed.join(', ')) + '.</span>' : ''),
           confirmButtonColor: '#795244'
         });
@@ -1367,12 +1389,16 @@
   async function ejecutarConciliacionPagos() {
     if (window.__gyConciliacionBusy) return;
     try {
-      // eslint-disable-next-line no-undef
-      if (typeof isAdmin !== 'undefined' && !isAdmin) {
-        swalError('Sin permiso', 'La conciliación solo está disponible para administración.');
+      // Fail-closed: solo superadmin puede ejecutar la conciliación Stripe <-> BD.
+      var _isSA = typeof isSuperAdmin !== 'undefined' && isSuperAdmin === true;
+      if (!_isSA) {
+        swalError('Sin permiso', 'La conciliación solo está disponible para superadministración.');
         return;
       }
-    } catch (_) { /* noop */ }
+    } catch (_) {
+      swalError('Sin permiso', 'No se pudo verificar el permiso de superadministración.');
+      return;
+    }
 
     var sb = getClient();
     if (!sb) {
@@ -1449,19 +1475,18 @@
     }
   };
 
-  // Mostrar botones al cargar el DOM si está habilitado
+  // Mostrar botones al cargar el DOM solo si es superadmin (fail-closed)
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('DOMContentLoaded', function () {
       if (!INFORME_MARKETING_ENABLED) return;
-      var esAdmin = false;
-      try { esAdmin = typeof isAdmin !== 'undefined' && !!isAdmin; } catch (_) { esAdmin = false; }
+      var esSuper = false;
+      try { esSuper = typeof isSuperAdmin !== 'undefined' && isSuperAdmin === true; } catch (_) { esSuper = false; }
+      if (!esSuper) return;
       ['btn-informe-excel', 'btn-informe-pdf', 'btn-conciliar-pagos'].forEach(function (id) {
         var b = document.getElementById(id);
         if (b) {
           b.classList.remove('hidden');
-          // Solo se habilita el clic cuando el rol resuelto es admin (si el rol
-          // llega después, cargarDashboardAdmin() los habilita al abrir el panel).
-          if (esAdmin) b.disabled = false;
+          b.disabled = false;
         }
       });
     });

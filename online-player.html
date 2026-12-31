@@ -1193,7 +1193,7 @@
   html { scroll-padding-top:44px; }
 </style>
 <aside id="gy-cert-banner" aria-label="Aviso de entorno de certificación">
-  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v20.0.1</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
+  <span>CERT · ENTORNO DE PRUEBAS · <strong style="background:#9E4429;color:#fff;padding:2px 8px;border-radius:12px;font-weight:800;letter-spacing:0.04em;margin:0 5px;box-shadow:0 1px 3px rgba(0,0,0,0.3);display:inline-block;">v20.0.2</strong> · SIMULACIÓN DE PAGOS ACTIVA (SIN CARGO REAL) · MISMA BD QUE PRODUCCIÓN</span>
   <button id="gy-cert-reset-btn" type="button" title="Restablecer bonos y compras simuladas en este navegador">🧹 Limpiar compras simuladas</button>
 </aside>
     <div id="gy-relay-player"></div>
@@ -1228,7 +1228,10 @@
                     if (url.protocol === 'capacitor:' || url.protocol === 'ionic:') return true;
                     if (url.protocol === 'https:' && (host === 'genyoga.studio' || /\.genyoga\.studio$/.test(host))) return true;
                     if (url.protocol === 'https:' && host === 'gen-yoga-studio.github.io') return true;
-                    if (host === 'localhost' || host === '127.0.0.1') return true;
+                    var selfHost = (window.location.hostname || '').toLowerCase();
+                    var isSelfLocal = selfHost === 'localhost' || selfHost === '127.0.0.1';
+                    if (url.protocol === 'https:' && host === 'localhost') return true;
+                    if (isSelfLocal && (host === 'localhost' || host === '127.0.0.1')) return true;
                     return false;
                 } catch (_) {
                     return false;
